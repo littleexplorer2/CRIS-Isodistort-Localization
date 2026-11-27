@@ -11,10 +11,10 @@ ISODISTORT 的独立比较工具位于 `ISODISTORT/tests/validation/`，用于�
 
 ## 已有环境：直接开始
 
-本机工作区是 `E:\CRIS`。已经安装依赖时，在 PowerShell 执行：
+本机工作区当前位于 `E:\个人资料\CRIS项目存档\CRIS`。已经安装依赖时，在 PowerShell 执行：
 
 ```powershell
-cd E:\CRIS
+Set-Location -LiteralPath 'E:\个人资料\CRIS项目存档\CRIS'
 .\run_cris.ps1 setup_cris.py doctor --project isodistort
 .\run_cris.ps1
 ```
@@ -24,7 +24,7 @@ cd E:\CRIS
 需要把已有振幅送到 IsoVIZ 时：
 
 ```powershell
-cd E:\CRIS
+Set-Location -LiteralPath 'E:\个人资料\CRIS项目存档\CRIS'
 .\.venv\Scripts\python.exe ISOVIZ_INPUT\main.py
 ```
 
@@ -41,7 +41,7 @@ git clone https://github.com/littleexplorer2/CRIS-Isodistort-Localization.git CR
 cd CRIS
 ```
 
-后文命令均在包含 `setup_cris.py`、`run_cris.ps1` 和两个子项目的 **CRIS 根目录**运行。已有 `E:\CRIS` 工作区时使用原目录，无需再克隆一份。
+后文命令均在包含 `setup_cris.py`、`run_cris.ps1` 和两个子项目的 **CRIS 根目录**运行。当前本机已有 `E:\个人资料\CRIS项目存档\CRIS` 工作区，无需再克隆一份。
 
 需要的组件：
 
@@ -176,12 +176,14 @@ CRIS/
 建议保留本机同级布局：
 
 ```text
-E:\CRIS
-E:\GD
-E:\Best_Model_Parameters
+E:\个人资料\CRIS项目存档\CRIS
+E:\个人资料\CRIS项目存档\GD
+E:\个人资料\CRIS项目存档\Best_Model_Parameters  （可选；使用同级布局时预先创建）
 ```
 
-GD 使用其自身环境与规则，不与 CRIS 的环境混装。不同布局可按子项目说明设置 `CRIS_ROOT`、`BEST_MODEL_PARAMETERS_DIR`。迁移后先核对这些输入位置、快捷方式目标和 `.venv/pyvenv.cfg` 中的基础解释器；虚拟环境不能假定可直接跨路径搬移。
+GD 使用其自身环境与规则，不与 CRIS 的环境混装。CRIS 根目录由入口文件位置自动推导；外部振幅目录使用不同布局时，按子项目说明设置 `BEST_MODEL_PARAMETERS_DIR`。迁移后先核对这些输入位置、快捷方式目标和 `.venv/pyvenv.cfg` 中的基础解释器；虚拟环境不能假定可直接跨路径搬移。
+
+仓库命令统一使用 `run_cris.ps1` 或 `.\.venv\Scripts\python.exe -m <模块>`。移动既有 `.venv` 后，第三方生成的 `pip.exe`、`pytest.exe` 等控制台入口可能仍嵌入创建时路径；普通项目命令不依赖这些入口。只有确实要直接调用它们时，才应明确选择用根安装器的 `--recreate` 重建环境。
 
 ## 配置与科学数据边界
 

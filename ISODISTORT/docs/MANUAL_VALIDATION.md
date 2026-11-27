@@ -6,12 +6,12 @@
 
 ## 工程检查
 
-从 `E:\CRIS` 运行；若执行策略禁止脚本，按下面的进程级 Bypass 调用，不修改系统策略。
+从 CRIS 根目录运行；本机当前路径是 `E:\个人资料\CRIS项目存档\CRIS`。若执行策略禁止脚本，按下面的进程级 Bypass 调用，不修改系统策略。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m pytest tests_repo -q --tb=line
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m pytest ISODISTORT/tests -q --tb=line
-.\.venv\Scripts\python.exe -m pytest E:/GD/tests_dev/test_isodistort_to_gd.py -q --tb=line
+.\.venv\Scripts\python.exe -m pytest ..\GD\tests_dev\test_isodistort_to_gd.py -q --tb=line
 git -c core.safecrlf=false diff --check
 ```
 

@@ -11,7 +11,7 @@ ISODISTORT 本地版用于从母相晶体结构搜索畸变子群、计算对称
 以下为本机 Windows 工作区命令。没有部署环境时，先按根 [README 的安装步骤](../README.md#第一次部署windows)准备 Python 3.10+、WSL 默认 Linux 发行版和项目资源。
 
 ```powershell
-cd E:\CRIS
+Set-Location -LiteralPath 'E:\个人资料\CRIS项目存档\CRIS'
 py -3.10 setup_cris.py install --project isodistort
 .\run_cris.ps1 setup_cris.py doctor --project isodistort
 .\run_cris.ps1
@@ -207,7 +207,7 @@ Windows 各 wrapper 在 WSL **`/var/tmp/id-XXXXXXXX`** 建立独占短目录。�
 from pathlib import Path
 from application.session import IsoDistort
 
-parent = Path(r"E:\CRIS\experiment_data\EuAl4 Parent.cif")
+parent = Path("experiment_data/EuAl4 Parent.cif").resolve()
 iso = IsoDistort()
 try:
     iso.load_structure(parent)

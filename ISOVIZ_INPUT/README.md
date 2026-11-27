@@ -152,15 +152,17 @@ py -3.10 setup_cris.py install --project isoviz
 ```powershell
 # 生成、校验并启动
 .\.venv\Scripts\python.exe ISOVIZ_INPUT\main.py --cli `
-  --data "E:\Best_Model_Parameters\LD1_C1\LD1_C1_best_model_parameters.csv" `
+  --data "..\Best_Model_Parameters\LD1_C1\LD1_C1_best_model_parameters.csv" `
   --structure "D:\data\LD1_C1.isoviz"
 
 # 只准备临时文件，不启动外部软件
 .\.venv\Scripts\python.exe ISOVIZ_INPUT\main.py --cli `
-  --data "E:\Best_Model_Parameters\LD1_C1\LD1_C1_best_model_parameters.csv" `
+  --data "..\Best_Model_Parameters\LD1_C1\LD1_C1_best_model_parameters.csv" `
   --structure "D:\data\LD1_C1.isoviz" `
   --prepare-only
 ```
+
+上例从 CRIS 根目录运行，并采用 CRIS 与 `Best_Model_Parameters` 同级的布局；若振幅目录位于其他位置，请改用实际完整路径或设置 `BEST_MODEL_PARAMETERS_DIR`。
 
 为兼容原有脚本，直接传 `--data` / `--structure` 也会进入 CLI。没有文件参数但指定 `--cli` 时，才使用原来的文件夹/文件名终端询问流程。
 

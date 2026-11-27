@@ -1819,7 +1819,14 @@ def test_cleanup_rejects_nonowned_paths_without_launching_process(monkeypatch):
         pytest.fail("Unsafe cleanup launched a process")
 
     monkeypatch.setattr(subprocess, "run", unexpected)
-    for path in ("/tmp", "/var/tmp", "/", "/var/tmp/id-12345678/..", "/home/user/.id", "E:\\CRIS"):
+    for path in (
+        "/tmp",
+        "/var/tmp",
+        "/",
+        "/var/tmp/id-12345678/..",
+        "/home/user/.id",
+        "E:\\outside-runtime",
+    ):
         with pytest.raises(ValueError, match="unowned"):
             module._remove_wsl_workspace(path, 1)
 

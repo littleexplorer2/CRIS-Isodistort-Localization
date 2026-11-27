@@ -33,9 +33,11 @@ GP 的正 nmod 请求则须先核定实际输入和官网参数处理。
 上述三个原有查询的列表行数与候选目录数相符；新查询仅补齐列表，
 逐候选完整身份、四件套和数值比较仍须另行完成。
 
+下文文件路径均相对于 CRIS 根目录，迁移工作区后无需改写盘符或父目录。
+
 ## 共用官网设置
 
-1. 从 `E:\CRIS\experiment_data\` 上传任务指定的原始母相。
+1. 从 `experiment_data\` 上传任务指定的原始母相。
    **跨晶体切换任务时重新上传母相，并核对页面顶部 Space Group、晶格参数及元素。**
    EuAl4/4310 都是 `139 I4/mmm`，但晶格及元素不同；NdNiO2 是 `123 P4/mmm`。
 2. Types of distortions 勾选 **Strain + 全物种 Displacive**，点击 Change；
@@ -55,7 +57,7 @@ GP 的正 nmod 请求则须先核定实际输入和官网参数处理。
 
 ## 统一文件与 HTML 编号
 
-- 页面平铺在 `E:\CRIS\webpage_info\<母相文件名>\`。
+- 页面平铺在 `webpage_info\<母相文件名>\`。
 - IR 列表的流程序号始终是 **3.**。
 - OPD 列表序号为 **4.1、4.2、4.3……**，严格按本次 IR 下拉顺序。
   **每换 k/参数/nmod 都从 4.1 重新开始**；不同查询靠文件名后缀区分。
@@ -78,9 +80,9 @@ GP 的正 nmod 请求则须先核定实际输入和官网参数处理。
 
 - 设置：**g=1/6**；官网坐标 `(0,0,1/6)`。
 - 补足的证据：与已有同参数 nmod=0 构成对照，补 I 心格下正 nmod 查询、模式筛选和导出上下文的官网响应证据。
-- IR HTML：`E:\CRIS\webpage_info\EuAl4 Parent.cif\3. LD_g1-6_nmod1 - ISODISTORT_ irreducible representation.html`。
-- OPD HTML：`E:\CRIS\webpage_info\EuAl4 Parent.cif\4.<i> LD_g1-6_nmod1_<IR> - ISODISTORT_ order parameter direction.html`。
-- 四件套目录：`E:\CRIS\output_compare\EuAl4 Parent.cif\官网\Method2\LD_g1-6\nmod1\<IR>_<OPD>\`。
+- IR HTML：`webpage_info\EuAl4 Parent.cif\3. LD_g1-6_nmod1 - ISODISTORT_ irreducible representation.html`。
+- OPD HTML：`webpage_info\EuAl4 Parent.cif\4.<i> LD_g1-6_nmod1_<IR> - ISODISTORT_ order parameter direction.html`。
+- 四件套目录：`output_compare\EuAl4 Parent.cif\官网\Method2\LD_g1-6\nmod1\<IR>_<OPD>\`。
 
 ### 2. NdNiO2 own.cif：Y / k6，nmod=1
 
@@ -89,13 +91,13 @@ GP 的正 nmod 请求则须先核定实际输入和官网参数处理。
 
 - 设置：**a=1/3**；官网坐标 `(1/3,1/2,0)`。
 - 补足的证据：与已有同参数 nmod=0 构成对照，补 P 格、带固定 1/2 分量的正 nmod 查询证据。
-- IR HTML：`E:\CRIS\webpage_info\NdNiO2 own.cif\3. Y_a1-3_nmod1 - ISODISTORT_ irreducible representation.html`。
-- OPD HTML：`E:\CRIS\webpage_info\NdNiO2 own.cif\4.<i> Y_a1-3_nmod1_<IR> - ISODISTORT_ order parameter direction.html`。
-- 四件套目录：`E:\CRIS\output_compare\NdNiO2 own.cif\官网\Method2\Y_a1-3\nmod1\<IR>_<OPD>\`。
+- IR HTML：`webpage_info\NdNiO2 own.cif\3. Y_a1-3_nmod1 - ISODISTORT_ irreducible representation.html`。
+- OPD HTML：`webpage_info\NdNiO2 own.cif\4.<i> Y_a1-3_nmod1_<IR> - ISODISTORT_ order parameter direction.html`。
+- 四件套目录：`output_compare\NdNiO2 own.cif\官网\Method2\Y_a1-3\nmod1\<IR>_<OPD>\`。
 
 ### 3. 4310_tetra.cif：B / k1，nmod=0
 
-**待补列表。先重新上传 `E:\CRIS\experiment_data\4310_tetra.cif`。**
+**待补列表。先重新上传 `experiment_data\4310_tetra.cif`。**
 确认页首为 `139 I4/mmm`，晶格 `a=b=3.85160 Å，c=27.96700 Å`，元素包含 La/Ni/O。
 下拉框必须是 **`B, k1 (a,0,g)`**；填写 **a=1/6、b 留空、g=1/3、nmod=0**。
 
@@ -105,9 +107,9 @@ GP 的正 nmod 请求则须先核定实际输入和官网参数处理。
 
 - 设置：**a=1/6, g=1/3**；官网坐标 `(1/6,0,1/3)`。
 - 补足的证据：补二参数波矢、8 臂 star，以及多个独立物理轨道在参数 k 模式构造中的处理证据。
-- IR HTML：`E:\CRIS\webpage_info\4310_tetra.cif\3. B_a1-6-g1-3_nmod0 - ISODISTORT_ irreducible representation.html`。
-- OPD HTML：`E:\CRIS\webpage_info\4310_tetra.cif\4.<i> B_a1-6-g1-3_nmod0_<IR> - ISODISTORT_ order parameter direction.html`。
-- 四件套目录：`E:\CRIS\output_compare\4310_tetra.cif\官网\Method2\B_a1-6-g1-3\nmod0\<IR>_<OPD>\`。
+- IR HTML：`webpage_info\4310_tetra.cif\3. B_a1-6-g1-3_nmod0 - ISODISTORT_ irreducible representation.html`。
+- OPD HTML：`webpage_info\4310_tetra.cif\4.<i> B_a1-6-g1-3_nmod0_<IR> - ISODISTORT_ order parameter direction.html`。
+- 四件套目录：`output_compare\4310_tetra.cif\官网\Method2\B_a1-6-g1-3\nmod0\<IR>_<OPD>\`。
 
 ### 4. 4310_tetra.cif：B / k1，nmod=1
 
@@ -117,9 +119,9 @@ GP 的正 nmod 请求则须先核定实际输入和官网参数处理。
 
 - 设置：**a=1/6, g=1/3**；官网坐标 `(1/6,0,1/3)`。
 - 补足的证据：补二参数波矢、8 臂 star，以及多个独立物理轨道在参数 k 模式构造中的处理证据。
-- IR HTML：`E:\CRIS\webpage_info\4310_tetra.cif\3. B_a1-6-g1-3_nmod1 - ISODISTORT_ irreducible representation.html`。
-- OPD HTML：`E:\CRIS\webpage_info\4310_tetra.cif\4.<i> B_a1-6-g1-3_nmod1_<IR> - ISODISTORT_ order parameter direction.html`。
-- 四件套目录：`E:\CRIS\output_compare\4310_tetra.cif\官网\Method2\B_a1-6-g1-3\nmod1\<IR>_<OPD>\`。
+- IR HTML：`webpage_info\4310_tetra.cif\3. B_a1-6-g1-3_nmod1 - ISODISTORT_ irreducible representation.html`。
+- OPD HTML：`webpage_info\4310_tetra.cif\4.<i> B_a1-6-g1-3_nmod1_<IR> - ISODISTORT_ order parameter direction.html`。
+- 四件套目录：`output_compare\4310_tetra.cif\官网\Method2\B_a1-6-g1-3\nmod1\<IR>_<OPD>\`。
 
 ### 5. NdNiO2 own.cif：GP / k0，nmod=0
 
@@ -128,9 +130,9 @@ GP 的正 nmod 请求则须先核定实际输入和官网参数处理。
 
 - 设置：**a=1/6, b=1/4, g=1/3**；官网坐标 `(1/6,1/4,1/3)`。
 - 补足的证据：补三参数一般波矢、16 臂 star 和一般方向的相位/共轭臂处理证据；选择原子较少的 NdNiO2 控制下载与后续计算成本。
-- IR HTML：`E:\CRIS\webpage_info\NdNiO2 own.cif\3. GP_a1-6-b1-4-g1-3_nmod0 - ISODISTORT_ irreducible representation.html`。
-- OPD HTML：`E:\CRIS\webpage_info\NdNiO2 own.cif\4.<i> GP_a1-6-b1-4-g1-3_nmod0_<IR> - ISODISTORT_ order parameter direction.html`。
-- 四件套目录：`E:\CRIS\output_compare\NdNiO2 own.cif\官网\Method2\GP_a1-6-b1-4-g1-3\nmod0\<IR>_<OPD>\`。
+- IR HTML：`webpage_info\NdNiO2 own.cif\3. GP_a1-6-b1-4-g1-3_nmod0 - ISODISTORT_ irreducible representation.html`。
+- OPD HTML：`webpage_info\NdNiO2 own.cif\4.<i> GP_a1-6-b1-4-g1-3_nmod0_<IR> - ISODISTORT_ order parameter direction.html`。
+- 四件套目录：`output_compare\NdNiO2 own.cif\官网\Method2\GP_a1-6-b1-4-g1-3\nmod0\<IR>_<OPD>\`。
 
 ### 6. NdNiO2 own.cif：GP / k0，nmod=1
 
@@ -145,7 +147,7 @@ GP 的正 nmod 请求则须先核定实际输入和官网参数处理。
 暂不提供未经核实的新分数。
 
 原件保留在
-`E:\CRIS\webpage_info\NdNiO2 own.cif\3. GP_a1-6-b1-4-g1-3_nmod1 - ISODISTORT_ irreducible representation.html`，
+`webpage_info\NdNiO2 own.cif\3. GP_a1-6-b1-4-g1-3_nmod1 - ISODISTORT_ irreducible representation.html`，
 索引角色为 `error_response`；以后即使重试成功，也不能覆盖这份错误证据。
 
 ## 暂不新增的任务

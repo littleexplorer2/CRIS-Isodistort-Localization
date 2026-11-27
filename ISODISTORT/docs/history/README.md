@@ -160,7 +160,10 @@ $restoreDir
 
 ```python
 import zipfile
-with zipfile.ZipFile(r"E:\CRIS\ISODISTORT\docs\history\reset-records-20261019.zip") as archive:
+from pathlib import Path
+
+archive_path = Path("ISODISTORT/docs/history/reset-records-20261019.zip")
+with zipfile.ZipFile(archive_path) as archive:
     archive.extractall(r"<新的空目录>")
 ```
 
