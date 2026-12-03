@@ -102,7 +102,7 @@ NdNiO2 为 `123 P4/mmm`、`B, k3 (0,b,g)`。
 ## 2026-10-20 连续修复与架构复审
 
 持续范围为 ISODISTORT。按用户要求循环执行最小反例、修复、定向检查和独立复审，
-本轮未启动全量回归、全量科学验证或官网对照。ISOVIZ_INPUT 和 GD 代码未修改。
+本轮未启动全量回归、全量科学验证或官网对照。该轮工作限于 ISODISTORT。
 旧报告已完整归档；本文只维护当前结论、在用证据与剩余缺口。
 
 ### 修复结果
@@ -175,7 +175,7 @@ NdNiO2 为 `123 P4/mmm`、`B, k3 (0,b,g)`。
   `config/before.log` 为确认行为缺陷的 14 failed/16 passed；
   更早日志中的一项消息措辞断言调整另行保留，不把它算作行为缺陷。
 - 最终 ISODISTORT 分层、实际 wheel 和审计签名门禁 `gates-final.log` / `.exit`：
-  **41 passed、5 deselected，12.02 秒，退出码 0**；筛除 ISOVIZ_INPUT 范围。
+  **41 passed、5 deselected，12.02 秒，退出码 0**。统计范围为 ISODISTORT 与仓库门禁。
   模块定向共 **479 项**，与门禁分别记录，不代表完整套件通过。
 - Ruff F/E9 最终通过。首次发现新测试的局部 `_parent` 遮蔽导入，最后只重命名
   该未使用变量；`lint-fix.json` 证明反向单点替换能恢复此前完整测试文件指纹，
@@ -218,7 +218,7 @@ transport/ZIP 反例通过。8 场景初次探针错误要求 Method 3 导出包
   HTTP/DOM/调度替身的通过不能替代这些验收。
 - 本轮没有新官网下载或重新盘点官网全集；动作和路径以
   [下载清单](DOWNLOAD_CHECKLIST.md) 为准，后续工作只维护在
-  [开发计划](DEVELOPMENT_PLAN.md)。ISOVIZ_INPUT 继续延后。
+  [开发计划](DEVELOPMENT_PLAN.md)。
 
 历史架构迁移、测试整合、安装/启动器、WSL 和前几轮查询修复的完整记录，
 连同当时的真实回归结果及限制，已逐字节保存在

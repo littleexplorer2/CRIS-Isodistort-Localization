@@ -460,8 +460,8 @@ TOPAS、FullProf、CIF 和 IsoVIZ 应保留相同的模式矩阵、幅度单位�
 模式精修实际上把 $u=B a$ 代入实验模型，减少或重组参数；
 能否改善拟合取决于实验、约束和可辨识性，不由换基单独保证
 \citep{Refinement2007,Kerman2012}。
-本地 \code{ISOVIZ_INPUT} 的 CSV 到 \code{amp} 写入必须沿用原始系数合同，
-不能把显示用 normalized amplitude 当成任意模式文件的参数。
+模式文件中的 \code{amp} 与模式基共同决定结构位移。
+以显示上界归一化的无量纲比值须恢复成对应模式基的系数后才能用于重建。
 
 \section{能力覆盖、证据缺口与结论}
 本次按官方帮助将能力分为：输入/识别、晶格与 setting、k/irrep、

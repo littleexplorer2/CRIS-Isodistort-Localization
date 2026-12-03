@@ -265,20 +265,12 @@ def test_compatibility_paths_contain_no_business_implementation(project):
     ("import features.method1", "application", "application.session.bad"),
     ('importlib.import_module("backend.api")', "application", "application.session.bad"),
     ("from backend.utils.lattice import _unlisted_helper", "application", "application.session.bad"),
+    ("from backend.messages.messages import MESSAGES", "application", "application.session.bad"),
     ("from tests.validation.application.single import compare_cif", "backend", "backend.utils.bad"),
     ('importlib.import_module("tests.validation")', "application", "application.session.bad"),
 ])
 def test_dependency_gate_rejects_reverse_and_legacy_imports(source, layer, module):
     assert _violations(source, module, False, layer, PROJECTS[0])
-
-
-@pytest.mark.parametrize("source", [
-    "from isoviz_input.backend.paths.resolver import resolve_isoviz_path",
-    "from isoviz_input.backend.amplitudes import _header_match",
-])
-def test_dependency_gate_rejects_cross_module_private_imports(source):
-    assert _violations(source, "isoviz_input.application.pipeline.service", False,
-                       "application", PROJECTS[2])
 
 
 @pytest.mark.parametrize("source", [

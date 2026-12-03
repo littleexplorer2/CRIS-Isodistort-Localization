@@ -69,7 +69,6 @@ desktop.ini
 /ISODISTORT/output/
 /ISODISTORT/tests/cifs_30/
 /ISODISTORT/tests/cifs_external/
-/ISOVIZ_INPUT/input_content/
 
 # Logs and diagnostic traces
 *.log

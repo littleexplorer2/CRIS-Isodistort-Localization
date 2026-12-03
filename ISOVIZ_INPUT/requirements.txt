@@ -1,2 +1,0 @@
-# Reads config/settings.yaml (shared CRIS/.venv already has PyYAML from ISODISTORT).
-pyyaml>=6.0

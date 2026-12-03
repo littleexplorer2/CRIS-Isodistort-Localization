@@ -8,16 +8,15 @@ ISODISTORT 本地版用于从母相晶体结构搜索畸变子群、计算对称
 
 ## 快速开始
 
-以下为本机 Windows 工作区命令。没有部署环境时，先按根 [README 的安装步骤](../README.md#第一次部署windows)准备 Python 3.10+、WSL 默认 Linux 发行版和项目资源。
+在 Windows 上，从 CRIS 根目录运行以下命令。没有部署环境时，先按根 [README 的安装步骤](../README.md#第一次部署windows)准备 Python 3.10+、WSL 默认 Linux 发行版和项目资源。
 
 ```powershell
-Set-Location -LiteralPath 'E:\个人资料\CRIS项目存档\CRIS'
 py -3.10 setup_cris.py install --project isodistort
 .\run_cris.ps1 setup_cris.py doctor --project isodistort
 .\run_cris.ps1
 ```
 
-示例中的 `py -3.10` 可统一替换为本机已安装的 Python 3.10+ 命令。已经部署时跳过 `install`。两个运行项目共用根 `.venv`；不要在 `ISODISTORT/` 再建环境。本目录的 `main_requirement.py` 是兼容安装入口，转发到同一个根部署器并选择 ISODISTORT，不另建环境。
+示例中的 `py -3.10` 可统一替换为本机已安装的 Python 3.10+ 命令。已经部署时跳过 `install`。ISODISTORT 使用根目录的 `.venv`；不要在 `ISODISTORT/` 再建环境。本目录的 `main_requirement.py` 是兼容安装入口，转发到同一个根部署器并选择 ISODISTORT，不另建环境。
 
 `run_cris.ps1` 不传参数时运行本目录的 `main_web.py`；也可显式运行：
 
@@ -162,7 +161,7 @@ ZIP 从启动时的独立会话快照计算，不扫描 `output/`、`webpage_inf
 
 原子位移和应变的四种格式共用已验证的数据合同。规范应变缺失时不会退回猜测标签或按晶系拼基；TOPAS 只写重建后的固定晶胞，不提供 strain-mode 精修参数。当前位移导出要求单物种满占位点；混合或部分占位会拒绝。
 
-网页不提供在线晶体查看、Distortion Generate 或 Domains。查看结构可手工打开 `CRIS/launchers/VESTA.lnk`，把 `subgroup.cif` 交给 VESTA；IsoVIZ 的振幅写入和启动见 [ISOVIZ_INPUT README](../ISOVIZ_INPUT/README.md)。默认搜索 `CRIS/launchers/`，也可用 `ISOVIZ` 显式指定。程序分发成功与 GUI 正确识别文件是两个独立验收步骤。
+网页不提供在线晶体查看、Distortion Generate 或 Domains。可用 VESTA 打开 `subgroup.cif`，也可在 ISOTROPY Suite 的 IsoVIZ 中打开 `data.isoviz`。
 
 ## 配置、缓存和会话生命周期
 

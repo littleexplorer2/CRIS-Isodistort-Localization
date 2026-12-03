@@ -614,14 +614,11 @@
           "label": "sec:diffraction"
         }
       ],
-      "repository_modules": [
-        "ISOVIZ_INPUT/isoviz_input/backend",
-        "ISOVIZ_INPUT/isoviz_input/application"
-      ]
+      "repository_modules": []
     },
     {
       "id": "C25",
-      "title": "导出、精修与 CSV→IsoVIZ 幅度合同",
+      "title": "导出、精修与模式幅度合同",
       "status": "partial_review",
       "conclusion": "Mode provenance and serialization boundaries inspected; all consumer/setting variants and GUI remain unverified.",
       "source_ids": [
@@ -643,7 +640,6 @@
       ],
       "repository_modules": [
         "ISODISTORT/backend/export",
-        "ISOVIZ_INPUT/isoviz_input/backend/amplitudes",
         "ISODISTORT/tests/validation/backend/comparison"
       ],
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"

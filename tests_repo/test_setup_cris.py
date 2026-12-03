@@ -13,10 +13,9 @@ import pytest
 import setup_cris
 
 
-@pytest.mark.parametrize("project", ["ISODISTORT", "ISOVIZ_INPUT"])
-def test_subproject_installer_resolves_repository_from_unrelated_cwd(tmp_path, project):
+def test_subproject_installer_resolves_repository_from_unrelated_cwd(tmp_path):
     completed = subprocess.run(
-        [sys.executable, "-I", str(setup_cris.ROOT / project / "main_requirement.py"), "--help"],
+        [sys.executable, "-I", str(setup_cris.ROOT / "ISODISTORT" / "main_requirement.py"), "--help"],
         cwd=tmp_path, capture_output=True, text=True, timeout=30,
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
@@ -40,6 +39,8 @@ def test_all_projects_have_requirements_and_shared_version() -> None:
 
 def test_requirement_file_selection_is_stable_and_unique() -> None:
     projects = setup_cris._selected_projects("all")
+    assert [project.key for project in projects] == ["isodistort"]
+    assert projects == setup_cris._selected_projects("isodistort")
     runtime = setup_cris._requirement_files(projects, dev=False)
     development = setup_cris._requirement_files(projects, dev=True)
     assert runtime == [project.requirement_file for project in projects]

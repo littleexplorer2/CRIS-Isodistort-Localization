@@ -1,8 +1,8 @@
 """Install, download, and diagnose the CRIS runtime.
 
-This is the single deployment entry point for the two CRIS runtime projects.
+This is the repository deployment entry point for ISODISTORT.
 It intentionally uses only the Python standard library so that it can create
-the shared ``.venv`` before third-party packages are available.
+the repository ``.venv`` before third-party packages are available.
 """
 
 from __future__ import annotations
@@ -39,12 +39,6 @@ PROJECTS = {
         ROOT / "ISODISTORT",
         ROOT / "ISODISTORT" / "requirements.txt",
         ROOT / "ISODISTORT" / "requirements-dev.txt",
-    ),
-    "isoviz": Project(
-        "isoviz",
-        ROOT / "ISOVIZ_INPUT",
-        ROOT / "ISOVIZ_INPUT" / "requirements.txt",
-        ROOT / "ISOVIZ_INPUT" / "requirements-dev.txt",
     ),
 }
 
@@ -369,15 +363,9 @@ def _ensure_venv(*, recreate: bool, require_wsl: bool = False) -> Path:
     return python
 
 
-def _ensure_runtime_directories(projects: Sequence[Project]) -> None:
-    selected = {project.key for project in projects}
-    paths: list[Path] = []
-    if "isodistort" in selected:
-        paths.extend([ROOT / "ISODISTORT" / "output", ROOT / "ISODISTORT" / "output" / "tmp"])
-    if "isoviz" in selected:
-        inputs = ROOT / "ISOVIZ_INPUT" / "input_content"
-        paths.extend([inputs, inputs / "data.csv", inputs / "subgroup.isoviz"])
-    for path in paths:
+def _ensure_runtime_directories() -> None:
+    output = PROJECTS["isodistort"].directory / "output"
+    for path in (output, output / "tmp"):
         path.mkdir(parents=True, exist_ok=True)
         print(f"[path] {path}")
 
@@ -398,9 +386,9 @@ def _install(args: argparse.Namespace) -> int:
     requirement_files = _requirement_files(projects, dev=args.dev)
     python = _ensure_venv(
         recreate=args.recreate,
-        require_wsl=any(project.key == "isodistort" for project in projects),
+        require_wsl=True,
     )
-    _ensure_runtime_directories(projects)
+    _ensure_runtime_directories()
 
     source_args: list[str] = []
     if args.wheelhouse:
@@ -678,7 +666,7 @@ def _check_venv(
                 "requirements",
                 "fail",
                 detail,
-                "Rerun setup_cris.py install for the selected project(s).",
+                "Rerun setup_cris.py install for ISODISTORT.",
             )
         else:
             report.add("python", "requirements", "pass", f"{len(payload)} declarations satisfied")
@@ -912,72 +900,6 @@ print(json.dumps(native_executables))
 
 
 
-def _check_isoviz(report: DoctorReport, python: Path) -> None:
-    project = PROJECTS["isoviz"]
-    _import_probe(
-        report,
-        python,
-        project,
-        "from isoviz_input import __version__, prepare_isoviz, parse_amplitude_csv; print(__version__)",
-    )
-    payload, error = _probe_json(
-        python,
-        "import json; from isoviz_input.backend.launcher import find_isoviz_launcher; "
-        "from isoviz_input.backend.paths import best_model_root; launcher=find_isoviz_launcher(); "
-        "print(json.dumps({'launcher': str(launcher) if launcher else '', "
-        "'best_model_root': str(best_model_root())}))",
-        cwd=project.directory,
-    )
-    if not isinstance(payload, dict):
-        report.add("isoviz", "configuration", "fail", error)
-        return
-    launcher_text = str(payload["launcher"])
-    if launcher_text:
-        launcher = Path(launcher_text)
-        report.add("isoviz", "launcher", "pass", str(launcher))
-    else:
-        launcher = None
-        report.add(
-            "isoviz",
-            "launcher",
-            "fail",
-            "no configured .lnk, .exe, or .jar was found",
-            "Place ISOViz.lnk in CRIS/launchers, or set "
-            "ISOVIZ/ISOVIZ_JAR.",
-        )
-
-    java = shutil.which("java") or shutil.which("javaw")
-    java_required = launcher is None or launcher.suffix.lower() == ".jar"
-    if java:
-        probe = _run([java, "-version"], capture=True, timeout=30)
-        detail = (probe.stdout or java).strip().splitlines()[0]
-        status = "pass" if probe.returncode == 0 else "fail"
-        report.add("isoviz", "java", status, detail)
-    elif java_required:
-        report.add(
-            "isoviz",
-            "java",
-            "fail",
-            "java/javaw is not in PATH",
-            "Install a JRE/JDK or configure an IsoVIZ executable/shortcut that supplies its own runtime.",
-        )
-    else:
-        report.add("isoviz", "java", "warn", "java is not in PATH; configured non-JAR launcher may still work")
-
-    best_model = Path(str(payload["best_model_root"]))
-    csv_files = list(best_model.rglob("*.csv")) if best_model.is_dir() else []
-    if csv_files:
-        report.add("isoviz", "amplitude-input", "pass", f"{len(csv_files)} CSV files under {best_model}")
-    else:
-        report.add(
-            "isoviz",
-            "amplitude-input",
-            "warn",
-            f"no CSV files under {best_model}; GUI recognition was not tested",
-            "Run the GD export, then upload/paste the CSV in ISOVIZ_INPUT or pass --data in CLI mode.",
-        )
-
-
 def _doctor(args: argparse.Namespace) -> int:
     _verify_repository()
     projects = _selected_projects(args.project)
@@ -985,11 +907,7 @@ def _doctor(args: argparse.Namespace) -> int:
     _check_repository(report, projects)
     python = _check_venv(report, projects, dev=args.dev)
     if python is not None:
-        selected = {project.key for project in projects}
-        if "isodistort" in selected:
-            _check_isodistort(report, python)
-        if "isoviz" in selected:
-            _check_isoviz(report, python)
+        _check_isodistort(report, python)
     if args.json:
         print(json.dumps(report.as_payload(), ensure_ascii=False, indent=2))
     else:
@@ -999,7 +917,7 @@ def _doctor(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Install, download, or diagnose the shared CRIS environment.",
+        description="Install, download, or diagnose the CRIS environment.",
     )
     parser.add_argument("--version", action="version", version=f"CRIS {cris_version()}")
     subparsers = parser.add_subparsers(dest="command", required=True)

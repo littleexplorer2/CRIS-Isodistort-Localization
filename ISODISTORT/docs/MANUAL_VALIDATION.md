@@ -6,7 +6,7 @@
 
 ## 工程检查
 
-从 CRIS 根目录运行；本机当前路径是 `E:\个人资料\CRIS项目存档\CRIS`。若执行策略禁止脚本，按下面的进程级 Bypass 调用，不修改系统策略。
+在 CRIS 根目录运行以下命令。若 PowerShell 执行策略阻止脚本运行，可给本次调用使用 `-ExecutionPolicy Bypass`。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m pytest tests_repo -q --tb=line

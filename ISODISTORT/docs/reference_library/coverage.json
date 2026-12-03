@@ -609,16 +609,13 @@
           "label": "sec:diffraction"
         }
       ],
-      "repository_modules": [
-        "ISOVIZ_INPUT/isoviz_input/backend",
-        "ISOVIZ_INPUT/isoviz_input/application"
-      ],
+      "repository_modules": [],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "证明标量运动学平移消光及卫星位置；未认证 GUI、峰形和磁散射。"
     },
     {
       "id": "C25",
-      "title": "导出、精修与 CSV→IsoVIZ 幅度合同",
+      "title": "导出、精修与模式幅度合同",
       "source_ids": [
         "Refinement2007",
         "Kerman2012",
@@ -638,7 +635,6 @@
       ],
       "repository_modules": [
         "ISODISTORT/backend/export",
-        "ISOVIZ_INPUT/isoviz_input/backend/amplitudes",
         "ISODISTORT/tests/validation/backend/comparison"
       ],
       "implementation_status": "conditional_or_not_audited",

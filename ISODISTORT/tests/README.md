@@ -5,8 +5,7 @@
 
 ## 一条命令检查
 
-在 PowerShell 中进入 CRIS 根目录；本机当前可执行 `Set-Location -LiteralPath 'E:\个人资料\CRIS项目存档\CRIS'`。Windows 下用现有 `run_cris.ps1`
-调用实体 `.venv` 的依赖并连接 WSL；不需要另建测试环境。
+在 PowerShell 中进入 CRIS 根目录。Windows 下用 `run_cris.ps1` 从根目录的实体 `.venv` 加载依赖并连接 WSL。
 
 完整检查：
 

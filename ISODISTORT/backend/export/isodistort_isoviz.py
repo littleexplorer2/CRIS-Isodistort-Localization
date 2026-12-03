@@ -1,10 +1,7 @@
 """Write ISODISTORT-style ``data.isoviz`` (!tag layout for IsoVIZ).
 
-Must open in the ISOTROPY Suite **IsoVIZ** program (for example through the
-``local_tools/launchers/ISOViz.lnk`` shortcut). Layout follows the official
-Save interactive distortion ascii closely enough for IsoVIZ / ISOVIZ_INPUT;
-byte-identical copy of the website file is not required (see
-``ISODISTORT/agent.md``).
+The export follows the ISOTROPY Suite IsoVIZ interactive distortion
+ASCII format. The viewer consumes the exported structure and mode data.
 
 IsoVIZ requires that each ``!displacivemodelist`` entry's mode-vector count
 equals the number of ``!atomcoordlist`` rows for that ``parentatom`` type.

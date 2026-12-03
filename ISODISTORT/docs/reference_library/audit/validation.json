@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-10-16T17:18:20.178874+00:00",
+  "checked_at": "2026-12-03T04:51:06.089497+00:00",
   "status": "passed_document_integrity_checks",
   "source_records": 50,
   "cited_records": 42,
@@ -24,8 +24,8 @@
     {
       "file": "latex/isodistort_theoretical_foundations.pdf",
       "pages": 14,
-      "sha256": "593577a1b1d4b615aa220781272f0caaa11a762320c8fdffa14f6daa12bfb5a0",
-      "text_characters": 24826,
+      "sha256": "253e74a2056580a9d411e34579925a1dae914f741aba0b095b76af9dd5470d0b",
+      "text_characters": 24803,
       "citations_resolved": true
     }
   ],

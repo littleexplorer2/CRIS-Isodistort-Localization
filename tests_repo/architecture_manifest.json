@@ -138,37 +138,6 @@
         ]
       },
       "compatibility": []
-    },
-    {
-      "root": "ISOVIZ_INPUT/isoviz_input",
-      "namespace": "isoviz_input",
-      "modules": {
-        "backend": [
-          "amplitudes",
-          "inputs",
-          "validation",
-          "paths",
-          "launcher",
-          "config_loader"
-        ],
-        "application": [
-          "pipeline",
-          "input_selection",
-          "environment"
-        ],
-        "frontend": [
-          "cli",
-          "gui",
-          "entrypoint"
-        ]
-      },
-      "compatibility": [
-        "amplitudes.py",
-        "validation.py",
-        "paths.py",
-        "launcher.py",
-        "config_loader.py"
-      ]
     }
   ],
   "external_consumers": [

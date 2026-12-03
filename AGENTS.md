@@ -1,6 +1,6 @@
 # CRIS agent rules
 
-进入子项目后还要读取该目录的 `agent.md`；使用方法读各自 `README.md`。
+进入 ISODISTORT 后读取该目录的 `agent.md` 和 `README.md`。
 
 ## 边界
 
@@ -12,20 +12,19 @@
   归档，新增材料仍只作官网参考、不得进入本地计算链。
 - 与 CRIS 同级的 `GD/` 服从其自身规则；禁止修改 tianren 参考笔记本及
   `D:\OneDrive\...` 原始数据。
-- 可改主体：`ISODISTORT/`（除 `resources/isobyu/`）、`ISOVIZ_INPUT/`；`webpage_info/` 与
+- 可改主体：`ISODISTORT/`（除 `resources/isobyu/`）；`webpage_info/` 与
   `output_compare/` 只在上述登记规则内改名/新增，不改变既有内容与隔离角色。
-- 两个运行项目及集成测试共用根目录内的实体 `.venv`，除非用户明确要求，不重建环境。普通
+- ISODISTORT 与仓库集成测试共用根目录内的实体 `.venv`，除非用户明确要求，不重建环境。普通
   Python 命令使用 `.\.venv\Scripts\python.exe`；本机从 OneDrive 内的解释器调用
   WSL 会触发 `Wsl/E_ACCESSDENIED`，需要 WSL 的 ISODISTORT 命令改用根目录
   `.\run_cris.ps1 <Python 参数>`，包括网页入口与相关测试；其依赖仍只从 `.venv`
   加载。项目仅使用该实体 `.venv`，不要另行创建环境。
 - 根部署器与仓库编排测试统一放在 `tests_repo/`；科学测试和比较工具统一放在
-  `ISODISTORT/tests/`，ISOVIZ_INPUT 使用自身 `tests_dev/`。
+  `ISODISTORT/tests/`。
   根门禁运行 `.\run_cris.ps1 -m pytest tests_repo -q --tb=line`。
-- 本机 GUI 快捷方式与可执行启动器统一放在 `launchers/`，该目录内容不提交；
-  `ISOVIZ` / `ISOVIZ_JAR` 环境变量仍可显式覆盖默认查找位置。
+- 本机 VESTA 快捷方式放在 `launchers/`，由 Git 忽略。
 
-## 回归与验证频率（所有子项目共用）
+## 回归与验证频率
 
 - 全量回归、全量官网对照及全量科学验证共用一次运行间隔：默认至少累计五次用户
   对话后才允许启动；达到间隔也不能自动启动，必须由用户选择。不得拆成多条命令
@@ -60,7 +59,7 @@
   `git diff --check` 每次仍须执行，不受五次间隔限制，也不清零计数。全量延后时
   交付必须说明已执行的检查与未执行的全量范围，不得用旧结果宣称当前全量通过。
 
-## 科学计算硬性规则（所有子项目及验证脚本均适用）
+## 科学计算硬性规则
 
 ### 官网结果与计算输入必须隔离
 
@@ -79,8 +78,7 @@
 - 用户原始实验结构等独立任务输入，以及有出处和版本的通用空间群、表示、Wyckoff
   等正式数据库可以参与计算；它们不得夹带按具体案例存储的官网答案。
   `ISODISTORT/resources/isobyu/` 的通用程序/数据库与按允许输入执行它们所得的本地
-  结果，不属于官网案例答案。ISOVIZ_INPUT 对显式输入文件的解析/振幅写入测试，
-  只验证该转换合同，不得据此宣称上游结构或模式已经独立求解正确。
+  结果，不属于官网案例答案。
 - 每次科学对照验证必须先固定输入及参数来源，再独立运行本地计算并冻结输出，
   最后才读取官网结果进行比较。验证记录必须列出输入、参考答案、实际读取的外部
   资源、配置/源码/依赖版本及输出的路径与指纹；核查计算路径不存在答案读取或回填。
@@ -182,20 +180,11 @@ ISODISTORT/tests/validation/   # 测试支持包，不是产品、独立安装�
   application/
     single/ batch/ workspace/
   frontend/
-    cli/
-ISOVIZ_INPUT/isoviz_input/
-  backend/
-    amplitudes/ inputs/ validation/ paths/ launcher/ config_loader/
-  application/
-    pipeline/ input_selection/ environment/
-  frontend/
-    cli/ gui/ entrypoint/
-```
+    cli/```
 
 - ISODISTORT 只提供规范三层入口，不恢复 `features`、`backend.api` 或 `frontend.i18n`
   旧架构转发。Python/GD 会话调用 `application.session`，导出计算调用
   `backend.export.distortion_formats`；变更必须同步外部消费者及其测试。
-- ISOVIZ_INPUT 包根的旧平铺模块仅作既有兼容转发，生产层不得经它们绕过分层。
 - 根 `setup_cris.py`、`run_cris.ps1` 与子项目 `main*.py` 保留安装/启动入口职责；
   不在入口复制领域算法或应用工作流。
 - 验证唯一实现是 `ISODISTORT/tests/validation/`，pytest 与 `tests/` 根目录的审计
