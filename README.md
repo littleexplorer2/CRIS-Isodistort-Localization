@@ -8,6 +8,19 @@
 
 这些测试覆盖审核工具的合成输入、证书和异常情况。完整研究证据和原生程序工作目录保存在本机档案中。
 
+## 研究结果与审计入口
+
+已复核的空间群记录、非 Γ 固定子空间和单位平移格畴分类汇总在[有限晶体学核查结果](docs/RESEARCH_RESULTS.md)。公开回归使用合成反例。各项原始观测与本机研究账本单独保存。
+
+已有本机研究账本时，可在 CRIS_REA 根目录运行审计器。它核对任务范围、依赖、证据指纹和复核状态，结果用于选择后续复核范围。报告会写入显式指定的新文件。
+
+```powershell
+New-Item -ItemType Directory -Path runs -Force
+python -B tools/audit_reverse_tasks.py --ledger docs/REVERSE_TASKS.json --output runs/ledger-audit.json
+```
+
+使用 `--root` 可指定包含研究文档与账本的另一份本地检出。有真实归档时，可用结果页链接的检查器复核。普通标准库测试不需要这些归档。
+
 ## 本机目录与隔离副本
 
 本机的 CRIS、CRIS_REA 可放在同一个父目录中。导入已核对身份的本地分发文件时，可从 CRIS_REA 根目录执行以下命令。
