@@ -14,7 +14,7 @@
 
 本目录用 **TensorFlow / Keras 梯度下降**，把实验衍射强度拟合到一组 ISODISTORT 位移模式振幅上。物理上：母相 EuAl4（四方，空间群 I4/mmm）沿 LD1 / C1 子群发生畸变；每个模式振幅改变原子坐标，进而改变结构因子与强度。机器学习上：HKL 是特征，归一化实验强度是标签，可学习权重是 `mode_num` 个模式振幅，损失是晶体学 R 因子。
 
-与 CRIS 的关系：拟合得到的 Best Model Parameters 由 `save_best_model_parameters.py` 写到共享 CSV 目录；CRIS 里的 `ISOVIZ_INPUT` 再把该 CSV 写入 `.isoviz` 并打开 IsoVIZ。两端都优先读取 `BEST_MODEL_PARAMETERS_DIR`，否则自动发现同级 `Best_Model_Parameters/`。本目录**不**实现 ISODISTORT 搜索或 CIF 导出。
+与 CRIS 的关系由 `isodistort_to_gd.py` 管理。它从 ISODISTORT 的会话接口读取模式快照并生成 GD 拟合输入。拟合振幅由 `save_best_model_parameters.py` 写出，目录解析以第 4.2 节为准。
 
 ### 1.1 目录与修改权限
 
@@ -73,7 +73,7 @@ II. 每次修改完成后，用可重复的检查确认行为（导入、CSV 导
 
 1. **禁止**把某次 `best_pars_overall` 的数值写死进笔记本或 `save_best_model_parameters.py`，只为「导出一份指定 CSV」。
 2. **应当**改通用部分：结构因子前向（`fun_tf` / `LD1_C1_alris_functions`）、振幅约束、损失（R 因子）、HKL 对齐、归一化、CSV 命名与排序。同一套逻辑应对任意 `irrep` / `structure_type` 在改路径后仍能跑。
-3. 区分 **实现 bug**（索引对错、归一化用错列、CSV 列名与 IsoVIZ 不兼容）与 **优化/数据限制**（局部极小、实验噪声、模式数不足）。限制写进 README，不要用假强度伪装已经拟合成功。
+3. 区分 **实现 bug**（索引对错、归一化用错列、导出列缺失）与 **优化/数据限制**（局部极小、实验噪声、模式数不足）。限制写进 README，不要用假强度伪装已经拟合成功。
 4. **不以「再跑满 1000 epoch 且 R 因子必须低于某阈值」为默认完成标准**（训练很慢、依赖本机 GPU/数据）。默认完成门槛见第 3 节：导入、导出契约、短测、文档。用户明确要求复现拟合时，再跑训练单元格。
 
 ---
@@ -150,17 +150,7 @@ cd <本 GD 目录>
    - R 因子相对改前没有无解释地变差
 4. **禁止**改 `LD1_C1_gradient_descent_tianren.ipynb` 来验证；对照时只读。
 
-#### C. 与 IsoVIZ 衔接（仅当改 CSV 列名、模式名或导出路径时）
-
-CRIS `ISOVIZ_INPUT` 依赖本导出的列名与 `Mode=aN` 顺序。改导出后，在 CRIS 根目录跑：
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest ISOVIZ_INPUT\tests_dev -q --tb=line
-```
-
-注意：这是 **CRIS `.venv`**，不是 GD `.venv`。
-
-#### D. 完成标准（DoD）
+#### C. 完成标准（DoD）
 
 - [ ] 未修改禁止文件（尤其 `LD1_C1_gradient_descent_tianren.ipynb`、外部实验数据、`.venv` 第三方树）
 - [ ] 相关短测 / pytest 已跑；失败已修复或说明为环境 skip（缺 TF、缺 D:\ 数据等）
@@ -189,7 +179,7 @@ CRIS `ISOVIZ_INPUT` 依赖本导出的列名与 `Mode=aN` 顺序。改导出后�
 - 根：`BEST_MODEL_PARAMETERS_DIR`，否则同级 `Best_Model_Parameters/`；为旧布局保留 Desktop 回退。
 - 子文件夹：`{irrep}_{structure_type}`，非法字符压成 `_`。
 - 文件：`{irrep}_{structure_type}_best_model_parameters.csv`（同名覆盖为最新一次拟合）。
-- `Mode` 列为 `a1, a2, …`（与 IsoVIZ 顺序别名兼容）；写出前按模式整数序号排序。
+- `Mode` 列为 `a1, a2, …`，按模式整数序号写出。
 
 ### 4.3 对照数据
 
@@ -205,7 +195,7 @@ CRIS `ISOVIZ_INPUT` 依赖本导出的列名与 `Mode=aN` 顺序。改导出后�
 ### 4.5 防止模块漂移、接口失控与上下文债务（强制）
 
 1. **先找唯一责任模块，再改代码**：导出归 `save_best_model_parameters.py`，环境归 `main_requirement.py`，拟合归 `GD_modified.ipynb`，结构因子归 `alris` 模块。不要在笔记本里复制一份第二套 CSV 写出逻辑。
-2. **接口契约先于实现**：变更 `save_best_model_parameters()` 的参数、CSV 列名或默认路径前，先列出生产者（笔记本）、消费者（ISOVIZ_INPUT）、默认值与错误语义；同步 README 与短测。禁止调用不存在的「猜测 API」。
+2. **接口契约先于实现**：变更 `save_best_model_parameters()` 的参数、CSV 列名或默认路径前，先列出生产者（笔记本）、默认值与错误语义；同步 README 与短测。禁止调用不存在的「猜测 API」。
 3. **禁止靠改只读笔记本过关**：需要新行为就改 `GD_modified.ipynb` 或 `.py`，不要改 `LD1_C1_gradient_descent_tianren.ipynb`。
 4. **状态必须显式传递**：`best_pars_overall`、`mode_names`、`max_mode_amps`、`irrep`、`structure_type` 作为函数参数传入导出函数，不要在导出模块里读 Jupyter `globals()`。
 5. **小步闭环**：一次只解决一个可描述的问题；先能复现（短脚本或单元格），再改，再跑第 3 节科目。不要为通过单次拟合添加结构/IR 特例。
@@ -224,7 +214,6 @@ CRIS `ISOVIZ_INPUT` 依赖本导出的列名与 `Mode=aN` 顺序。改导出后�
 | `import LD1_C1_alris_functions` 失败 | 在本目录跑一次 `isodistort_to_gd.py`（CRIS `.venv`）；不要从 tianren 笔记本里删掉这行来「修好」导入 |
 | 读不到 `D:\OneDrive\...` | 本机路径写在第一个代码单元格；改工作副本里的 `path` / `data_path`，不要改外部原始 CSV |
 | `best_pars_overall is not defined` | 必须先跑完训练循环；不要为了导出去编造振幅 |
-| CSV 有了但 IsoVIZ 匹配 0 条 | 列名须含 Best Model Parameter；模式名与 `.isoviz` 标签规范化后应对得上，或依赖 `Mode=a1,a2,…` |
 | 训练极慢 / tf.function retracing 警告 | 前向应尽量固定 HKL 网格并缓存；不要在循环里反复建新 `tf.function` |
 | 把 CRIS `.venv` 拿来跑本笔记本 | GD 需要 3.12+TF；CRIS 环境通常不够 |
 

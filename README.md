@@ -194,7 +194,7 @@ R = \frac{\sum |\sqrt{I_\mathrm{obs}}-\sqrt{I_\mathrm{calc}}|}{\sum \sqrt{I_\mat
 Mode a{i+1}  {Mode Name} :  best_pars[i] / max_mode_amps[i]
 ```
 
-这里打印的是**相对上界的归一化振幅**。`save_best_model_parameters.py`（给 `GD_modified.ipynb` 用）会同时写出未归一化的 `Best Model Parameter` 和 `Normalized Amplitude`；IsoVIZ 应使用前者（与进度条 `amp` 同一单位），不要误用 Normalized Amplitude。
+这里打印的是相对上界的归一化振幅。`save_best_model_parameters.py` 同时导出模型系数 `Best Model Parameter` 及相对上界的 `Normalized Amplitude`。
 
 随后画初始权重 vs 最终权重的直方图。
 
@@ -239,7 +239,6 @@ All Combined.csv          LD1_C1_* 模式文件
 <工作盘>/Best_Model_Parameters/LD1_C1/LD1_C1_best_model_parameters.csv
 ```
 
-再交给 CRIS 的 `ISOVIZ_INPUT/main.py` 写入 `.isoviz`。
 
 ---
 
@@ -263,7 +262,7 @@ All Combined.csv          LD1_C1_* 模式文件
 3. **内核无 TensorFlow**：先 `python main_requirement.py`，再选 GD `.venv`。
 4. **HKL 匹配数为 0**：实验表的 \(l\) 必须能对上 \(1/6\) 网格；`SCALE_FACTOR = 6` 的取整要能对上。
 5. **振幅全是 0 或顶在边界**：检查 `max_mode_amps` 与 `norm_factors` 是否与 `mode_num` 同长；学习率过大过小都会表现为不降或震荡。
-6. **想把结果送进 IsoVIZ**：请运行 `GD_modified.ipynb` 的分析单元格，或在训练完成后对 `best_pars_overall` 调用 `save_best_model_parameters.py`；本参考笔记本不会自动保存。
+6. **导出拟合振幅**。运行 `GD_modified.ipynb` 的分析单元格，或把训练所得的 `best_pars_overall` 传给 `save_best_model_parameters.py` 中的导出函数。
 
 
 ### ISODISTORT 结果接口与倒易坐标
