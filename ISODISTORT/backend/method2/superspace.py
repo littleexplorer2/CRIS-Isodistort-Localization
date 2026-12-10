@@ -1,31 +1,6 @@
-"""Child-fixed displacive modes and (3+d) commensurate lock-ins.
-
-Local ``iso DISPLAY BUSH`` only works at special k.  For a parametric k
-(LD, DT, Y, …) the isotropy subgroup is still a 3D space group when the
-wavevector is rational; its complete displacive modes are the identity
-representation of that child group.  This module:
-
-1. Builds the child supercell from the subgroup basis.
-2. Collects parent k-points that fold to Gamma of that supercell
-   (nmod=0) or harmonics of the independent modulation(s) (nmod>=1).
-3. Lifts ``smodes`` cartesian patterns onto the supercell and keeps
-   those that are invariant under the child space group.
-4. Splits by parent Wyckoff and labels
-   ``Parent[k]IR(opd)[Site:letter:dsp]siteIR(a)``.
-
-The same fixed-space calculation also supplies secondary modes on a parent
-Wyckoff orbit for which ``DISPLAY BUSH`` reports ``There is no root mode``.
-In that special-k case BUSH remains the authoritative basis on every orbit
-where it has a root mode; the Reynolds-projected ``smodes`` space is used only
-on entirely rootless orbits.  This is the direct-sum decomposition by parent
-Wyckoff orbit, not a compound- or irrep-specific answer table.
-
-No per-compound answers are stored; LD1/C1 and a rootless Al2 orbit are both
-instances of the same representation calculation.
-"""
+"""Child-fixed displacive modes and (3+d) commensurate lock-ins."""
 
 from __future__ import annotations
-from backend.models.phase_path import validate_modulation_count
 
 import math
 import re
@@ -41,21 +16,18 @@ from pymatgen.core import Lattice, Structure
 from pymatgen.core.operations import SymmOp
 from pymatgen.symmetry.groups import SpaceGroup
 
+from backend.input_cif import build_supercell, map_supercell_sites
 from backend.models.iso_mode_models import (
     ModeIdentity,
     ModeSubspaceValidation,
-    SignedColumnAlignment,
     validate_cartesian_subspaces,
     validate_microscopic_mode_source,
-    validate_signed_cartesian_columns,
 )
-from backend.tables.kpoints_official import (
-    KPOINT_OFFICIAL,
-    official_kparams_to_iso,
-    official_special_k_coords,
-)
+from backend.models.phase_path import validate_modulation_count
+from backend.tables.kpoints_official import KPOINT_OFFICIAL, official_kparams_to_iso, official_special_k_coords
 from backend.utils.config_loader import get_config
 from backend.utils.exceptions import IsodistortError
+from backend.utils.k_lattice import k_compatible_with_supercell, param_value_candidates
 from backend.utils.lattice import (
     as_wavevector_fraction,
     centering_primitive_matrix,
@@ -82,200 +54,15 @@ from backend.wrappers.iso_wrapper import (
     microscopic_source_basis_digest,
 )
 from backend.wrappers.smodes_wrapper import SmodesAtom, SmodesModeBlock, SmodesWrapper
-from backend.input_cif import build_supercell, map_supercell_sites
-from backend.utils.k_lattice import k_compatible_with_supercell, param_value_candidates
 
-
-@dataclass
-class ParametricModeResult:
-    """Complete displacive modes of a parametric-k isotropy subgroup."""
-
-    modes: list[DistortionMode]
-    supercell_displacements: dict[str, np.ndarray]
-    labels: dict[str, str]
-    nmod: int
-    note: str = ""
-
-
-def _with_unresolved_identity_reason(
-    result: ParametricModeResult,
-    reason: str,
-) -> ParametricModeResult:
-    """Bind one canonicalization failure to every still-unresolved column.
-
-    SMODES columns remain a valid numerical basis, but they are not eligible
-    for the authoritative four-format export contract until an ISO microscopic
-    identity has been proved.  The rejection reason belongs on the identity
-    itself (not only on the result note) so API, web, export, and audit callers
-    all observe the same diagnostic.
-    """
-
-    updated: list[DistortionMode] = []
-    for mode in result.modes:
-        identity = mode.mode_identity
-        if identity is not None and identity.status != "verified":
-            identity = replace(
-                identity,
-                source="unresolved",
-                status="unresolved",
-                reason=str(reason),
-            )
-        updated.append(replace(mode, mode_identity=identity))
-    return replace(result, modes=updated, note=str(reason))
-
-
-def _parametric_microscopic_query_context(
-    parent_sg: int,
-    subgroup: SubgroupInfo,
-    primary_iso_parameters: Sequence[str] | None,
-) -> str:
-    """Render the exact scientific context attempted by the ISO query."""
-
-    k_coordinates = ",".join(str(value) for value in subgroup.k_coordinates)
-    kvalue = ",".join(str(value) for value in (primary_iso_parameters or ()))
-    direction = str(subgroup.opd_dir_raw or "").strip() or "<unresolved>"
-    return (
-        f"parent_SG={int(parent_sg)}; k=({k_coordinates}); "
-        f"KVALUE=({kvalue}); IR={subgroup.irrep_label or '<missing>'}; "
-        f"direction_selector={direction}"
-    )
-
-
-def _wyckoff_orbit_id(site: dict, ordinal: int = 0) -> str:
-    """Return the stable physical-orbit identity, with a legacy fallback.
-
-    Current ``symmetry_info`` producers provide a content-addressed
-    ``orbit_id``.  The fallback keeps older API fixtures usable while still
-    distinguishing repeated occurrences of the same Wyckoff letter.
-    """
-    identity = str(site.get("orbit_id") or "").strip()
-    if identity:
-        return identity
-    letter = str(site.get("wyckoff_letter") or site.get("letter") or "")
-    species = str(site.get("species") or site.get("element") or "")
-    indices = ",".join(
-        str(int(value)) for value in (site.get("equivalent_indices") or ())
-    )
-    representative = str(site.get("representative_index", ordinal))
-    return f"legacy:{letter}:{species}:{representative}:{indices}"
-
-
-def _orbit_key_token(orbit_id: str) -> str:
-    """Filesystem/export-safe token for an internal amplitude key."""
-    token = re.sub(r"[^A-Za-z0-9_.+-]+", "-", str(orbit_id)).strip("-")
-    return token or "orbit"
-
-
-def _instantiate_bush_modes_by_orbit(
-    modes: Sequence[DistortionMode],
-    wyckoff_sites: Sequence[dict],
-    requested_letters: Sequence[str],
-    requested_orbit_ids: Sequence[str] | None = None,
-) -> list[DistortionMode]:
-    """Give each independent occurrence of a Wyckoff position its own copy.
-
-    ISO ``DISPLAY BUSH`` is parameterized by Wyckoff *letter*.  When the
-    parent contains several independent sites on that position, the returned
-    symbolic basis applies independently to every physical orbit.  Treating
-    the letter as the orbit identity collapses those copies and can also mix
-    incompatible free-coordinate values during child-cell mapping.
-    """
-    requested = {str(value) for value in requested_letters if str(value)}
-    requested_orbit_sequence = [
-        str(value) for value in (requested_orbit_ids or ()) if str(value)
-    ]
-    requested_orbits = set(requested_orbit_sequence)
-    if len(requested_orbits) != len(requested_orbit_sequence):
-        raise ValueError("requested physical orbit identities contain duplicates")
-    all_requested_entries = [
-        (ordinal, site)
-        for ordinal, site in enumerate(wyckoff_sites)
-        if str(site.get("wyckoff_letter") or site.get("letter") or "")
-        in requested
-    ]
-    all_orbit_ids = [
-        _wyckoff_orbit_id(site, ordinal) for ordinal, site in all_requested_entries
-    ]
-    if len(set(all_orbit_ids)) != len(all_orbit_ids):
-        raise ValueError("physical Wyckoff orbit identities are not unique")
-    if requested_orbits and not requested_orbits.issubset(set(all_orbit_ids)):
-        missing = sorted(requested_orbits - set(all_orbit_ids))
-        raise ValueError(
-            "requested physical Wyckoff orbit metadata is missing: " + ", ".join(missing)
-        )
-    site_entries = [
-        (ordinal, site)
-        for ordinal, site in all_requested_entries
-        if (
-            not requested_orbits
-            or _wyckoff_orbit_id(site, ordinal) in requested_orbits
-        )
-    ]
-    if not wyckoff_sites:
-        unresolved: list[DistortionMode] = []
-        for mode in modes:
-            identity = mode.mode_identity
-            if identity is not None:
-                identity = replace(
-                    identity,
-                    site_irrep=None,
-                    copy_index=None,
-                    component_index=None,
-                    component_label=None,
-                    source="unresolved",
-                    status="unresolved",
-                    reason="physical_orbit_metadata_unavailable",
-                )
-            unresolved.append(replace(
-                mode,
-                site_irrep="",
-                mode_identity=identity,
-            ))
-        return unresolved
-    if not site_entries:
-        if modes:
-            raise ValueError("no requested physical Wyckoff orbit can receive the modes")
-        return []
-    all_letter_counts: dict[str, int] = {}
-    for site in wyckoff_sites:
-        letter = str(site.get("wyckoff_letter") or site.get("letter") or "")
-        all_letter_counts[letter] = all_letter_counts.get(letter, 0) + 1
-    by_letter: dict[str, list[tuple[int, dict]]] = {}
-    for ordinal, site in site_entries:
-        letter = str(site.get("wyckoff_letter") or site.get("letter") or "")
-        by_letter.setdefault(letter, []).append((ordinal, site))
-
-    expanded: list[DistortionMode] = []
-    for mode in modes:
-        letter = str(mode.wyckoff_site or "")
-        matches = by_letter.get(letter) or []
-        if not matches:
-            raise ValueError(
-                f"mode Wyckoff letter {letter!r} has no physical orbit metadata"
-            )
-        repeated = all_letter_counts.get(letter, 0) > 1
-        for ordinal, site in matches:
-            orbit_id = _wyckoff_orbit_id(site, ordinal)
-            key = str(mode.amplitude_key or mode.irrep_label)
-            if repeated:
-                marker = f"__{letter}__"
-                replacement = f"__{letter}@{_orbit_key_token(orbit_id)}__"
-                key = (
-                    key.replace(marker, replacement, 1)
-                    if marker in key
-                    else f"{key}__{replacement.strip('_')}"
-                )
-            identity = getattr(mode, "mode_identity", None)
-            if identity is not None:
-                identity = replace(identity, orbit_id=orbit_id)
-            expanded.append(replace(
-                mode,
-                amplitude_key=key,
-                wyckoff_orbit_id=orbit_id,
-                mode_identity=identity,
-            ))
-    return expanded
-
+_AFFINE_TERM_RE = re.compile(
+    r"(?P<sign>[+-]?)(?:(?:(?P<coefficient>\d+(?:/\d+)?)?\*?(?P<variable>[xyz])(?:/(?P<divisor>\d+))?)|(?P<constant>\d+(?:/\d+)?))"
+)
+_CENTERING_EXTRAS = {
+    "I": ((0.5, 0.5, 0.5),), "A": ((0.0, 0.5, 0.5),), "B": ((0.5, 0.0, 0.5),), "C": ((0.5, 0.5, 0.0),),
+    "F": ((0.0, 0.5, 0.5), (0.5, 0.0, 0.5), (0.5, 0.5, 0.0)),
+    "R": ((2.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), (1.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0)),
+}
 
 _AffineCoordinate = tuple[Fraction, Fraction, Fraction, Fraction]
 _SymbolicPointKey = tuple[_AffineCoordinate, _AffineCoordinate, _AffineCoordinate]
@@ -283,10 +70,17 @@ _IntegerTranslation = tuple[int, int, int]
 _SymbolicPointTransport = tuple[_SymbolicPointKey, _IntegerTranslation]
 
 
+@dataclass
+class ParametricModeResult:
+    modes: list[DistortionMode]
+    supercell_displacements: dict[str, np.ndarray]
+    labels: dict[str, str]
+    nmod: int
+    note: str = ""
+
+
 @dataclass(frozen=True)
 class _SymbolicSubspaceProof:
-    """The exact symbolic-row domain used for one whole-space comparison."""
-
     validation: ModeSubspaceValidation
     comparison_domain_kind: str = ""
     reference_points: tuple[_SymbolicPointKey, ...] = ()
@@ -299,1640 +93,729 @@ class _SymbolicSubspaceProof:
     ordered_candidate_binding_digest: str = ""
 
 
-def _ordered_symbolic_basis_digest(
-    points: Sequence[_SymbolicPointKey],
-    arrays: Sequence[np.ndarray],
-) -> str:
-    """Bind an ordered symbolic basis to its normalized point domain."""
-
-    return microscopic_extension_digest({
-        "points": tuple(points),
-        "arrays": tuple(
-            np.asarray(array, dtype=float).tolist() for array in arrays
-        ),
-    })
-
-
-def _ordered_candidate_binding_digest(
-    modes: Sequence[DistortionMode],
-) -> str:
-    """Bind proof columns to the exact ordered ISO source identities and rows."""
-
-    payload: list[dict[str, object]] = []
-    for mode in modes:
-        identity = mode.mode_identity
-        provenance = mode.microscopic_provenance
-        if identity is None or provenance is None:
-            raise ValueError("proof_candidate_identity_or_provenance_missing")
-        if (
-            identity.component_index != provenance.source_column_index
-            or identity.global_irrep != provenance.query_irrep_label
-            or identity.global_irrep != provenance.source_global_irrep
-            or identity.wyckoff_letter != provenance.source_wyckoff_letter
-            or identity.site_irrep != provenance.source_site_irrep
-        ):
-            raise ValueError("proof_candidate_identity_provenance_mismatch")
-        if microscopic_bush_row_digest(mode.bush_modes) != provenance.exact_row_digest:
-            raise ValueError("proof_candidate_source_row_digest_mismatch")
-        if (
-            microscopic_bush_source_float_column_digest(mode.bush_modes)
-            != provenance.source_float_column_digest
-        ):
-            raise ValueError("proof_candidate_source_vector_digest_mismatch")
-        payload.append({
-            "source_order_key": provenance.source_order_key,
-            "exact_source_token": provenance.exact_source_token,
-            "identity_token": identity.stable_token,
-            "exact_row_digest": provenance.exact_row_digest,
-            "exact_vector_digest": provenance.exact_vector_digest,
-            "source_float_column_digest": provenance.source_float_column_digest,
-        })
-    return microscopic_extension_digest(payload)
-
-
-def _parse_affine_coordinate(expression: str) -> _AffineCoordinate:
-    """Parse one exact affine ISO coordinate in ``x,y,z``.
-
-    Only rational affine expressions are accepted.  Unsupported syntax fails
-    closed rather than comparing two points through a numerical substitution
-    that could accidentally identify distinct Wyckoff parameters.
-    """
-
-    compact = re.sub(r"\s+", "", str(expression))
-    if not compact:
-        raise ValueError("empty symbolic coordinate")
-    coefficients = {"x": Fraction(0), "y": Fraction(0), "z": Fraction(0)}
-    constant = Fraction(0)
-    term_re = re.compile(
-        r"(?P<sign>[+-]?)"
-        r"(?:"
-        r"(?:(?P<coefficient>\d+(?:/\d+)?)?\*?(?P<variable>[xyz])"
-        r"(?:/(?P<divisor>\d+))?)"
-        r"|(?P<constant>\d+(?:/\d+)?)"
-        r")"
-    )
-    offset = 0
-    while offset < len(compact):
-        match = term_re.match(compact, offset)
-        if match is None:
-            raise ValueError(f"unsupported affine coordinate {expression!r}")
-        sign = -1 if match.group("sign") == "-" else 1
-        variable = match.group("variable")
-        if variable is None:
-            constant += sign * Fraction(match.group("constant"))
-        else:
-            coefficient = Fraction(match.group("coefficient") or 1)
-            if match.group("divisor"):
-                coefficient /= int(match.group("divisor"))
-            coefficients[variable] += sign * coefficient
-        offset = match.end()
-    return (
-        coefficients["x"],
-        coefficients["y"],
-        coefficients["z"],
-        constant,
-    )
-
-
-def _symbolic_point_key(bush: BushMode) -> _SymbolicPointKey:
-    raw = tuple(str(value) for value in bush.point_raw)
-    if len(raw) != 3 or not all(value.strip() for value in raw):
-        raise ValueError("mode row lacks a complete symbolic representative point")
-    return tuple(_parse_affine_coordinate(value) for value in raw)  # type: ignore[return-value]
-
-
-def _point_mod_integer_key(point: _SymbolicPointKey) -> _SymbolicPointKey:
-    return tuple(
-        (x, y, z, constant % 1)
-        for x, y, z, constant in point
-    )  # type: ignore[return-value]
-
-
-def _integer_point_translation(
-    reference: _SymbolicPointKey,
-    candidate: _SymbolicPointKey,
-) -> _IntegerTranslation:
-    """Return the exact conventional-cell translation candidate-reference."""
-
-    translation: list[int] = []
-    for reference_coord, candidate_coord in zip(reference, candidate, strict=True):
-        if reference_coord[:3] != candidate_coord[:3]:
-            raise ValueError("symbolic points have different affine parameters")
-        delta = candidate_coord[3] - reference_coord[3]
-        if delta.denominator != 1:
-            raise ValueError("symbolic points do not differ by an integer translation")
-        translation.append(int(delta))
-    return tuple(translation)  # type: ignore[return-value]
-
-
-def _exact_mode_k_identity(
-    mode: DistortionMode,
-) -> tuple[int, tuple[Fraction, Fraction, Fraction]]:
-    """Return one mode's exact parent SG and printed representative k vector."""
-
-    identity = mode.mode_identity
-    parent_sg = int(identity.parent_sg) if identity is not None else 0
-    raw = tuple(identity.k_coordinates) if identity is not None else ()
-    if not raw:
-        raw = tuple(
-            token.strip()
-            for token in str(mode.k_coords_label or "").split(",")
-            if token.strip()
-        )
-    if parent_sg <= 0 or len(raw) != 3:
-        raise ValueError("mode lacks one exact parent-SG/k identity")
-    try:
-        k_coordinates = tuple(Fraction(str(token).strip()) for token in raw)
-    except (ValueError, ZeroDivisionError) as exc:
-        raise ValueError("mode k coordinates are not exact rational numbers") from exc
-    return parent_sg, k_coordinates  # type: ignore[return-value]
-
-
-def _common_exact_k_identity(
-    candidate_modes: Sequence[DistortionMode],
-) -> tuple[int, tuple[Fraction, Fraction, Fraction]]:
-    """Return the microscopic columns' common exact k identity.
-
-    A BUSH table can contain secondary irreps while its legacy mode metadata
-    still carries the selected primary k.  The ISO microscopic block is the
-    per-global-irrep identity source used by the verified-label gate, so only
-    those candidate columns may authorize a nonzero symbolic transporter.
-    """
-
-    identities = [_exact_mode_k_identity(mode) for mode in candidate_modes]
-    if not identities or any(identity != identities[0] for identity in identities[1:]):
-        raise ValueError("mode columns do not share one exact parent-SG/k identity")
-    return identities[0]
-
-
-def _is_parent_gamma(
-    parent_sg: int,
-    k_coordinates: tuple[Fraction, Fraction, Fraction],
-) -> bool:
-    """Whether k is an exact reciprocal vector of the centered parent lattice."""
-
-    if any(value.denominator != 1 for value in k_coordinates):
-        return False
-    symbol = (hm_symbol(int(parent_sg)) or "P").replace(" ", "")
-    centering = next((char for char in symbol if char.isalpha()), "P").upper()
-    half = Fraction(1, 2)
-    third = Fraction(1, 3)
-    extra_translations = {
-        "I": ((half, half, half),),
-        "A": ((0, half, half),),
-        "B": ((half, 0, half),),
-        "C": ((half, half, 0),),
-        "F": ((0, half, half), (half, 0, half), (half, half, 0)),
-        "R": ((2 * third, third, third), (third, 2 * third, 2 * third)),
-    }
-    return all(
-        sum(
-            (
-                wavevector * translation
-                for wavevector, translation in zip(
-                    k_coordinates, centering_translation, strict=True,
-                )
-            ),
-            Fraction(0),
-        ).denominator == 1
-        for centering_translation in extra_translations.get(centering, ())
-    )
-
-
-def _proven_real_transport_phase(
-    translation: _IntegerTranslation,
-    *,
-    parent_sg: int,
-    k_coordinates: tuple[Fraction, Fraction, Fraction],
-) -> int:
-    """Return the common real Bloch phase of every arm of the exact k star.
-
-    ``ModeIdentity.k_coordinates`` does not bind individual columns to star
-    arms.  Such a binding is unnecessary when the requested parent-lattice
-    translation acts as the same real scalar on the *complete* star: every
-    possible arm assignment then gives the same ``+1`` or ``-1``.  Different
-    arm phases or a non-real phase remain unresolved and fail closed.
-    """
-
-    if not any(translation):
-        return 1
-    if _is_parent_gamma(parent_sg, k_coordinates):
-        return 1
-    phases: set[int] = set()
-    for arm in k_star_fraction_vectors(k_coordinates, parent_sg):
-        exponent = sum(
-            component * shift
-            for component, shift in zip(arm, translation, strict=True)
-        ) % 1
-        if exponent == 0:
-            phases.add(1)
-        elif exponent == Fraction(1, 2):
-            phases.add(-1)
-        else:
-            raise ValueError(
-                "non-Gamma integer translation lacks component-to-star-arm "
-                "phase evidence"
-            )
-    if len(phases) != 1:
-        raise ValueError(
-            "non-Gamma integer translation lacks component-to-star-arm phase evidence"
-        )
-    return next(iter(phases))
-
-
-def _mode_point_rows(mode: DistortionMode) -> dict[_SymbolicPointKey, np.ndarray]:
-    rows: dict[_SymbolicPointKey, np.ndarray] = {}
-    for bush in mode.bush_modes:
-        point = _symbolic_point_key(bush)
-        if point in rows:
-            raise ValueError("mode contains a duplicate symbolic representative point")
-        if len(bush.displacements) != 1:
-            raise ValueError("mode columns must be split before subspace validation")
-        vector = np.asarray(bush.displacements[0], dtype=float)
-        if vector.shape != (3,) or not np.all(np.isfinite(vector)):
-            raise ValueError("mode displacement must be one finite 3-vector")
-        rows[point] = vector
-    if not rows:
-        raise ValueError("mode contains no symbolic representative points")
-    return rows
-
-
-def _common_point_rows(
-    modes: Sequence[DistortionMode],
-) -> tuple[list[_SymbolicPointKey], list[dict[_SymbolicPointKey, np.ndarray]]]:
-    row_maps = [_mode_point_rows(mode) for mode in modes]
-    if not row_maps:
-        return [], []
-    points = set(row_maps[0])
-    if any(set(rows) != points for rows in row_maps[1:]):
-        raise ValueError("mode columns do not share one symbolic point domain")
-    return sorted(points), row_maps
-
-
-def _symbolic_mode_arrays(
-    modes: Sequence[DistortionMode],
-    point_order: Sequence[_SymbolicPointKey],
-) -> list[np.ndarray]:
-    """Materialise split ISO columns on one proven symbolic point domain."""
-
-    arrays: list[np.ndarray] = []
-    for mode in modes:
-        rows = _mode_point_rows(mode)
-        if any(point not in rows for point in point_order):
-            raise ValueError("mode point is absent from the requested symbolic domain")
-        arrays.append(np.asarray([rows[point] for point in point_order], dtype=float))
-    return arrays
-
-
-def _match_candidate_points_to_reference(
-    reference_points: Sequence[_SymbolicPointKey],
-    reference_rows: Sequence[dict[_SymbolicPointKey, np.ndarray]],
-    candidate_points: Sequence[_SymbolicPointKey],
-    *,
-    parent_sg: int,
-    k_coordinates: tuple[Fraction, Fraction, Fraction],
-) -> list[_SymbolicPointTransport]:
-    """Match a sparse ISO representative domain to BUSH without guessing phase.
-
-    Exact affine expressions win.  A nonzero integer transporter is retained,
-    rather than erased modulo one, and must have a proven scalar real Bloch
-    phase.  A non-Gamma transport is also proven when every exact k-star arm
-    has the same real phase, so no component-to-arm assignment is needed.
-    Multiple possible transporters are accepted only when every reference
-    column gives the same phase-transported row.
-    """
-
-    by_mod: dict[_SymbolicPointKey, list[_SymbolicPointKey]] = {}
-    for point in reference_points:
-        by_mod.setdefault(_point_mod_integer_key(point), []).append(point)
-
-    edges: dict[int, tuple[_SymbolicPointKey, ...]] = {}
-    transports: dict[tuple[int, _SymbolicPointKey], _IntegerTranslation] = {}
-    for candidate_index, point in enumerate(candidate_points):
-        # A literal common representative is the strongest possible edge and
-        # is locked to itself.  Nonliteral representatives may use every
-        # modulo-integer BUSH image only after all such images are proven to
-        # carry the same transported row on every reference column.
-        choices = [point] if point in reference_points else sorted(
-            by_mod.get(_point_mod_integer_key(point), [])
-        )
-        if not choices:
-            raise ValueError("candidate point is absent from the BUSH point domain")
-        transported_rows: list[tuple[_SymbolicPointKey, int]] = []
-        for choice in choices:
-            translation = _integer_point_translation(choice, point)
-            try:
-                phase = _proven_real_transport_phase(
-                    translation,
-                    parent_sg=parent_sg,
-                    k_coordinates=k_coordinates,
-                )
-            except ValueError:
-                # This image supplies no scalar proof for an unknown arm
-                # assignment.  Another image can still be a valid edge when
-                # its translation has one common real phase on the full star.
-                continue
-            transported_rows.append((choice, phase))
-            transports[(candidate_index, choice)] = translation
-        if not transported_rows:
-            raise ValueError(
-                "non-Gamma integer translation lacks component-to-star-arm "
-                "phase evidence"
-            )
-        first_choice, first_phase = transported_rows[0]
-        for other, other_phase in transported_rows[1:]:
-            if any(
-                not np.array_equal(
-                    first_phase * rows[first_choice],
-                    other_phase * rows[other],
-                )
-                for rows in reference_rows
-            ):
-                raise ValueError(
-                    "integer-translation point match has an unresolved phase"
-                )
-        edges[candidate_index] = tuple(choice for choice, _phase in transported_rows)
-
-    # Find a deterministic complete injection rather than greedily choosing
-    # the first image in each modulo class.  Exact edges have width one and are
-    # considered first; constrained nonexact rows precede flexible ones.
-    reference_owner: dict[_SymbolicPointKey, int] = {}
-    assignment: dict[int, _SymbolicPointKey] = {}
-
-    def _augment(candidate_index: int, seen: set[_SymbolicPointKey]) -> bool:
-        for choice in edges[candidate_index]:
-            if choice in seen:
-                continue
-            seen.add(choice)
-            incumbent = reference_owner.get(choice)
-            if incumbent is None or _augment(incumbent, seen):
-                reference_owner[choice] = candidate_index
-                assignment[candidate_index] = choice
-                return True
-        return False
-
-    candidate_order = sorted(
-        range(len(candidate_points)),
-        key=lambda index: (len(edges[index]), candidate_points[index]),
-    )
-    for candidate_index in candidate_order:
-        if not _augment(candidate_index, set()):
-            raise ValueError(
-                "candidate points map non-injectively onto the BUSH domain"
-            )
-    return [
-        (
-            assignment[index],
-            transports[(index, assignment[index])],
-        )
-        for index in range(len(candidate_points))
-    ]
-
-
-def _transported_symbolic_mode_arrays(
-    modes: Sequence[DistortionMode],
-    transports: Sequence[_SymbolicPointTransport],
-    *,
-    parent_sg: int,
-    k_coordinates: tuple[Fraction, Fraction, Fraction],
-) -> list[np.ndarray]:
-    """Materialise reference columns on the candidate point representatives."""
-
-    arrays: list[np.ndarray] = []
-    for mode in modes:
-        rows = _mode_point_rows(mode)
-        transported_rows: list[np.ndarray] = []
-        for point, translation in transports:
-            if point not in rows:
-                raise ValueError("mode point is absent from the transported domain")
-            phase = _proven_real_transport_phase(
-                translation,
-                parent_sg=parent_sg,
-                k_coordinates=k_coordinates,
-            )
-            transported_rows.append(phase * rows[point])
-        arrays.append(np.asarray(transported_rows, dtype=float))
-    return arrays
-
-
-def _symbolic_subspace_proof(
-    reference_modes: Sequence[DistortionMode],
-    candidate_modes: Sequence[DistortionMode],
-    lattice: np.ndarray,
-) -> _SymbolicSubspaceProof:
-    """Build the exact-row proof used for comparison and domain extension.
-
-    ``DISPLAY BUSH`` commonly expands every child-cell image while
-    ``DISPLAY DISTORTION`` prints a smaller representative set.  Comparison is
-    therefore performed on the candidate's point domain, after proving that
-    restricting the BUSH columns to that domain preserves their full rank.
-    """
-
-    reference_points, reference_rows = _common_point_rows(reference_modes)
-    candidate_points, _candidate_rows = _common_point_rows(candidate_modes)
-    if not reference_points or not candidate_points:
-        return _SymbolicSubspaceProof(
-            ModeSubspaceValidation(False, 0, 0, 0.0, "empty_point_domain")
-        )
-    parent_sg, k_coordinates = _common_exact_k_identity(candidate_modes)
-    reference_full = _symbolic_mode_arrays(reference_modes, reference_points)
-    candidate = _symbolic_mode_arrays(candidate_modes, candidate_points)
-    reference_self = validate_cartesian_subspaces(
-        reference_full, reference_full, lattice
-    )
-    full_rank = reference_self.reference_rank
-    if full_rank != len(reference_modes):
-        return _SymbolicSubspaceProof(
-            ModeSubspaceValidation(
-                False,
-                full_rank,
-                0,
-                0.0,
-                "reference_columns_not_independent",
-            )
-        )
-    candidate_self = validate_cartesian_subspaces(candidate, candidate, lattice)
-    if candidate_self.reference_rank != len(candidate_modes):
-        return _SymbolicSubspaceProof(
-            ModeSubspaceValidation(
-                False,
-                full_rank,
-                candidate_self.reference_rank,
-                0.0,
-                "candidate_columns_not_independent",
-            )
-        )
-    if len(reference_modes) != len(candidate_modes):
-        return _SymbolicSubspaceProof(
-            ModeSubspaceValidation(
-                False,
-                full_rank,
-                candidate_self.reference_rank,
-                0.0,
-                "rank_mismatch",
-            )
-        )
-    ordered_reference_basis_digest = _ordered_symbolic_basis_digest(
-        reference_points, reference_full,
-    )
-    ordered_candidate_binding_digest = _ordered_candidate_binding_digest(
-        candidate_modes,
-    )
-
-    # Prefer an exact common representative domain.  If restriction to those
-    # literally identical symbolic rows is injective on both spaces, it fixes
-    # every column coefficient without assigning any star arm or Bloch phase.
-    # This is the strongest available proof for non-Gamma blocks whose two ISO
-    # displays choose partly different integer-translated representatives.
-    common_points = sorted(set(reference_points).intersection(candidate_points))
-    if common_points:
-        reference_common = _symbolic_mode_arrays(reference_modes, common_points)
-        candidate_common = _symbolic_mode_arrays(candidate_modes, common_points)
-        reference_common_rank = validate_cartesian_subspaces(
-            reference_common, reference_common, lattice
-        ).reference_rank
-        candidate_common_rank = validate_cartesian_subspaces(
-            candidate_common, candidate_common, lattice
-        ).reference_rank
-        if (
-            reference_common_rank == full_rank
-            and candidate_common_rank == candidate_self.reference_rank
-        ):
-            validation = validate_cartesian_subspaces(
-                reference_common, candidate_common, lattice,
-            )
-            return _SymbolicSubspaceProof(
-                validation=validation,
-                comparison_domain_kind="exact_common_points",
-                reference_points=tuple(reference_points),
-                comparison_points=tuple(common_points),
-                reference_full=tuple(reference_full),
-                reference_comparison=tuple(reference_common),
-                candidate_comparison=tuple(candidate_common),
-                transports=tuple((point, (0, 0, 0)) for point in common_points),
-                ordered_reference_basis_digest=ordered_reference_basis_digest,
-                ordered_candidate_binding_digest=ordered_candidate_binding_digest,
-            )
-
-    # A rank-losing common domain cannot determine the basis change.  Only in
-    # that case consider integer-translated rows, retaining the existing
-    # fail-closed phase proof for non-Gamma star arms.
-    matched_reference_points = _match_candidate_points_to_reference(
-        reference_points,
-        reference_rows,
-        candidate_points,
-        parent_sg=parent_sg,
-        k_coordinates=k_coordinates,
-    )
-    reference_restricted = _transported_symbolic_mode_arrays(
-        reference_modes,
-        matched_reference_points,
-        parent_sg=parent_sg,
-        k_coordinates=k_coordinates,
-    )
-    restricted_rank = validate_cartesian_subspaces(
-        reference_restricted, reference_restricted, lattice
-    ).reference_rank
-    if restricted_rank != full_rank:
-        candidate_rank = validate_cartesian_subspaces(
-            candidate, candidate, lattice
-        ).reference_rank
-        return _SymbolicSubspaceProof(
-            ModeSubspaceValidation(
-                False,
-                full_rank,
-                candidate_rank,
-                0.0,
-                "candidate_point_domain_loses_reference_rank",
-            )
-        )
-    validation = validate_cartesian_subspaces(reference_restricted, candidate, lattice)
-    return _SymbolicSubspaceProof(
-        validation=validation,
-        comparison_domain_kind="phase_proven_transported_points",
-        reference_points=tuple(reference_points),
-        comparison_points=tuple(candidate_points),
-        reference_full=tuple(reference_full),
-        reference_comparison=tuple(reference_restricted),
-        candidate_comparison=tuple(candidate),
-        transports=tuple(matched_reference_points),
-        ordered_reference_basis_digest=ordered_reference_basis_digest,
-        ordered_candidate_binding_digest=ordered_candidate_binding_digest,
-    )
-
-
-def validate_symbolic_mode_subspaces(
-    reference_modes: Sequence[DistortionMode],
-    candidate_modes: Sequence[DistortionMode],
-    lattice: np.ndarray,
-) -> ModeSubspaceValidation:
-    """Compare BUSH and microscopic columns as complete Cartesian spaces."""
-
-    return _symbolic_subspace_proof(
-        reference_modes, candidate_modes, lattice,
-    ).validation
-
-
-def _cartesian_column_matrix(
-    arrays: Sequence[np.ndarray],
-    lattice: np.ndarray,
-) -> np.ndarray:
-    """Stack fractional displacement arrays as Cartesian mode columns."""
-
-    lattice_array = np.asarray(lattice, dtype=float)
-    if lattice_array.shape != (3, 3) or not np.all(np.isfinite(lattice_array)):
-        raise ValueError("domain extension requires one finite 3x3 lattice")
-    vectors: list[np.ndarray] = []
-    row_count: int | None = None
-    for item in arrays:
-        array = np.asarray(item, dtype=float)
-        if array.ndim != 2 or array.shape[1] != 3 or not np.all(np.isfinite(array)):
-            raise ValueError("domain-extension modes must be finite (n_points, 3) arrays")
-        if row_count is None:
-            row_count = int(array.shape[0])
-        elif int(array.shape[0]) != row_count:
-            raise ValueError("domain-extension modes do not share one point domain")
-        vectors.append((array @ lattice_array).reshape(-1))
-    if not vectors:
-        return np.zeros((0, 0), dtype=float)
-    return np.column_stack(vectors)
-
-
-def _matrix_rank_condition(
-    matrix: np.ndarray,
-    expected_rank: int,
-    *,
-    rtol: float,
-    atol: float,
-    subject: str,
-) -> tuple[float, float]:
-    """Return condition/threshold after a scale-aware full-rank proof."""
-
-    singular = np.linalg.svd(np.asarray(matrix, dtype=float), compute_uv=False)
-    largest = float(singular[0]) if singular.size else 0.0
-    threshold = max(float(atol), float(rtol) * largest)
-    machine_threshold = (
-        np.finfo(float).eps * max(np.asarray(matrix).shape, default=1) * largest
-    )
-    numerical_rank = int(np.count_nonzero(singular > machine_threshold))
-    if numerical_rank != expected_rank or singular.size < expected_rank:
-        raise ValueError(f"{subject}_rank_loss")
-    smallest = float(singular[expected_rank - 1])
-    condition = largest / smallest
-    maximum_condition = 1.0 / max(float(rtol), np.finfo(float).eps)
-    if (
-        not np.isfinite(condition)
-        or condition > maximum_condition
-        or smallest <= threshold
-    ):
-        raise ValueError(f"{subject}_ill_conditioned")
-    return condition, threshold
-
-
-def _extend_microscopic_modes_to_reference_domain(
-    reference_modes: Sequence[DistortionMode],
-    candidate_modes: Sequence[DistortionMode],
-    lattice: np.ndarray,
-    proof: _SymbolicSubspaceProof,
-    *,
-    rtol: float = 1e-8,
-    atol_angstrom: float = 1e-10,
-) -> list[DistortionMode]:
-    """Uniquely extend sparse canonical ISO columns over the full BUSH domain.
-
-    The direct ISO provenance remains attached to the sparse source column.
-    A separate immutable evidence object records the only accepted operation:
-    solve ``R_common @ T = C_common`` on the already proven comparison domain,
-    then apply that same nonsingular ``T`` to ``R_full``.  No column ordering,
-    missing row is guessed here.  A transported non-Gamma row is accepted only
-    when its exact parent k star proves one common real scalar phase.
-    """
-
-    if not proof.validation.matched:
-        raise ValueError("subspace_not_matched")
-    if any(mode.microscopic_domain_extension is not None for mode in candidate_modes):
-        raise ValueError("source_column_already_extended")
-    if (
-        not proof.ordered_candidate_binding_digest
-        or _ordered_candidate_binding_digest(candidate_modes)
-        != proof.ordered_candidate_binding_digest
-    ):
-        raise ValueError("proof_candidate_binding_mismatch")
-    if not proof.ordered_reference_basis_digest:
-        raise ValueError("proof_reference_basis_mismatch")
-    if (
-        _ordered_symbolic_basis_digest(
-            proof.reference_points, proof.reference_full,
-        )
-        != proof.ordered_reference_basis_digest
-    ):
-        raise ValueError("proof_reference_basis_mismatch")
-    current_reference_full = _symbolic_mode_arrays(
-        reference_modes, proof.reference_points,
-    )
-    if (
-        _ordered_symbolic_basis_digest(
-            proof.reference_points, current_reference_full,
-        )
-        != proof.ordered_reference_basis_digest
-    ):
-        raise ValueError("proof_reference_basis_mismatch")
-    candidate_points, _candidate_rows = _common_point_rows(candidate_modes)
-    if (
-        len(candidate_points) == len(proof.reference_points)
-        and set(candidate_points) == set(proof.reference_points)
-    ):
-        return list(candidate_modes)
-
-    mode_count = len(candidate_modes)
-    if mode_count <= 0 or len(reference_modes) != mode_count:
-        raise ValueError("mode_count_mismatch")
-    if (
-        len(proof.reference_comparison) != mode_count
-        or len(proof.candidate_comparison) != mode_count
-        or len(proof.reference_full) != mode_count
-    ):
-        raise ValueError("comparison_basis_width_mismatch")
-
-    reference_common = _cartesian_column_matrix(
-        proof.reference_comparison, lattice,
-    )
-    canonical_common = _cartesian_column_matrix(
-        proof.candidate_comparison, lattice,
-    )
-    reference_condition, _reference_threshold = _matrix_rank_condition(
-        reference_common,
-        mode_count,
-        rtol=rtol,
-        atol=atol_angstrom,
-        subject="reference_common",
-    )
-    canonical_condition, _canonical_threshold = _matrix_rank_condition(
-        canonical_common,
-        mode_count,
-        rtol=rtol,
-        atol=atol_angstrom,
-        subject="canonical_common",
-    )
-    change_of_basis, _residuals, solved_rank, _singular = np.linalg.lstsq(
-        reference_common,
-        canonical_common,
-        rcond=None,
-    )
-    if solved_rank != mode_count or change_of_basis.shape != (mode_count, mode_count):
-        raise ValueError("change_of_basis_not_unique")
-    change_condition, _change_threshold = _matrix_rank_condition(
-        change_of_basis,
-        mode_count,
-        rtol=rtol,
-        atol=np.finfo(float).eps,
-        subject="change_of_basis",
-    )
-    reconstructed_common = reference_common @ change_of_basis
-    common_residual = float(np.linalg.norm(
-        reconstructed_common - canonical_common,
-    ))
-    common_tolerance = float(
-        atol_angstrom
-        + rtol * max(
-            float(np.linalg.norm(reconstructed_common)),
-            float(np.linalg.norm(canonical_common)),
-        )
-    )
-    if not np.isfinite(common_residual) or common_residual > common_tolerance:
-        raise ValueError("change_of_basis_residual_exceeds_tolerance")
-
-    # ``T`` was solved in the Cartesian metric so the residual has physical
-    # length units.  Right-side basis coefficients are unchanged by the common
-    # invertible fractional-to-Cartesian map, hence the same ``T`` extends the
-    # full fractional columns without pairing reference and canonical columns.
-    reference_full_fractional = np.column_stack([
-        np.asarray(array, dtype=float).reshape(-1)
-        for array in proof.reference_full
-    ])
-    extended_matrix = reference_full_fractional @ change_of_basis
-    if not np.all(np.isfinite(extended_matrix)):
-        raise ValueError("extended_basis_not_finite")
-    point_count = len(proof.reference_points)
-    extended_arrays = tuple(
-        extended_matrix[:, column].reshape(point_count, 3)
-        for column in range(mode_count)
-    )
-    extended_self = validate_cartesian_subspaces(
-        extended_arrays, extended_arrays, lattice,
-        rtol=rtol, atol=atol_angstrom,
-    )
-    if extended_self.reference_rank != mode_count:
-        raise ValueError("extended_basis_rank_loss")
-    full_equivalence = validate_cartesian_subspaces(
-        proof.reference_full, extended_arrays, lattice,
-        rtol=rtol, atol=atol_angstrom,
-    )
-    if not full_equivalence.matched:
-        raise ValueError("extended_basis_subspace_mismatch")
-
-    templates = {
-        _symbolic_point_key(bush): bush
-        for bush in reference_modes[0].bush_modes
-    }
-    if set(templates) != set(proof.reference_points):
-        raise ValueError("reference_point_template_mismatch")
-    preliminary: list[DistortionMode] = []
-    for mode, array in zip(candidate_modes, extended_arrays, strict=True):
-        bushes = [
-            replace(
-                templates[point],
-                irrep_label=mode.irrep_label,
-                opd_symbol=mode.opd_symbol,
-                wyckoff_letter=mode.wyckoff_site,
-                displacements=[[float(value) for value in array[row]]],
-            )
-            for row, point in enumerate(proof.reference_points)
-        ]
-        preliminary.append(replace(
-            mode,
-            basis_vectors=[list(bush.displacements[0]) for bush in bushes],
-            bush_modes=bushes,
-            microscopic_domain_extension=None,
-        ))
-
-    parent_sg, k_coordinates = _common_exact_k_identity(candidate_modes)
-    if proof.comparison_domain_kind == "exact_common_points":
-        extended_comparison = _symbolic_mode_arrays(
-            preliminary, proof.comparison_points,
-        )
-    elif proof.comparison_domain_kind == "phase_proven_transported_points":
-        extended_comparison = _transported_symbolic_mode_arrays(
-            preliminary,
-            proof.transports,
-            parent_sg=parent_sg,
-            k_coordinates=k_coordinates,
-        )
-    else:
-        raise ValueError("comparison_domain_unresolved")
-    restricted_extended = _cartesian_column_matrix(extended_comparison, lattice)
-    restriction_residual = float(np.linalg.norm(
-        restricted_extended - canonical_common,
-    ))
-    restriction_tolerance = float(
-        atol_angstrom
-        + rtol * max(
-            float(np.linalg.norm(restricted_extended)),
-            float(np.linalg.norm(canonical_common)),
-        )
-    )
-    if (
-        not np.isfinite(restriction_residual)
-        or restriction_residual > restriction_tolerance
-    ):
-        raise ValueError("extended_basis_restriction_mismatch")
-
-    point_payload = tuple(proof.reference_points)
-    comparison_point_payload = tuple(proof.comparison_points)
-    transport_payload = tuple(
-        {
-            "candidate_point": candidate_point,
-            "reference_point": reference_point,
-            "integer_translation": translation,
-            "proven_real_phase": _proven_real_transport_phase(
-                translation,
-                parent_sg=parent_sg,
-                k_coordinates=k_coordinates,
-            ),
-        }
-        for candidate_point, (reference_point, translation) in zip(
-            proof.comparison_points, proof.transports, strict=True,
-        )
-    )
-    reference_basis_digest = _ordered_symbolic_basis_digest(
-        point_payload, proof.reference_full,
-    )
-    source_basis_digest = microscopic_source_basis_digest(candidate_modes)
-    change_digest = microscopic_extension_digest(change_of_basis.tolist())
-    comparison_point_digest = microscopic_extension_digest(comparison_point_payload)
-    full_point_digest = microscopic_extension_digest(point_payload)
-    transport_digest = microscopic_extension_digest(transport_payload)
-    extended_column_digests = tuple(
-        microscopic_bush_column_digest(mode.bush_modes) for mode in preliminary
-    )
-    extended_basis_digest = microscopic_extension_digest({
-        "full_point_digest": full_point_digest,
-        "ordered_column_digests": extended_column_digests,
-    })
-    maximum_residual = max(common_residual, restriction_residual)
-    residual_tolerance = max(common_tolerance, restriction_tolerance)
-    maximum_normalized_residual = max(
-        common_residual / common_tolerance,
-        restriction_residual / restriction_tolerance,
-    )
-    maximum_condition = 1.0 / max(float(rtol), np.finfo(float).eps)
-    result: list[DistortionMode] = []
-    for column, mode in enumerate(preliminary):
-        provenance = mode.microscopic_provenance
-        if provenance is None:
-            raise ValueError("canonical_source_provenance_missing")
-        evidence = MicroscopicDomainExtensionEvidence(
-            schema_version="bush-domain-extension-v1",
-            relation_status="verified_bush_domain_extension",
-            comparison_domain_kind=proof.comparison_domain_kind,
-            comparison_point_count=len(proof.comparison_points),
-            full_point_count=len(proof.reference_points),
-            mode_count=mode_count,
-            reference_rank=mode_count,
-            canonical_output_column_index=column,
-            comparison_point_digest=comparison_point_digest,
-            full_point_digest=full_point_digest,
-            transport_digest=transport_digest,
-            reference_basis_digest=reference_basis_digest,
-            canonical_source_basis_digest=source_basis_digest,
-            canonical_source_column_token=provenance.exact_source_token,
-            canonical_source_order_key=provenance.source_order_key,
-            change_of_basis_digest=change_digest,
-            extended_basis_digest=extended_basis_digest,
-            extended_column_digest=extended_column_digests[column],
-            coefficient_column=tuple(
-                float(value) for value in change_of_basis[:, column]
-            ),
-            reference_condition_number=reference_condition,
-            canonical_condition_number=canonical_condition,
-            change_of_basis_condition_number=change_condition,
-            rank_relative_tolerance=float(rtol),
-            cartesian_absolute_tolerance_angstrom=float(atol_angstrom),
-            maximum_condition_number=maximum_condition,
-            maximum_cartesian_residual_angstrom=maximum_residual,
-            residual_tolerance_angstrom=residual_tolerance,
-            maximum_normalized_residual=maximum_normalized_residual,
-            residual_norm="cartesian_frobenius_angstrom",
-            matrix_convention="R_common@T=C_common;C_full=R_full@T",
-        )
-        result.append(replace(mode, microscopic_domain_extension=evidence))
-    return result
-
-
-def validate_symbolic_mode_column_alignment(
-    current_modes: Sequence[DistortionMode],
-    canonical_modes: Sequence[DistortionMode],
-    lattice: np.ndarray,
-) -> SignedColumnAlignment:
-    """Prove that each BUSH column is one scaled canonical ISO column.
-
-    Point rows are first transported onto the canonical microscopic symbolic
-    domain.  The subsequent Cartesian test accepts a column permutation and a
-    positive or negative scalar, but rejects every non-diagonal basis change.
-    """
-
-    current_points, current_rows = _common_point_rows(current_modes)
-    canonical_points, _canonical_rows = _common_point_rows(canonical_modes)
-    if not current_points or not canonical_points:
-        return SignedColumnAlignment(False, 0, 0, reason="empty_point_domain")
-    parent_sg, k_coordinates = _common_exact_k_identity(canonical_modes)
-    transports = _match_candidate_points_to_reference(
-        current_points,
-        current_rows,
-        canonical_points,
-        parent_sg=parent_sg,
-        k_coordinates=k_coordinates,
-    )
-    current = _transported_symbolic_mode_arrays(
-        current_modes,
-        transports,
-        parent_sg=parent_sg,
-        k_coordinates=k_coordinates,
-    )
-    canonical = _symbolic_mode_arrays(canonical_modes, canonical_points)
-    return validate_signed_cartesian_columns(canonical, current, lattice)
-
-
-def _ordered_microscopic_source_columns(
-    modes: Sequence[DistortionMode],
-) -> tuple[list[DistortionMode], str | None]:
-    """Validate and restore exact ISO query/block/column source order."""
-
-    if not modes:
-        return [], "microscopic_source_columns_missing"
-    provenances = [mode.microscopic_provenance for mode in modes]
-    if any(provenance is None for provenance in provenances):
-        return [], "microscopic_column_provenance_missing"
-    resolved = [provenance for provenance in provenances if provenance is not None]
-    if any(provenance.query_order is None for provenance in resolved):
-        return [], "microscopic_query_assignment_unresolved"
-    if len({provenance.query_digest for provenance in resolved}) != 1:
-        return [], "microscopic_query_provenance_mismatch"
-    tokens = [provenance.stable_token for provenance in resolved]
-    if len(tokens) != len(set(tokens)):
-        return [], "microscopic_source_column_not_unique"
-    positions = [
-        (
-            provenance.query_digest,
-            provenance.source_block_order,
-            provenance.source_column_index,
-        )
-        for provenance in resolved
-    ]
-    if len(positions) != len(set(positions)):
-        return [], "microscopic_source_position_not_unique"
-
-    by_block: dict[tuple[str, int], list] = {}
-    for provenance in resolved:
-        by_block.setdefault(
-            (provenance.query_digest, provenance.source_block_order), []
-        ).append(provenance)
-    for block in by_block.values():
-        counts = {provenance.source_block_column_count for provenance in block}
-        if len(counts) != 1:
-            return [], "microscopic_source_block_width_mismatch"
-        count = next(iter(counts))
-        if {provenance.source_column_index for provenance in block} != set(range(count)):
-            return [], "microscopic_source_block_column_missing"
-
-    for mode, provenance in zip(modes, resolved, strict=True):
-        identity = mode.mode_identity
-        if identity is None:
-            return [], "microscopic_identity_provenance_mismatch"
-        if identity.status == "unresolved":
-            return [], identity.reason or "microscopic_identity_unresolved"
-        try:
-            exact_k = tuple(Fraction(token) for token in identity.k_coordinates)
-        except (ValueError, ZeroDivisionError):
-            return [], "microscopic_k_identity_not_exact"
-        if len(exact_k) != 3:
-            return [], identity.reason or "microscopic_k_identity_unresolved"
-        if (
-            identity.component_index != provenance.source_column_index
-            or identity.global_irrep != provenance.query_irrep_label
-            or identity.global_irrep != provenance.source_global_irrep
-            or identity.wyckoff_letter != provenance.source_wyckoff_letter
-            or identity.site_irrep != provenance.source_site_irrep
-        ):
-            return [], "microscopic_identity_provenance_mismatch"
-    return sorted(
-        modes,
-        key=lambda mode: mode.microscopic_provenance.source_order_key,  # type: ignore[union-attr]
-    ), None
-
-
-def _unresolved_modes(
-    modes: Sequence[DistortionMode],
-    *,
-    parent_sg: int,
-    reason: str,
-) -> list[DistortionMode]:
-    unresolved: list[DistortionMode] = []
-    for mode in modes:
-        k_tokens = tuple(
-            token for token in str(mode.k_coords_label or "").split(",") if token != ""
-        )
-        identity = ModeIdentity.unresolved(
-            parent_sg=parent_sg,
-            global_irrep=mode.irrep_label,
-            k_coordinates=k_tokens,
-            wyckoff_letter=mode.wyckoff_site,
-            orbit_id=mode.wyckoff_orbit_id,
-            reason=reason,
-        )
-        unresolved.append(replace(
-            mode,
-            site_irrep="",
-            mode_identity=identity,
-            microscopic_domain_extension=None,
-        ))
-    return unresolved
-
-
-def _select_verified_microscopic_modes(
-    parent: Structure,
-    bush_modes: Sequence[DistortionMode],
-    microscopic_modes: Sequence[DistortionMode],
-    *,
-    parent_sg: int,
-) -> tuple[list[DistortionMode], dict[tuple[str, str], ModeSubspaceValidation]]:
-    """Install direction-resolved ISO columns after whole-space validation.
-
-    ``DISPLAY BUSH`` and direction-resolved ``DISPLAY DISTORTION`` are two
-    bases of the same child-fixed space.  A multidimensional fixed space may
-    use a non-diagonal change of basis, so signed one-column alignment is not
-    a scientific requirement here.  Rank and principal-angle equality of the
-    complete symbolic Cartesian spaces is required before the ordered exact
-    ISO columns, their amplitude keys, and their provenance are installed.
-    """
-
-    bush_groups: dict[tuple[str, str], list[DistortionMode]] = {}
-    microscopic_groups: dict[tuple[str, str], list[DistortionMode]] = {}
-    for mode in bush_modes:
-        bush_groups.setdefault((mode.irrep_label, mode.wyckoff_site), []).append(mode)
-    for mode in microscopic_modes:
-        microscopic_groups.setdefault((mode.irrep_label, mode.wyckoff_site), []).append(mode)
-
-    selected: list[DistortionMode] = []
-    diagnostics: dict[tuple[str, str], ModeSubspaceValidation] = {}
-    for key, reference in bush_groups.items():
-        candidate = microscopic_groups.get(key)
-        if not candidate:
-            selected.extend(_unresolved_modes(
-                reference,
-                parent_sg=parent_sg,
-                reason="iso_microscopic_block_missing",
-            ))
-            continue
-        candidate, provenance_reason = _ordered_microscopic_source_columns(candidate)
-        if provenance_reason is not None:
-            diagnostics[key] = ModeSubspaceValidation(
-                False, 0, 0, 0.0, provenance_reason
-            )
-            selected.extend(_unresolved_modes(
-                reference,
-                parent_sg=parent_sg,
-                reason=provenance_reason,
-            ))
-            continue
-        lattice = np.asarray(parent.lattice.matrix, dtype=float)
-        proof: _SymbolicSubspaceProof | None = None
-        try:
-            proof = _symbolic_subspace_proof(reference, candidate, lattice)
-            validation = proof.validation
-        except (ValueError, np.linalg.LinAlgError):
-            validation = ModeSubspaceValidation(
-                False, 0, 0, 0.0, "subspace_validation_error"
-            )
-        diagnostics[key] = validation
-        if validation.matched:
-            identities = [mode.mode_identity for mode in candidate]
-            identity_metadata_complete = all(
-                identity is not None
-                and identity.source == "iso_microscopic"
-                and identity.site_irrep
-                and identity.component_label
-                and identity.global_irrep == mode.irrep_label
-                and identity.wyckoff_letter == mode.wyckoff_site
-                for mode, identity in zip(candidate, identities, strict=True)
-            )
-            identity_tokens = [
-                identity.stable_token
-                for identity in identities
-                if identity is not None
-            ]
-            if (
-                not identity_metadata_complete
-                or len(identity_tokens) != len(set(identity_tokens))
-            ):
-                reason = (
-                    "microscopic_identity_metadata_missing"
-                    if not identity_metadata_complete
-                    else "microscopic_identity_not_unique"
-                )
-                diagnostics[key] = replace(validation, matched=False, reason=reason)
-                selected.extend(_unresolved_modes(
-                    reference,
-                    parent_sg=parent_sg,
-                    reason=reason,
-                ))
-                continue
-            if proof is None:
-                raise RuntimeError("matched microscopic subspace lacks its proof")
-            try:
-                candidate = _extend_microscopic_modes_to_reference_domain(
-                    reference,
-                    candidate,
-                    lattice,
-                    proof,
-                )
-            except (ValueError, np.linalg.LinAlgError) as exc:
-                reason = f"microscopic_domain_extension_failed:{exc}"
-                diagnostics[key] = replace(
-                    validation, matched=False, reason=reason,
-                )
-                selected.extend(_unresolved_modes(
-                    reference,
-                    parent_sg=parent_sg,
-                    reason=reason,
-                ))
-                continue
-            selected.extend(
-                replace(
-                    mode,
-                    mode_identity=replace(
-                        identity,
-                        status="verified",
-                        reason=None,
-                    ),
-                )
-                for mode, identity in zip(candidate, identities, strict=True)
-                if identity is not None
-            )
-        else:
-            selected.extend(_unresolved_modes(
-                reference,
-                parent_sg=parent_sg,
-                reason=validation.reason or "iso_bush_subspace_mismatch",
-            ))
-    return selected, diagnostics
-
-
-def _ordered_complete_microscopic_space(
-    modes: Sequence[DistortionMode],
-) -> list[DistortionMode]:
-    """Validate every ISO query block and return one deterministic union.
-
-    A child-fixed orbit can contain columns from several global irreps, hence
-    several independent ``DISPLAY DISTORTION`` queries.  Completeness is
-    checked inside each immutable query provenance before those query spaces
-    are combined; grouping the whole orbit by one digest would incorrectly
-    reject a legitimate direct sum.
-    """
-
-    by_query: dict[tuple[str, int], list[DistortionMode]] = {}
-    for mode in modes:
-        provenance = mode.microscopic_provenance
-        if provenance is None:
-            raise ValueError("rootless microscopic column provenance is missing")
-        if provenance.query_order is None:
-            raise ValueError("rootless microscopic query order is unresolved")
-        by_query.setdefault(
-            (provenance.query_digest, int(provenance.query_order)), []
-        ).append(mode)
-    ordered_queries: list[tuple[int, str, list[DistortionMode]]] = []
-    for (digest, query_order), query_modes in by_query.items():
-        query_irreps = {
-            mode.microscopic_provenance.query_irrep_label  # type: ignore[union-attr]
-            for mode in query_modes
-        }
-        if len(query_irreps) != 1 or None in query_irreps:
-            raise ValueError(
-                "one rootless microscopic query order names multiple irreps"
-            )
-        ordered, reason = _ordered_microscopic_source_columns(query_modes)
-        if reason is not None:
-            raise ValueError(
-                f"rootless microscopic query {digest[:12]} is incomplete: {reason}"
-            )
-        ordered_queries.append((query_order, digest, ordered))
-    query_positions = [item[0] for item in ordered_queries]
-    if len(query_positions) != len(set(query_positions)):
-        raise ValueError("rootless microscopic queries have duplicate source order")
-    return [
-        mode
-        for _query_order, _digest, query_modes in sorted(ordered_queries)
-        for mode in query_modes
-    ]
-
-
-def _replace_rootless_supplement_basis(
-    supplement: ParametricModeResult,
-    microscopic_modes: Sequence[DistortionMode],
-    microscopic_displacements: Mapping[str, np.ndarray],
-    child_lattice: np.ndarray,
-) -> ParametricModeResult:
-    """Replace a complete SMODES fixed space by canonical ISO columns.
-
-    The comparison is intentionally per physical parent orbit and on the
-    *whole* Cartesian space.  A non-diagonal basis change is valid; missing
-    columns, rank loss, a cross-orbit column, or incomplete provenance rejects
-    the replacement.  On success the returned amplitude keys and arrays are
-    both the canonical ISO basis, keeping user amplitudes in one coordinate
-    system.
-    """
-
-    reference_modes = list(supplement.modes)
-    candidate_modes = list(microscopic_modes)
-    if not reference_modes or not candidate_modes:
-        raise ValueError("rootless basis replacement requires two nonempty spaces")
-    reference_orbits = {
-        str(mode.wyckoff_orbit_id or "") for mode in reference_modes
-    }
-    candidate_orbits = {
-        str(mode.wyckoff_orbit_id or "") for mode in candidate_modes
-    }
-    if "" in reference_orbits or "" in candidate_orbits:
-        raise ValueError("rootless basis replacement requires physical orbit IDs")
-    if candidate_orbits != reference_orbits:
-        raise ValueError(
-            "rootless microscopic columns cross or omit physical orbits: "
-            f"reference={sorted(reference_orbits)}, candidate={sorted(candidate_orbits)}"
-        )
-
-    reference_keys = [str(mode.amplitude_key or mode.irrep_label) for mode in reference_modes]
-    candidate_keys = [str(mode.amplitude_key or mode.irrep_label) for mode in candidate_modes]
-    if (
-        any(not key for key in reference_keys + candidate_keys)
-        or len(reference_keys) != len(set(reference_keys))
-        or len(candidate_keys) != len(set(candidate_keys))
-    ):
-        raise ValueError("rootless mode amplitude keys must be nonempty and unique")
-    if set(reference_keys) != set(supplement.supercell_displacements):
-        raise ValueError("rootless SMODES arrays do not cover the complete reference basis")
-    if set(candidate_keys) != set(microscopic_displacements):
-        raise ValueError("rootless ISO arrays do not cover the complete canonical basis")
-
-    orbit_order: list[str] = []
-    for mode in reference_modes:
-        orbit_id = str(mode.wyckoff_orbit_id)
-        if orbit_id not in orbit_order:
-            orbit_order.append(orbit_id)
-    verified_modes: list[DistortionMode] = []
-    verified_arrays: dict[str, np.ndarray] = {}
-    for orbit_id in orbit_order:
-        reference = [
-            mode for mode in reference_modes
-            if str(mode.wyckoff_orbit_id) == orbit_id
-        ]
-        candidate = _ordered_complete_microscopic_space([
-            mode for mode in candidate_modes
-            if str(mode.wyckoff_orbit_id) == orbit_id
-        ])
-        reference_arrays = [
-            np.asarray(
-                supplement.supercell_displacements[
-                    str(mode.amplitude_key or mode.irrep_label)
-                ],
-                dtype=float,
-            )
-            for mode in reference
-        ]
-        candidate_arrays = [
-            np.asarray(
-                microscopic_displacements[
-                    str(mode.amplitude_key or mode.irrep_label)
-                ],
-                dtype=float,
-            )
-            for mode in candidate
-        ]
-        shapes = {array.shape for array in reference_arrays + candidate_arrays}
-        if len(shapes) != 1 or next(iter(shapes), ()) != (
-            reference_arrays[0].shape[0],
-            3,
-        ):
-            raise ValueError("rootless fixed-space columns use incompatible atom frames")
-        validation = validate_cartesian_subspaces(
-            reference_arrays,
-            candidate_arrays,
-            np.asarray(child_lattice, dtype=float),
-        )
-        if (
-            not validation.matched
-            or len(reference) != len(candidate)
-            or validation.reference_rank != len(reference)
-            or validation.candidate_rank != len(candidate)
-        ):
-            raise ValueError(
-                "rootless ISO space is not the complete child-fixed space for "
-                f"orbit {orbit_id!r}: {validation.reason or 'rank_or_dimension_mismatch'}"
-            )
-        orbit_tokens: set[str] = set()
-        for mode, array in zip(candidate, candidate_arrays, strict=True):
-            identity = mode.mode_identity
-            provenance = mode.microscopic_provenance
-            if identity is None or provenance is None:
-                raise ValueError("rootless microscopic identity is incomplete")
-            if str(identity.orbit_id) != orbit_id:
-                raise ValueError("rootless microscopic identity crosses physical orbits")
-            verified_identity = replace(identity, status="verified", reason=None)
-            validate_microscopic_mode_source(verified_identity, provenance)
-            token = verified_identity.stable_token
-            if token in orbit_tokens:
-                raise ValueError("rootless microscopic mode identity is not unique")
-            orbit_tokens.add(token)
-            verified_mode = replace(mode, mode_identity=verified_identity)
-            key = str(verified_mode.amplitude_key or verified_mode.irrep_label)
-            verified_modes.append(verified_mode)
-            verified_arrays[key] = array
-
-    if len(verified_arrays) != len(verified_modes):
-        raise ValueError("rootless canonical amplitude keys collide across physical orbits")
-    return ParametricModeResult(
-        modes=verified_modes,
-        supercell_displacements=verified_arrays,
-        labels={},
-        nmod=supplement.nmod,
-        note=(
-            supplement.note + "; canonical ISO microscopic basis installed"
-        ).strip("; "),
-    )
-
-
-def _canonicalize_rootless_supplement(
-    parent: Structure,
-    symmetry_info: dict,
-    subgroup: SubgroupInfo,
-    supplement: ParametricModeResult,
-    raw_microscopic_modes: Sequence[DistortionMode],
-    rootless_letters: Sequence[str],
-    rootless_orbit_ids: Sequence[str],
-) -> ParametricModeResult:
-    """Map ISO rootless columns into the SMODES child frame and prove equality."""
-
-    from backend.utils.affine_embeddings import embedding_from_identity, parent_affine_group
-    from backend.method2.distortion_mapper import DistortionMapper  # noqa: PLC0415
-
-    sites = list(symmetry_info.get("wyckoff_sites") or [])
-    rootless_set = {str(value) for value in rootless_letters}
-    relevant_raw = [
-        mode for mode in raw_microscopic_modes
-        if str(mode.wyckoff_site or "") in rootless_set
-    ]
-    candidates = _instantiate_bush_modes_by_orbit(
-        relevant_raw,
-        sites,
-        rootless_letters,
-        rootless_orbit_ids,
-    )
-    parent_group = parent_affine_group(parent)
-    embedding = embedding_from_identity(subgroup, parent_group)
-    basis = subgroup.basis_vectors or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-    mapped = DistortionMapper().map_bush_modes_to_supercell(
-        parent,
-        sites,
-        candidates,
-        basis,
-        cartesian_tolerance=get_config().symmetry_cartesian_tolerance_angstrom,
-        subgroup_operations=embedding.operations,
-        subgroup_translation_lattice=[
-            [float(value) for value in row] for row in embedding.lattice
-        ],
-        subgroup_context=subgroup,
-    )
-    child = build_supercell(parent, basis)
-    canonical = _replace_rootless_supplement_basis(
-        supplement,
-        candidates,
-        mapped,
-        np.asarray(child.lattice.matrix, dtype=float),
-    )
-    parent_sym = hm_symbol(int(symmetry_info.get("space_group_number") or 0)) or "P1"
-    parent_compact = parent_sym.replace(" ", "")
-    labels: dict[str, str] = {}
-    for mode in canonical.modes:
-        identity = mode.mode_identity
-        if identity is None or identity.status != "verified":
-            raise ValueError("canonical microscopic label requires a verified identity")
-        key = str(mode.amplitude_key or mode.irrep_label)
-        site_name, _species = _display_site_label(
-            sites,
-            str(identity.wyckoff_letter),
-            str(identity.orbit_id),
-        )
-        direction = str(mode.opd_dir_raw or "").strip()
-        if not direction:
-            direction = f"({subgroup.opd_symbol or 'a'})"
-        labels[key] = (
-            f"{parent_compact}[{','.join(identity.k_coordinates)}]"
-            f"{identity.global_irrep}{direction}"
-            f"[{site_name}:{identity.wyckoff_letter}:dsp]"
-            f"{identity.display_site_irrep}({identity.component_label})"
-        )
-    return replace(canonical, labels=labels)
-
-
-def compute_special_modes_with_rootless_supplement(
-    parent: Structure,
-    symmetry_info: dict,
-    subgroup: SubgroupInfo,
-    wyckoff_letters: Sequence[str],
-    iso,
-    smodes: SmodesWrapper | None,
-    *,
-    kpoints: Sequence | None = None,
-    wyckoff_orbit_ids: Sequence[str] | None = None,
-) -> ParametricModeResult:
-    """Return complete special-k modes with audited microscopic identities.
-
-    ``DISPLAY BUSH`` is conditioned on the selected primary order parameter.
-    Consequently it can legitimately say ``There is no root mode`` for a
-    parent Wyckoff orbit even though that orbit carries secondary modes fixed
-    by the selected child group.  The displacement representation is a direct
-    sum over parent Wyckoff orbits.  ISO microscopic columns are adopted only
-    when their complete Cartesian column space matches the corresponding BUSH
-    space by rank and principal angles.  BUSH columns remain numerically usable
-    but explicitly unresolved when that evidence is missing or inconsistent.
-    A wholly rootless orbit is completed from
-    ``Fix(H) = image(|H|^-1 sum_h D(h))`` and likewise remains unresolved.
-
-    The returned ``supercell_displacements`` contains only supplemented
-    vectors.  Callers must map the retained BUSH modes with the exact subgroup
-    Seitz operations and merge the two disjoint key sets.
-    """
-    requested = list(dict.fromkeys(
-        str(value).strip() for value in wyckoff_letters if str(value).strip()
-    ))
-    requested_orbit_sequence = [
-        str(value) for value in (wyckoff_orbit_ids or ()) if str(value)
-    ]
-    requested_orbits = set(requested_orbit_sequence)
-    if len(requested_orbits) != len(requested_orbit_sequence):
-        raise ValueError("requested physical orbit identities contain duplicates")
-    parent_sg = int(
-        symmetry_info.get("space_group_number") or subgroup.parent_sg or 0
-    )
-    raw_bush_modes = iso.calc_distortion_modes(
-        parent_sg,
-        subgroup,
-        wyckoff_letters=requested,
-    )
-    microscopic_diagnostic = ""
-    try:
-        raw_microscopic_modes = iso.calc_microscopic_distortion_modes(
-            parent_sg,
-            subgroup,
-            requested,
-        )
-    except (
-        AttributeError,
-        IsodistortError,
-        ValueError,
-        IndexError,
-        np.linalg.LinAlgError,
-    ) as exc:
-        raw_microscopic_modes = []
-        microscopic_diagnostic = (
-            "ISO microscopic query failed: "
-            f"{type(exc).__name__}: {exc}"
-        )
-    if not raw_microscopic_modes and not microscopic_diagnostic:
-        microscopic_diagnostic = "ISO microscopic query returned no columns"
-    if raw_microscopic_modes:
-        selected_raw, _microscopic_diagnostics = _select_verified_microscopic_modes(
-            parent,
-            raw_bush_modes,
-            raw_microscopic_modes,
-            parent_sg=parent_sg,
-        )
-    else:
-        selected_raw = _unresolved_modes(
-            raw_bush_modes,
-            parent_sg=parent_sg,
-            reason="iso_microscopic_output_unavailable",
-        )
-    sites = list(symmetry_info.get("wyckoff_sites") or [])
-    bush_modes = _instantiate_bush_modes_by_orbit(
-        selected_raw, sites, requested, requested_orbit_sequence,
-    )
-    if sites:
-        selected_sites = [
-            (ordinal, site)
-            for ordinal, site in enumerate(sites)
-            if str(site.get("wyckoff_letter") or site.get("letter") or "")
-            in requested
-            and (
-                not requested_orbits
-                or _wyckoff_orbit_id(site, ordinal) in requested_orbits
-            )
-        ]
-        rooted_orbits = {
-            str(mode.wyckoff_orbit_id or "")
-            for mode in bush_modes
-            if str(mode.wyckoff_orbit_id or "")
-        }
-        rootless_sites = [
-            (ordinal, site) for ordinal, site in selected_sites
-            if _wyckoff_orbit_id(site, ordinal) not in rooted_orbits
-        ]
-        rootless = list(dict.fromkeys(
-            str(site.get("wyckoff_letter") or site.get("letter") or "")
-            for _ordinal, site in rootless_sites
-        ))
-        rootless_orbits = [
-            _wyckoff_orbit_id(site, ordinal)
-            for ordinal, site in rootless_sites
-        ]
-    else:
-        rooted = {
-            str(mode.wyckoff_site or "").strip()
-            for mode in bush_modes
-            if str(mode.wyckoff_site or "").strip()
-        }
-        rootless = [letter for letter in requested if letter not in rooted]
-        rootless_orbits = []
-    if not rootless or smodes is None:
-        return ParametricModeResult(
-            modes=bush_modes,
-            supercell_displacements={},
-            labels={},
-            nmod=0,
-            note=(
-                "special k: every requested orbit has a BUSH root"
-                if not rootless
-                else "special k: rootless orbit supplement unavailable without smodes"
-            ),
-        )
-
-    supplement = compute_parametric_modes(
-        parent,
-        symmetry_info,
-        subgroup,
-        rootless,
-        smodes,
-        kpoints=kpoints,
-        nmod=0,
-        wyckoff_orbit_ids=rootless_orbits or None,
-    )
-    if raw_microscopic_modes and sites and rootless_orbits:
-        try:
-            supplement = _canonicalize_rootless_supplement(
-                parent,
-                symmetry_info,
-                subgroup,
-                supplement,
-                raw_microscopic_modes,
-                rootless,
-                rootless_orbits,
-            )
-        except (ValueError, IsodistortError, np.linalg.LinAlgError) as exc:
-            # The Reynolds/SMODES basis remains a valid numerical fixed space,
-            # but without a proven whole-space ISO replacement its individual
-            # scientific identities stay explicitly unresolved and export
-            # continues to fail closed.
-            supplement = replace(
-                supplement,
-                note=(
-                    supplement.note
-                    + "; canonical ISO microscopic replacement rejected: "
-                    + str(exc)
-                ).strip("; "),
-            )
-    note_parts = [
-        "special k: verified microscopic roots plus child-fixed supplement on "
-        f"rootless orbit(s) {', '.join(rootless)}"
-    ]
-    if supplement.note:
-        note_parts.append(supplement.note)
-    if microscopic_diagnostic:
-        note_parts.append(microscopic_diagnostic)
-    return ParametricModeResult(
-        modes=[*bush_modes, *supplement.modes],
-        supercell_displacements=dict(supplement.supercell_displacements),
-        labels=dict(supplement.labels),
-        nmod=0,
-        note="; ".join(note_parts),
-    )
-
-
 @dataclass
 class _KCandidate:
     label: str
     coords: np.ndarray
     params: list[str] | None
     coord_tokens: tuple[str, ...]
-    # ``coords`` is the website's representative arm (used in labels).
-    # ``active_coords`` and ``arm_rotation`` identify a symmetry-equivalent
-    # arm that is actually periodic in the requested child cell.  They differ
-    # for cases such as P4/mmm DT=(0,b,0) in a 3a x 2b supercell, where the
-    # compatible arm is along a*.
     active_coords: np.ndarray | None = None
     arm_rotation: np.ndarray | None = None
 
 
-def format_k_token(value: str | int | float | Fraction) -> str:
-    """Render one rational k component without a crystallographic period cap.
+def _with_unresolved_identity_reason(result: ParametricModeResult, reason: str) -> ParametricModeResult:
+    updated = [
+        replace(m, mode_identity=replace(m.mode_identity, source="unresolved", status="unresolved", reason=str(reason)))
+        if m.mode_identity is not None and m.mode_identity.status != "verified" else replace(m)
+        for m in result.modes
+    ]
+    return replace(result, modes=updated, note=str(reason))
 
-    ``48`` used to be treated as a maximum denominator here.  That is not a
-    crystallographic invariant: a commensurate modulation can have any finite
-    rational period.  Reuse the exact lattice parser so float callers recover
-    their stated rational value while text/Fraction callers remain exact.
-    """
-    frac = as_wavevector_fraction(value)
-    if frac.denominator == 1:
-        return str(frac.numerator)
-    return f"{frac.numerator}/{frac.denominator}"
+
+def _parametric_microscopic_query_context(parent_sg: int, subgroup: SubgroupInfo, primary_iso_parameters: Sequence[str] | None) -> str:
+    kc = ",".join(str(v) for v in subgroup.k_coordinates)
+    kv = ",".join(str(v) for v in (primary_iso_parameters or ()))
+    return f"parent_SG={int(parent_sg)}; k=({kc}); KVALUE=({kv}); IR={subgroup.irrep_label or '<missing>'}; direction_selector={str(subgroup.opd_dir_raw or '').strip() or '<unresolved>'}"
+
+
+def _wyckoff_orbit_id(site: dict, ordinal: int = 0) -> str:
+    if ident := str(site.get("orbit_id") or "").strip():
+        return ident
+    let = str(site.get("wyckoff_letter") or site.get("letter") or "")
+    sp = str(site.get("species") or site.get("element") or "")
+    idx = ",".join(str(int(v)) for v in (site.get("equivalent_indices") or ()))
+    return f"legacy:{let}:{sp}:{site.get('representative_index', ordinal)}:{idx}"
+
+
+def _orbit_key_token(orbit_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.+-]+", "-", str(orbit_id)).strip("-") or "orbit"
+
+
+def _instantiate_bush_modes_by_orbit(
+    modes: Sequence[DistortionMode], wyckoff_sites: Sequence[dict], requested_letters: Sequence[str], requested_orbit_ids: Sequence[str] | None = None,
+) -> list[DistortionMode]:
+    req = {str(v) for v in requested_letters if str(v)}
+    req_oseq = [str(v) for v in (requested_orbit_ids or ()) if str(v)]
+    req_orbits = set(req_oseq)
+    if len(req_orbits) != len(req_oseq):
+        raise ValueError("requested physical orbit identities contain duplicates")
+    all_req = [(i, s) for i, s in enumerate(wyckoff_sites) if str(s.get("wyckoff_letter") or s.get("letter") or "") in req]
+    all_oids = [_wyckoff_orbit_id(s, i) for i, s in all_req]
+    if len(set(all_oids)) != len(all_oids):
+        raise ValueError("physical Wyckoff orbit identities are not unique")
+    if req_orbits and not req_orbits.issubset(set(all_oids)):
+        raise ValueError("requested physical Wyckoff orbit metadata is missing: " + ", ".join(sorted(req_orbits - set(all_oids))))
+    if not wyckoff_sites:
+        return [
+            replace(m, site_irrep="", mode_identity=None if m.mode_identity is None else replace(
+                m.mode_identity, site_irrep=None, copy_index=None, component_index=None, component_label=None,
+                source="unresolved", status="unresolved", reason="physical_orbit_metadata_unavailable",
+            ))
+            for m in modes
+        ]
+    entries = [(i, s) for i, s in all_req if not req_orbits or _wyckoff_orbit_id(s, i) in req_orbits]
+    if not entries:
+        if modes:
+            raise ValueError("no requested physical Wyckoff orbit can receive the modes")
+        return []
+    lcounts: dict[str, int] = {}
+    for s in wyckoff_sites:
+        lt = str(s.get("wyckoff_letter") or s.get("letter") or "")
+        lcounts[lt] = lcounts.get(lt, 0) + 1
+    by_letter: dict[str, list[tuple[int, dict]]] = {}
+    for i, s in entries:
+        by_letter.setdefault(str(s.get("wyckoff_letter") or s.get("letter") or ""), []).append((i, s))
+
+    expanded: list[DistortionMode] = []
+    for mode in modes:
+        lt = str(mode.wyckoff_site or "")
+        matches = by_letter.get(lt) or []
+        if not matches:
+            raise ValueError(f"mode Wyckoff letter {lt!r} has no physical orbit metadata")
+        repeated = lcounts.get(lt, 0) > 1
+        for i, s in matches:
+            oid = _wyckoff_orbit_id(s, i)
+            key = str(mode.amplitude_key or mode.irrep_label)
+            if repeated:
+                marker, repl = f"__{lt}__", f"__{lt}@{_orbit_key_token(oid)}__"
+                key = key.replace(marker, repl, 1) if marker in key else f"{key}__{repl.strip('_')}"
+            ident = getattr(mode, "mode_identity", None)
+            expanded.append(replace(mode, amplitude_key=key, wyckoff_orbit_id=oid, mode_identity=None if ident is None else replace(ident, orbit_id=oid)))
+    return expanded
+
+
+def _ordered_symbolic_basis_digest(points: Sequence[_SymbolicPointKey], arrays: Sequence[np.ndarray]) -> str:
+    return microscopic_extension_digest({"points": tuple(points), "arrays": tuple(np.asarray(a, dtype=float).tolist() for a in arrays)})
+
+
+def _ordered_candidate_binding_digest(modes: Sequence[DistortionMode]) -> str:
+    payload: list[dict[str, object]] = []
+    for m in modes:
+        ident, prov = m.mode_identity, m.microscopic_provenance
+        if ident is None or prov is None:
+            raise ValueError("proof_candidate_identity_or_provenance_missing")
+        if (ident.component_index != prov.source_column_index or ident.global_irrep != prov.query_irrep_label
+                or ident.global_irrep != prov.source_global_irrep or ident.wyckoff_letter != prov.source_wyckoff_letter
+                or ident.site_irrep != prov.source_site_irrep):
+            raise ValueError("proof_candidate_identity_provenance_mismatch")
+        if microscopic_bush_row_digest(m.bush_modes) != prov.exact_row_digest:
+            raise ValueError("proof_candidate_source_row_digest_mismatch")
+        if microscopic_bush_source_float_column_digest(m.bush_modes) != prov.source_float_column_digest:
+            raise ValueError("proof_candidate_source_vector_digest_mismatch")
+        payload.append({
+            "source_order_key": prov.source_order_key, "exact_source_token": prov.exact_source_token,
+            "identity_token": ident.stable_token, "exact_row_digest": prov.exact_row_digest,
+            "exact_vector_digest": prov.exact_vector_digest, "source_float_column_digest": prov.source_float_column_digest,
+        })
+    return microscopic_extension_digest(payload)
+
+
+def _parse_affine_coordinate(expression: str) -> _AffineCoordinate:
+    compact = re.sub(r"\s+", "", str(expression))
+    if not compact:
+        raise ValueError("empty symbolic coordinate")
+    coeffs = {"x": Fraction(0), "y": Fraction(0), "z": Fraction(0)}
+    const, off = Fraction(0), 0
+    while off < len(compact):
+        m = _AFFINE_TERM_RE.match(compact, off)
+        if m is None:
+            raise ValueError(f"unsupported affine coordinate {expression!r}")
+        sgn = -1 if m.group("sign") == "-" else 1
+        if (var := m.group("variable")) is None:
+            const += sgn * Fraction(m.group("constant"))
+        else:
+            c = Fraction(m.group("coefficient") or 1)
+            if m.group("divisor"):
+                c /= int(m.group("divisor"))
+            coeffs[var] += sgn * c
+        off = m.end()
+    return (coeffs["x"], coeffs["y"], coeffs["z"], const)
+
+
+def _symbolic_point_key(bush: BushMode) -> _SymbolicPointKey:
+    raw = tuple(str(v) for v in bush.point_raw)
+    if len(raw) != 3 or not all(v.strip() for v in raw):
+        raise ValueError("mode row lacks a complete symbolic representative point")
+    return tuple(_parse_affine_coordinate(v) for v in raw)  # type: ignore[return-value]
+
+
+def _point_mod_integer_key(point: _SymbolicPointKey) -> _SymbolicPointKey:
+    return tuple((x, y, z, c % 1) for x, y, z, c in point)  # type: ignore[return-value]
+
+
+def _integer_point_translation(reference: _SymbolicPointKey, candidate: _SymbolicPointKey) -> _IntegerTranslation:
+    tr = []
+    for rc, cc in zip(reference, candidate, strict=True):
+        if rc[:3] != cc[:3]:
+            raise ValueError("symbolic points have different affine parameters")
+        d = cc[3] - rc[3]
+        if d.denominator != 1:
+            raise ValueError("symbolic points do not differ by an integer translation")
+        tr.append(int(d))
+    return tuple(tr)  # type: ignore[return-value]
+
+
+def _exact_mode_k_identity(mode: DistortionMode) -> tuple[int, tuple[Fraction, Fraction, Fraction]]:
+    ident = mode.mode_identity
+    psg = int(ident.parent_sg) if ident is not None else 0
+    raw = tuple(ident.k_coordinates) if ident is not None and ident.k_coordinates else tuple(t.strip() for t in str(mode.k_coords_label or "").split(",") if t.strip())
+    if psg <= 0 or len(raw) != 3:
+        raise ValueError("mode lacks one exact parent-SG/k identity")
+    try:
+        return psg, tuple(Fraction(str(t).strip()) for t in raw)  # type: ignore[return-value]
+    except (ValueError, ZeroDivisionError) as exc:
+        raise ValueError("mode k coordinates are not exact rational numbers") from exc
+
+
+def _common_exact_k_identity(candidate_modes: Sequence[DistortionMode]) -> tuple[int, tuple[Fraction, Fraction, Fraction]]:
+    ids = [_exact_mode_k_identity(m) for m in candidate_modes]
+    if not ids or any(x != ids[0] for x in ids[1:]):
+        raise ValueError("mode columns do not share one exact parent-SG/k identity")
+    return ids[0]
+
+
+def _is_parent_gamma(parent_sg: int, k_coordinates: tuple[Fraction, Fraction, Fraction]) -> bool:
+    return all(v.denominator == 1 for v in _translation_phases(k_coordinates, parent_sg))
+
+
+def _proven_real_transport_phase(translation: _IntegerTranslation, *, parent_sg: int, k_coordinates: tuple[Fraction, Fraction, Fraction]) -> int:
+    if not any(translation) or _is_parent_gamma(parent_sg, k_coordinates):
+        return 1
+    phases: set[int] = set()
+    for arm in k_star_fraction_vectors(k_coordinates, parent_sg):
+        exp = sum(c * s for c, s in zip(arm, translation, strict=True)) % 1
+        if exp == 0:
+            phases.add(1)
+        elif exp == Fraction(1, 2):
+            phases.add(-1)
+        else:
+            raise ValueError("non-Gamma integer translation lacks component-to-star-arm phase evidence")
+    if len(phases) != 1:
+        raise ValueError("non-Gamma integer translation lacks component-to-star-arm phase evidence")
+    return next(iter(phases))
+
+
+def _mode_point_rows(mode: DistortionMode) -> dict[_SymbolicPointKey, np.ndarray]:
+    rows: dict[_SymbolicPointKey, np.ndarray] = {}
+    for b in mode.bush_modes:
+        pt = _symbolic_point_key(b)
+        if pt in rows:
+            raise ValueError("mode contains a duplicate symbolic representative point")
+        if len(b.displacements) != 1:
+            raise ValueError("mode columns must be split before subspace validation")
+        vec = np.asarray(b.displacements[0], dtype=float)
+        if vec.shape != (3,) or not np.all(np.isfinite(vec)):
+            raise ValueError("mode displacement must be one finite 3-vector")
+        rows[pt] = vec
+    if not rows:
+        raise ValueError("mode contains no symbolic representative points")
+    return rows
+
+
+def _common_point_rows(modes: Sequence[DistortionMode]) -> tuple[list[_SymbolicPointKey], list[dict[_SymbolicPointKey, np.ndarray]]]:
+    rmaps = [_mode_point_rows(m) for m in modes]
+    if not rmaps:
+        return [], []
+    pts = set(rmaps[0])
+    if any(set(r) != pts for r in rmaps[1:]):
+        raise ValueError("mode columns do not share one symbolic point domain")
+    return sorted(pts), rmaps
+
+
+def _symbolic_mode_arrays(modes: Sequence[DistortionMode], point_order: Sequence[_SymbolicPointKey]) -> list[np.ndarray]:
+    out = []
+    for m in modes:
+        rows = _mode_point_rows(m)
+        if any(p not in rows for p in point_order):
+            raise ValueError("mode point is absent from the requested symbolic domain")
+        out.append(np.asarray([rows[p] for p in point_order], dtype=float))
+    return out
+
+
+def _match_candidate_points_to_reference(
+    reference_points: Sequence[_SymbolicPointKey], reference_rows: Sequence[dict[_SymbolicPointKey, np.ndarray]],
+    candidate_points: Sequence[_SymbolicPointKey], *, parent_sg: int, k_coordinates: tuple[Fraction, Fraction, Fraction],
+) -> list[_SymbolicPointTransport]:
+    by_mod: dict[_SymbolicPointKey, list[_SymbolicPointKey]] = {}
+    for p in reference_points:
+        by_mod.setdefault(_point_mod_integer_key(p), []).append(p)
+    edges: dict[int, tuple[_SymbolicPointKey, ...]] = {}
+    transports: dict[tuple[int, _SymbolicPointKey], _IntegerTranslation] = {}
+    for ci, pt in enumerate(candidate_points):
+        choices = [pt] if pt in reference_points else sorted(by_mod.get(_point_mod_integer_key(pt), []))
+        if not choices:
+            raise ValueError("candidate point is absent from the BUSH point domain")
+        trows: list[tuple[_SymbolicPointKey, int]] = []
+        for ch in choices:
+            tr = _integer_point_translation(ch, pt)
+            try:
+                ph = _proven_real_transport_phase(tr, parent_sg=parent_sg, k_coordinates=k_coordinates)
+            except ValueError:
+                continue
+            trows.append((ch, ph))
+            transports[(ci, ch)] = tr
+        if not trows:
+            raise ValueError("non-Gamma integer translation lacks component-to-star-arm phase evidence")
+        fc, fp = trows[0]
+        if any(not np.array_equal(fp * r[fc], op * r[oc]) for oc, op in trows[1:] for r in reference_rows):
+            raise ValueError("integer-translation point match has an unresolved phase")
+        edges[ci] = tuple(ch for ch, _ in trows)
+
+    owner: dict[_SymbolicPointKey, int] = {}
+    assign: dict[int, _SymbolicPointKey] = {}
+
+    def _aug(ci: int, seen: set[_SymbolicPointKey]) -> bool:
+        for ch in edges[ci]:
+            if ch in seen:
+                continue
+            seen.add(ch)
+            inc = owner.get(ch)
+            if inc is None or _aug(inc, seen):
+                owner[ch], assign[ci] = ci, ch
+                return True
+        return False
+
+    for ci in sorted(range(len(candidate_points)), key=lambda i: (len(edges[i]), candidate_points[i])):
+        if not _aug(ci, set()):
+            raise ValueError("candidate points map non-injectively onto the BUSH domain")
+    return [(assign[i], transports[(i, assign[i])]) for i in range(len(candidate_points))]
+
+
+def _transported_symbolic_mode_arrays(
+    modes: Sequence[DistortionMode], transports: Sequence[_SymbolicPointTransport], *, parent_sg: int, k_coordinates: tuple[Fraction, Fraction, Fraction],
+) -> list[np.ndarray]:
+    out = []
+    for m in modes:
+        rows = _mode_point_rows(m)
+        trows = []
+        for pt, tr in transports:
+            if pt not in rows:
+                raise ValueError("mode point is absent from the transported domain")
+            trows.append(_proven_real_transport_phase(tr, parent_sg=parent_sg, k_coordinates=k_coordinates) * rows[pt])
+        out.append(np.asarray(trows, dtype=float))
+    return out
+
+
+def _symbolic_subspace_proof(reference_modes: Sequence[DistortionMode], candidate_modes: Sequence[DistortionMode], lattice: np.ndarray) -> _SymbolicSubspaceProof:
+    ref_pts, ref_rows = _common_point_rows(reference_modes)
+    cand_pts, _ = _common_point_rows(candidate_modes)
+    if not ref_pts or not cand_pts:
+        return _SymbolicSubspaceProof(ModeSubspaceValidation(False, 0, 0, 0.0, "empty_point_domain"))
+    psg, kcoords = _common_exact_k_identity(candidate_modes)
+    ref_full, cand_arr = _symbolic_mode_arrays(reference_modes, ref_pts), _symbolic_mode_arrays(candidate_modes, cand_pts)
+    full_rk = validate_cartesian_subspaces(ref_full, ref_full, lattice).reference_rank
+    if full_rk != len(reference_modes):
+        return _SymbolicSubspaceProof(ModeSubspaceValidation(False, full_rk, 0, 0.0, "reference_columns_not_independent"))
+    cand_rk = validate_cartesian_subspaces(cand_arr, cand_arr, lattice).reference_rank
+    if cand_rk != len(candidate_modes):
+        return _SymbolicSubspaceProof(ModeSubspaceValidation(False, full_rk, cand_rk, 0.0, "candidate_columns_not_independent"))
+    if len(reference_modes) != len(candidate_modes):
+        return _SymbolicSubspaceProof(ModeSubspaceValidation(False, full_rk, cand_rk, 0.0, "rank_mismatch"))
+    ref_dig, cand_dig = _ordered_symbolic_basis_digest(ref_pts, ref_full), _ordered_candidate_binding_digest(candidate_modes)
+
+    if common := sorted(set(ref_pts).intersection(cand_pts)):
+        rc, cc = _symbolic_mode_arrays(reference_modes, common), _symbolic_mode_arrays(candidate_modes, common)
+        if validate_cartesian_subspaces(rc, rc, lattice).reference_rank == full_rk and validate_cartesian_subspaces(cc, cc, lattice).reference_rank == cand_rk:
+            return _SymbolicSubspaceProof(
+                validate_cartesian_subspaces(rc, cc, lattice), "exact_common_points", tuple(ref_pts), tuple(common),
+                tuple(ref_full), tuple(rc), tuple(cc), tuple((p, (0, 0, 0)) for p in common), ref_dig, cand_dig,
+            )
+
+    matched = _match_candidate_points_to_reference(ref_pts, ref_rows, cand_pts, parent_sg=psg, k_coordinates=kcoords)
+    ref_rest = _transported_symbolic_mode_arrays(reference_modes, matched, parent_sg=psg, k_coordinates=kcoords)
+    if validate_cartesian_subspaces(ref_rest, ref_rest, lattice).reference_rank != full_rk:
+        return _SymbolicSubspaceProof(ModeSubspaceValidation(False, full_rk, cand_rk, 0.0, "candidate_point_domain_loses_reference_rank"))
+    return _SymbolicSubspaceProof(
+        validate_cartesian_subspaces(ref_rest, cand_arr, lattice), "phase_proven_transported_points", tuple(ref_pts),
+        tuple(cand_pts), tuple(ref_full), tuple(ref_rest), tuple(cand_arr), tuple(matched), ref_dig, cand_dig,
+    )
+
+
+def validate_symbolic_mode_subspaces(reference_modes: Sequence[DistortionMode], candidate_modes: Sequence[DistortionMode], lattice: np.ndarray) -> ModeSubspaceValidation:
+    return _symbolic_subspace_proof(reference_modes, candidate_modes, lattice).validation
+
+
+def _cartesian_column_matrix(arrays: Sequence[np.ndarray], lattice: np.ndarray) -> np.ndarray:
+    lat = np.asarray(lattice, dtype=float)
+    if lat.shape != (3, 3) or not np.all(np.isfinite(lat)):
+        raise ValueError("domain extension requires one finite 3x3 lattice")
+    vecs, rcnt = [], None
+    for it in arrays:
+        arr = np.asarray(it, dtype=float)
+        if arr.ndim != 2 or arr.shape[1] != 3 or not np.all(np.isfinite(arr)):
+            raise ValueError("domain-extension modes must be finite (n_points, 3) arrays")
+        if rcnt is None:
+            rcnt = int(arr.shape[0])
+        elif int(arr.shape[0]) != rcnt:
+            raise ValueError("domain-extension modes do not share one point domain")
+        vecs.append((arr @ lat).reshape(-1))
+    return np.column_stack(vecs) if vecs else np.zeros((0, 0), dtype=float)
+
+
+def _matrix_rank_condition(matrix: np.ndarray, expected_rank: int, *, rtol: float, atol: float, subject: str) -> tuple[float, float]:
+    mat = np.asarray(matrix, dtype=float)
+    sv = np.linalg.svd(mat, compute_uv=False)
+    largest, eps = (float(sv[0]) if sv.size else 0.0), np.finfo(float).eps
+    thresh = max(float(atol), float(rtol) * largest)
+    if int(np.count_nonzero(sv > eps * max(mat.shape, default=1) * largest)) != expected_rank or sv.size < expected_rank:
+        raise ValueError(f"{subject}_rank_loss")
+    smallest = float(sv[expected_rank - 1])
+    cond = largest / smallest
+    if not np.isfinite(cond) or cond > 1.0 / max(float(rtol), eps) or smallest <= thresh:
+        raise ValueError(f"{subject}_ill_conditioned")
+    return cond, thresh
+
+
+def _extend_microscopic_modes_to_reference_domain(
+    reference_modes: Sequence[DistortionMode], candidate_modes: Sequence[DistortionMode], lattice: np.ndarray,
+    proof: _SymbolicSubspaceProof, *, rtol: float = 1e-8, atol_angstrom: float = 1e-10,
+) -> list[DistortionMode]:
+    if not proof.validation.matched:
+        raise ValueError("subspace_not_matched")
+    if any(m.microscopic_domain_extension is not None for m in candidate_modes):
+        raise ValueError("source_column_already_extended")
+    if not proof.ordered_candidate_binding_digest or _ordered_candidate_binding_digest(candidate_modes) != proof.ordered_candidate_binding_digest:
+        raise ValueError("proof_candidate_binding_mismatch")
+    if (not proof.ordered_reference_basis_digest
+            or _ordered_symbolic_basis_digest(proof.reference_points, proof.reference_full) != proof.ordered_reference_basis_digest
+            or _ordered_symbolic_basis_digest(proof.reference_points, _symbolic_mode_arrays(reference_modes, proof.reference_points)) != proof.ordered_reference_basis_digest):
+        raise ValueError("proof_reference_basis_mismatch")
+    cand_pts, _ = _common_point_rows(candidate_modes)
+    if len(cand_pts) == len(proof.reference_points) and set(cand_pts) == set(proof.reference_points):
+        return list(candidate_modes)
+
+    mc = len(candidate_modes)
+    if mc <= 0 or len(reference_modes) != mc:
+        raise ValueError("mode_count_mismatch")
+    if len(proof.reference_comparison) != mc or len(proof.candidate_comparison) != mc or len(proof.reference_full) != mc:
+        raise ValueError("comparison_basis_width_mismatch")
+
+    ref_c, can_c = _cartesian_column_matrix(proof.reference_comparison, lattice), _cartesian_column_matrix(proof.candidate_comparison, lattice)
+    ref_cond, _ = _matrix_rank_condition(ref_c, mc, rtol=rtol, atol=atol_angstrom, subject="reference_common")
+    can_cond, _ = _matrix_rank_condition(can_c, mc, rtol=rtol, atol=atol_angstrom, subject="canonical_common")
+    cob, _, solved_rk, _ = np.linalg.lstsq(ref_c, can_c, rcond=None)
+    if solved_rk != mc or cob.shape != (mc, mc):
+        raise ValueError("change_of_basis_not_unique")
+    cob_cond, _ = _matrix_rank_condition(cob, mc, rtol=rtol, atol=np.finfo(float).eps, subject="change_of_basis")
+    rec_c = ref_c @ cob
+    c_res = float(np.linalg.norm(rec_c - can_c))
+    c_tol = float(atol_angstrom + rtol * max(float(np.linalg.norm(rec_c)), float(np.linalg.norm(can_c))))
+    if not np.isfinite(c_res) or c_res > c_tol:
+        raise ValueError("change_of_basis_residual_exceeds_tolerance")
+
+    ext_mat = np.column_stack([np.asarray(a, dtype=float).reshape(-1) for a in proof.reference_full]) @ cob
+    if not np.all(np.isfinite(ext_mat)):
+        raise ValueError("extended_basis_not_finite")
+    n_pts = len(proof.reference_points)
+    ext_arrs = tuple(ext_mat[:, c].reshape(n_pts, 3) for c in range(mc))
+    if validate_cartesian_subspaces(ext_arrs, ext_arrs, lattice, rtol=rtol, atol=atol_angstrom).reference_rank != mc:
+        raise ValueError("extended_basis_rank_loss")
+    if not validate_cartesian_subspaces(proof.reference_full, ext_arrs, lattice, rtol=rtol, atol=atol_angstrom).matched:
+        raise ValueError("extended_basis_subspace_mismatch")
+
+    tmpls = {_symbolic_point_key(b): b for b in reference_modes[0].bush_modes}
+    if set(tmpls) != set(proof.reference_points):
+        raise ValueError("reference_point_template_mismatch")
+    prelim = []
+    for m, arr in zip(candidate_modes, ext_arrs, strict=True):
+        bushes = [replace(tmpls[pt], irrep_label=m.irrep_label, opd_symbol=m.opd_symbol, wyckoff_letter=m.wyckoff_site, displacements=[[float(v) for v in arr[r]]]) for r, pt in enumerate(proof.reference_points)]
+        prelim.append(replace(m, basis_vectors=[list(b.displacements[0]) for b in bushes], bush_modes=bushes, microscopic_domain_extension=None))
+
+    psg, kcoords = _common_exact_k_identity(candidate_modes)
+    if proof.comparison_domain_kind == "exact_common_points":
+        ext_cmp = _symbolic_mode_arrays(prelim, proof.comparison_points)
+    elif proof.comparison_domain_kind == "phase_proven_transported_points":
+        ext_cmp = _transported_symbolic_mode_arrays(prelim, proof.transports, parent_sg=psg, k_coordinates=kcoords)
+    else:
+        raise ValueError("comparison_domain_unresolved")
+    rest_ext = _cartesian_column_matrix(ext_cmp, lattice)
+    r_res = float(np.linalg.norm(rest_ext - can_c))
+    r_tol = float(atol_angstrom + rtol * max(float(np.linalg.norm(rest_ext)), float(np.linalg.norm(can_c))))
+    if not np.isfinite(r_res) or r_res > r_tol:
+        raise ValueError("extended_basis_restriction_mismatch")
+
+    t_payload = tuple({"candidate_point": cp, "reference_point": rp, "integer_translation": tr, "proven_real_phase": _proven_real_transport_phase(tr, parent_sg=psg, k_coordinates=kcoords)}
+                      for cp, (rp, tr) in zip(proof.comparison_points, proof.transports, strict=True))
+    ref_dig = _ordered_symbolic_basis_digest(proof.reference_points, proof.reference_full)
+    src_dig, cob_dig = microscopic_source_basis_digest(candidate_modes), microscopic_extension_digest(cob.tolist())
+    cmp_dig, full_dig, tr_dig = microscopic_extension_digest(proof.comparison_points), microscopic_extension_digest(proof.reference_points), microscopic_extension_digest(t_payload)
+    ext_col_digs = tuple(microscopic_bush_column_digest(m.bush_modes) for m in prelim)
+    ext_bas_dig = microscopic_extension_digest({"full_point_digest": full_dig, "ordered_column_digests": ext_col_digs})
+    max_res, res_tol, max_nres = max(c_res, r_res), max(c_tol, r_tol), max(c_res / c_tol, r_res / r_tol)
+    max_cond = 1.0 / max(float(rtol), np.finfo(float).eps)
+    out = []
+    for col, m in enumerate(prelim):
+        if m.microscopic_provenance is None:
+            raise ValueError("canonical_source_provenance_missing")
+        ev = MicroscopicDomainExtensionEvidence(
+            "bush-domain-extension-v1", "verified_bush_domain_extension", proof.comparison_domain_kind,
+            len(proof.comparison_points), len(proof.reference_points), mc, mc, col, cmp_dig, full_dig, tr_dig,
+            ref_dig, src_dig, m.microscopic_provenance.exact_source_token, m.microscopic_provenance.source_order_key,
+            cob_dig, ext_bas_dig, ext_col_digs[col], tuple(float(v) for v in cob[:, col]),
+            ref_cond, can_cond, cob_cond, float(rtol), float(atol_angstrom), max_cond, max_res, res_tol, max_nres,
+            "cartesian_frobenius_angstrom", "R_common@T=C_common;C_full=R_full@T",
+        )
+        out.append(replace(m, microscopic_domain_extension=ev))
+    return out
+
+
+def _ordered_microscopic_source_columns(modes: Sequence[DistortionMode]) -> tuple[list[DistortionMode], str | None]:
+    if not modes:
+        return [], "microscopic_source_columns_missing"
+    provs = [m.microscopic_provenance for m in modes]
+    if any(p is None for p in provs):
+        return [], "microscopic_column_provenance_missing"
+    res = [p for p in provs if p is not None]
+    if any(p.query_order is None for p in res):
+        return [], "microscopic_query_assignment_unresolved"
+    if len({p.query_digest for p in res}) != 1:
+        return [], "microscopic_query_provenance_mismatch"
+    if len({p.stable_token for p in res}) != len(res):
+        return [], "microscopic_source_column_not_unique"
+    if len({(p.query_digest, p.source_block_order, p.source_column_index) for p in res}) != len(res):
+        return [], "microscopic_source_position_not_unique"
+    by_blk: dict[tuple[str, int], list] = {}
+    for p in res:
+        by_blk.setdefault((p.query_digest, p.source_block_order), []).append(p)
+    for blk in by_blk.values():
+        cnts = {p.source_block_column_count for p in blk}
+        if len(cnts) != 1:
+            return [], "microscopic_source_block_width_mismatch"
+        if {p.source_column_index for p in blk} != set(range(next(iter(cnts)))):
+            return [], "microscopic_source_block_column_missing"
+    for m, p in zip(modes, res, strict=True):
+        ident = m.mode_identity
+        if ident is None:
+            return [], "microscopic_identity_provenance_mismatch"
+        if ident.status == "unresolved":
+            return [], ident.reason or "microscopic_identity_unresolved"
+        try:
+            ek = tuple(Fraction(t) for t in ident.k_coordinates)
+        except (ValueError, ZeroDivisionError):
+            return [], "microscopic_k_identity_not_exact"
+        if len(ek) != 3:
+            return [], ident.reason or "microscopic_k_identity_unresolved"
+        if (ident.component_index != p.source_column_index or ident.global_irrep != p.query_irrep_label
+                or ident.global_irrep != p.source_global_irrep or ident.wyckoff_letter != p.source_wyckoff_letter
+                or ident.site_irrep != p.source_site_irrep):
+            return [], "microscopic_identity_provenance_mismatch"
+    return sorted(modes, key=lambda m: m.microscopic_provenance.source_order_key), None  # type: ignore[union-attr]
+
+
+def _unresolved_modes(modes: Sequence[DistortionMode], *, parent_sg: int, reason: str) -> list[DistortionMode]:
+    return [
+        replace(m, site_irrep="", microscopic_domain_extension=None, mode_identity=ModeIdentity.unresolved(
+            parent_sg=parent_sg, global_irrep=m.irrep_label,
+            k_coordinates=tuple(t for t in str(m.k_coords_label or "").split(",") if t != ""),
+            wyckoff_letter=m.wyckoff_site, orbit_id=m.wyckoff_orbit_id, reason=reason,
+        ))
+        for m in modes
+    ]
+
+
+def _select_verified_microscopic_modes(
+    parent: Structure, bush_modes: Sequence[DistortionMode], microscopic_modes: Sequence[DistortionMode], *, parent_sg: int,
+) -> tuple[list[DistortionMode], dict[tuple[str, str], ModeSubspaceValidation]]:
+    bg: dict[tuple[str, str], list[DistortionMode]] = {}
+    mg: dict[tuple[str, str], list[DistortionMode]] = {}
+    for m in bush_modes:
+        bg.setdefault((m.irrep_label, m.wyckoff_site), []).append(m)
+    for m in microscopic_modes:
+        mg.setdefault((m.irrep_label, m.wyckoff_site), []).append(m)
+    selected, diags = [], {}
+    for key, ref in bg.items():
+        cand = mg.get(key)
+        if not cand:
+            selected.extend(_unresolved_modes(ref, parent_sg=parent_sg, reason="iso_microscopic_block_missing"))
+            continue
+        cand, preason = _ordered_microscopic_source_columns(cand)
+        if preason is not None:
+            diags[key] = ModeSubspaceValidation(False, 0, 0, 0.0, preason)
+            selected.extend(_unresolved_modes(ref, parent_sg=parent_sg, reason=preason))
+            continue
+        lat = np.asarray(parent.lattice.matrix, dtype=float)
+        proof = None
+        try:
+            proof = _symbolic_subspace_proof(ref, cand, lat)
+            val = proof.validation
+        except (ValueError, np.linalg.LinAlgError):
+            val = ModeSubspaceValidation(False, 0, 0, 0.0, "subspace_validation_error")
+        diags[key] = val
+        if not val.matched:
+            selected.extend(_unresolved_modes(ref, parent_sg=parent_sg, reason=val.reason or "iso_bush_subspace_mismatch"))
+            continue
+        idents = [m.mode_identity for m in cand]
+        ok_meta = all(i is not None and i.source == "iso_microscopic" and i.site_irrep and i.component_label and i.global_irrep == m.irrep_label and i.wyckoff_letter == m.wyckoff_site for m, i in zip(cand, idents, strict=True))
+        toks = [i.stable_token for i in idents if i is not None]
+        if not ok_meta or len(toks) != len(set(toks)):
+            reason = "microscopic_identity_metadata_missing" if not ok_meta else "microscopic_identity_not_unique"
+            diags[key] = replace(val, matched=False, reason=reason)
+            selected.extend(_unresolved_modes(ref, parent_sg=parent_sg, reason=reason))
+            continue
+        if proof is None:
+            raise RuntimeError("matched microscopic subspace lacks its proof")
+        try:
+            cand = _extend_microscopic_modes_to_reference_domain(ref, cand, lat, proof)
+        except (ValueError, np.linalg.LinAlgError) as exc:
+            reason = f"microscopic_domain_extension_failed:{exc}"
+            diags[key] = replace(val, matched=False, reason=reason)
+            selected.extend(_unresolved_modes(ref, parent_sg=parent_sg, reason=reason))
+            continue
+        selected.extend(replace(m, mode_identity=replace(i, status="verified", reason=None)) for m, i in zip(cand, idents, strict=True) if i is not None)
+    return selected, diags
+
+
+def _ordered_complete_microscopic_space(modes: Sequence[DistortionMode]) -> list[DistortionMode]:
+    by_q: dict[tuple[str, int], list[DistortionMode]] = {}
+    for m in modes:
+        p = m.microscopic_provenance
+        if p is None or p.query_order is None:
+            raise ValueError("rootless microscopic column provenance or query order is missing")
+        by_q.setdefault((p.query_digest, int(p.query_order)), []).append(m)
+    ordered_q = []
+    for (dig, qo), qms in by_q.items():
+        qirs = {m.microscopic_provenance.query_irrep_label for m in qms}  # type: ignore[union-attr]
+        if len(qirs) != 1 or None in qirs:
+            raise ValueError("one rootless microscopic query order names multiple irreps")
+        ord_m, reason = _ordered_microscopic_source_columns(qms)
+        if reason is not None:
+            raise ValueError(f"rootless microscopic query {dig[:12]} is incomplete: {reason}")
+        ordered_q.append((qo, dig, ord_m))
+    if len({x[0] for x in ordered_q}) != len(ordered_q):
+        raise ValueError("rootless microscopic queries have duplicate source order")
+    return [m for _, _, qms in sorted(ordered_q) for m in qms]
+
+
+def _replace_rootless_supplement_basis(
+    supplement: ParametricModeResult, microscopic_modes: Sequence[DistortionMode], microscopic_displacements: Mapping[str, np.ndarray], child_lattice: np.ndarray,
+) -> ParametricModeResult:
+    ref_m, cand_m = list(supplement.modes), list(microscopic_modes)
+    if not ref_m or not cand_m:
+        raise ValueError("rootless basis replacement requires two nonempty spaces")
+    ref_o, cand_o = {str(m.wyckoff_orbit_id or "") for m in ref_m}, {str(m.wyckoff_orbit_id or "") for m in cand_m}
+    if "" in ref_o or "" in cand_o:
+        raise ValueError("rootless basis replacement requires physical orbit IDs")
+    if cand_o != ref_o:
+        raise ValueError(f"rootless microscopic columns cross or omit physical orbits: reference={sorted(ref_o)}, candidate={sorted(cand_o)}")
+    rkeys, ckeys = [str(m.amplitude_key or m.irrep_label) for m in ref_m], [str(m.amplitude_key or m.irrep_label) for m in cand_m]
+    if any(not k for k in rkeys + ckeys) or len(rkeys) != len(set(rkeys)) or len(ckeys) != len(set(ckeys)):
+        raise ValueError("rootless mode amplitude keys must be nonempty and unique")
+    if set(rkeys) != set(supplement.supercell_displacements):
+        raise ValueError("rootless SMODES arrays do not cover the complete reference basis")
+    if set(ckeys) != set(microscopic_displacements):
+        raise ValueError("rootless ISO arrays do not cover the complete canonical basis")
+
+    orbit_order = list(dict.fromkeys(str(m.wyckoff_orbit_id) for m in ref_m))
+    v_modes: list[DistortionMode] = []
+    v_arrs: dict[str, np.ndarray] = {}
+    lat = np.asarray(child_lattice, dtype=float)
+    for oid in orbit_order:
+        ref = [m for m in ref_m if str(m.wyckoff_orbit_id) == oid]
+        cand = _ordered_complete_microscopic_space([m for m in cand_m if str(m.wyckoff_orbit_id) == oid])
+        r_arrs = [np.asarray(supplement.supercell_displacements[str(m.amplitude_key or m.irrep_label)], dtype=float) for m in ref]
+        c_arrs = [np.asarray(microscopic_displacements[str(m.amplitude_key or m.irrep_label)], dtype=float) for m in cand]
+        shapes = {a.shape for a in r_arrs + c_arrs}
+        if len(shapes) != 1 or next(iter(shapes), ()) != (r_arrs[0].shape[0], 3):
+            raise ValueError("rootless fixed-space columns use incompatible atom frames")
+        val = validate_cartesian_subspaces(r_arrs, c_arrs, lat)
+        if not val.matched or len(ref) != len(cand) or val.reference_rank != len(ref) or val.candidate_rank != len(cand):
+            raise ValueError(f"rootless ISO space is not the complete child-fixed space for orbit {oid!r}: {val.reason or 'rank_or_dimension_mismatch'}")
+        toks: set[str] = set()
+        for m, arr in zip(cand, c_arrs, strict=True):
+            if m.mode_identity is None or m.microscopic_provenance is None:
+                raise ValueError("rootless microscopic identity is incomplete")
+            if str(m.mode_identity.orbit_id) != oid:
+                raise ValueError("rootless microscopic identity crosses physical orbits")
+            vi = replace(m.mode_identity, status="verified", reason=None)
+            validate_microscopic_mode_source(vi, m.microscopic_provenance)
+            if vi.stable_token in toks:
+                raise ValueError("rootless microscopic mode identity is not unique")
+            toks.add(vi.stable_token)
+            vm = replace(m, mode_identity=vi)
+            v_modes.append(vm)
+            v_arrs[str(vm.amplitude_key or vm.irrep_label)] = arr
+    if len(v_arrs) != len(v_modes):
+        raise ValueError("rootless canonical amplitude keys collide across physical orbits")
+    return ParametricModeResult(v_modes, v_arrs, {}, supplement.nmod, (supplement.note + "; canonical ISO microscopic basis installed").strip("; "))
+
+
+def _canonicalize_rootless_supplement(
+    parent: Structure, symmetry_info: dict, subgroup: SubgroupInfo, supplement: ParametricModeResult,
+    raw_microscopic_modes: Sequence[DistortionMode], rootless_letters: Sequence[str], rootless_orbit_ids: Sequence[str],
+) -> ParametricModeResult:
+    from backend.method2.distortion_mapper import DistortionMapper  # noqa: PLC0415
+    from backend.utils.affine_embeddings import embedding_from_identity, parent_affine_group  # noqa: PLC0415
+
+    sites = list(symmetry_info.get("wyckoff_sites") or [])
+    rset = {str(v) for v in rootless_letters}
+    cands = _instantiate_bush_modes_by_orbit([m for m in raw_microscopic_modes if str(m.wyckoff_site or "") in rset], sites, rootless_letters, rootless_orbit_ids)
+    emb = embedding_from_identity(subgroup, parent_affine_group(parent))
+    basis = subgroup.basis_vectors or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    mapped = DistortionMapper().map_bush_modes_to_supercell(
+        parent, sites, cands, basis, cartesian_tolerance=get_config().symmetry_cartesian_tolerance_angstrom,
+        subgroup_operations=emb.operations, subgroup_translation_lattice=[[float(v) for v in r] for r in emb.lattice], subgroup_context=subgroup,
+    )
+    canonical = _replace_rootless_supplement_basis(supplement, cands, mapped, np.asarray(build_supercell(parent, basis).lattice.matrix, dtype=float))
+    pcomp = (hm_symbol(int(symmetry_info.get("space_group_number") or 0)) or "P1").replace(" ", "")
+    labels: dict[str, str] = {}
+    for m in canonical.modes:
+        ident = m.mode_identity
+        if ident is None or ident.status != "verified":
+            raise ValueError("canonical microscopic label requires a verified identity")
+        sname, _ = _display_site_label(sites, str(ident.wyckoff_letter), str(ident.orbit_id))
+        d = str(m.opd_dir_raw or "").strip() or f"({subgroup.opd_symbol or 'a'})"
+        labels[str(m.amplitude_key or m.irrep_label)] = f"{pcomp}[{','.join(ident.k_coordinates)}]{ident.global_irrep}{d}[{sname}:{ident.wyckoff_letter}:dsp]{ident.display_site_irrep}({ident.component_label})"
+    return replace(canonical, labels=labels)
+
+
+def compute_special_modes_with_rootless_supplement(
+    parent: Structure, symmetry_info: dict, subgroup: SubgroupInfo, wyckoff_letters: Sequence[str], iso, smodes: SmodesWrapper | None, *,
+    kpoints: Sequence | None = None, wyckoff_orbit_ids: Sequence[str] | None = None,
+) -> ParametricModeResult:
+    req = list(dict.fromkeys(str(v).strip() for v in wyckoff_letters if str(v).strip()))
+    req_oseq = [str(v) for v in (wyckoff_orbit_ids or ()) if str(v)]
+    req_orbits = set(req_oseq)
+    if len(req_orbits) != len(req_oseq):
+        raise ValueError("requested physical orbit identities contain duplicates")
+    psg = int(symmetry_info.get("space_group_number") or subgroup.parent_sg or 0)
+    raw_bush = iso.calc_distortion_modes(psg, subgroup, wyckoff_letters=req)
+    micro_diag = ""
+    try:
+        raw_micro = iso.calc_microscopic_distortion_modes(psg, subgroup, req)
+    except (AttributeError, IsodistortError, ValueError, IndexError, np.linalg.LinAlgError) as exc:
+        raw_micro, micro_diag = [], f"ISO microscopic query failed: {type(exc).__name__}: {exc}"
+    if not raw_micro and not micro_diag:
+        micro_diag = "ISO microscopic query returned no columns"
+    selected_raw = _select_verified_microscopic_modes(parent, raw_bush, raw_micro, parent_sg=psg)[0] if raw_micro else _unresolved_modes(raw_bush, parent_sg=psg, reason="iso_microscopic_output_unavailable")
+    sites = list(symmetry_info.get("wyckoff_sites") or [])
+    bush_modes = _instantiate_bush_modes_by_orbit(selected_raw, sites, req, req_oseq)
+    if sites:
+        rooted_o = {str(m.wyckoff_orbit_id or "") for m in bush_modes if str(m.wyckoff_orbit_id or "")}
+        rl_sites = [(i, s) for i, s in enumerate(sites) if str(s.get("wyckoff_letter") or s.get("letter") or "") in req and (not req_orbits or _wyckoff_orbit_id(s, i) in req_orbits) and _wyckoff_orbit_id(s, i) not in rooted_o]
+        rootless = list(dict.fromkeys(str(s.get("wyckoff_letter") or s.get("letter") or "") for _, s in rl_sites))
+        rl_orbits = [_wyckoff_orbit_id(s, i) for i, s in rl_sites]
+    else:
+        rooted = {str(m.wyckoff_site or "").strip() for m in bush_modes if str(m.wyckoff_site or "").strip()}
+        rootless, rl_orbits = [l for l in req if l not in rooted], []
+    if not rootless or smodes is None:
+        return ParametricModeResult(bush_modes, {}, {}, 0, "special k: every requested orbit has a BUSH root" if not rootless else "special k: rootless orbit supplement unavailable without smodes")
+    supp = compute_parametric_modes(parent, symmetry_info, subgroup, rootless, smodes, kpoints=kpoints, nmod=0, wyckoff_orbit_ids=rl_orbits or None)
+    if raw_micro and sites and rl_orbits:
+        try:
+            supp = _canonicalize_rootless_supplement(parent, symmetry_info, subgroup, supp, raw_micro, rootless, rl_orbits)
+        except (ValueError, IsodistortError, np.linalg.LinAlgError) as exc:
+            supp = replace(supp, note=(supp.note + f"; canonical ISO microscopic replacement rejected: {exc}").strip("; "))
+    parts = [f"special k: verified microscopic roots plus child-fixed supplement on rootless orbit(s) {', '.join(rootless)}"]
+    if supp.note:
+        parts.append(supp.note)
+    if micro_diag:
+        parts.append(micro_diag)
+    return ParametricModeResult([*bush_modes, *supp.modes], dict(supp.supercell_displacements), dict(supp.labels), 0, "; ".join(parts))
+
+
+def format_k_token(value: str | int | float | Fraction) -> str:
+    f = as_wavevector_fraction(value)
+    return str(f.numerator) if f.denominator == 1 else f"{f.numerator}/{f.denominator}"
 
 
 def parse_k_token(token: str) -> float:
@@ -1940,534 +823,277 @@ def parse_k_token(token: str) -> float:
 
 
 def opd_free_components(opd_dir_raw: str, opd_symbol: str = "") -> list[str]:
-    """Letters that are free in the OPD, e.g. ``(a,b)`` → ``['a','b']``."""
     raw = (opd_dir_raw or "").strip()
-    if raw.startswith("(") and ")" in raw:
-        body = raw[1:raw.index(")")]
-    else:
-        body = raw
-    letters: list[str] = []
-    for part in re.split(r"[,;]", body):
-        tok = part.strip()
-        if re.fullmatch(r"[a-z]", tok):
-            letters.append(tok)
-    if letters:
-        return letters
-    if (opd_symbol or "").upper().startswith("C"):
-        return ["a", "b"]
-    return ["a"]
+    body = raw[1:raw.index(")")] if raw.startswith("(") and ")" in raw else raw
+    letters = [t.strip() for t in re.split(r"[,;]", body) if re.fullmatch(r"[a-z]", t.strip())]
+    return letters or (["a", "b"] if (opd_symbol or "").upper().startswith("C") else ["a"])
 
 
 def _parent_primitive_basis(parent_sg: int) -> tuple[tuple[Fraction, ...], ...]:
-    """Parent primitive translations as conventional direct-row vectors."""
-    symbol = (hm_symbol(int(parent_sg or 1)) or "P").replace(" ", "")
-    centering = next((char for char in symbol if char.isalpha()), "P").upper()
-    return centering_primitive_matrix(centering)
+    sym = (hm_symbol(int(parent_sg or 1)) or "P").replace(" ", "")
+    return centering_primitive_matrix(next((c for c in sym if c.isalpha()), "P").upper())
 
 
-def _rational_k_vector(
-    values: Sequence[str | int | float | Fraction] | np.ndarray,
-) -> tuple[Fraction, Fraction, Fraction]:
-    flat = np.asarray(values, dtype=object).reshape(-1)
-    return rational_vector(flat)
+def _rational_k_vector(values: Sequence[str | int | float | Fraction] | np.ndarray) -> tuple[Fraction, Fraction, Fraction]:
+    return rational_vector(np.asarray(values, dtype=object).reshape(-1))
 
 
-def _translation_phases(
-    kvec: Sequence[str | int | float | Fraction] | np.ndarray,
-    parent_sg: int,
-) -> tuple[Fraction, Fraction, Fraction]:
-    """Phases on a primitive direct basis; reciprocal equivalence is mod Z³."""
-    return wavevector_translation_phases(
-        _rational_k_vector(kvec), _parent_primitive_basis(parent_sg),
-    )  # type: ignore[return-value]
+def _translation_phases(kvec: Sequence[str | int | float | Fraction] | np.ndarray, parent_sg: int) -> tuple[Fraction, Fraction, Fraction]:
+    return wavevector_translation_phases(_rational_k_vector(kvec), _parent_primitive_basis(parent_sg))  # type: ignore[return-value]
 
 
-def _linear_congruence(
-    coefficient: Fraction,
-    target: Fraction,
-) -> tuple[int, int] | None:
-    """Solve ``coefficient*n == target (mod 1)`` as ``n == r (mod m)``."""
-    denominator = math.lcm(coefficient.denominator, target.denominator)
-    left = int(coefficient * denominator)
-    right = int(target * denominator)
-    divisor = math.gcd(left, denominator)
-    if right % divisor:
+def _linear_congruence(coefficient: Fraction, target: Fraction) -> tuple[int, int] | None:
+    den = math.lcm(coefficient.denominator, target.denominator)
+    left, right = int(coefficient * den), int(target * den)
+    d = math.gcd(left, den)
+    if right % d:
         return None
-    modulus = denominator // divisor
-    if modulus == 1:
-        return 0, 1
-    residue = (
-        (right // divisor)
-        * pow((left // divisor) % modulus, -1, modulus)
-    ) % modulus
-    return residue, modulus
+    mod = den // d
+    return (0, 1) if mod == 1 else (((right // d) * pow((left // d) % mod, -1, mod)) % mod, mod)
 
 
-def _combine_congruences(
-    first: tuple[int, int],
-    second: tuple[int, int],
-) -> tuple[int, int] | None:
-    """Generalized CRT for two not-necessarily-coprime moduli."""
-    left, left_modulus = first
-    right, right_modulus = second
-    divisor = math.gcd(left_modulus, right_modulus)
-    difference = right - left
-    if difference % divisor:
+def _combine_congruences(first: tuple[int, int], second: tuple[int, int]) -> tuple[int, int] | None:
+    l, lm = first
+    r, rm = second
+    d = math.gcd(lm, rm)
+    if (r - l) % d:
         return None
-    reduced_right = right_modulus // divisor
-    if reduced_right == 1:
-        step = 0
-    else:
-        step = (
-            (difference // divisor)
-            * pow((left_modulus // divisor) % reduced_right, -1, reduced_right)
-        ) % reduced_right
-    modulus = left_modulus * reduced_right
-    return (left + left_modulus * step) % modulus, modulus
+    rr = rm // d
+    step = 0 if rr == 1 else (((r - l) // d) * pow((lm // d) % rr, -1, rr)) % rr
+    mod = lm * rr
+    return (l + lm * step) % mod, mod
 
 
 def _extended_gcd_pair(left: int, right: int) -> tuple[int, int, int]:
-    """Return non-negative gcd and Bézout coefficients for two integers."""
-    old_remainder, remainder = int(left), int(right)
-    old_left, coefficient_left = 1, 0
-    old_right, coefficient_right = 0, 1
-    while remainder:
-        quotient = old_remainder // remainder
-        old_remainder, remainder = (
-            remainder,
-            old_remainder - quotient * remainder,
-        )
-        old_left, coefficient_left = (
-            coefficient_left,
-            old_left - quotient * coefficient_left,
-        )
-        old_right, coefficient_right = (
-            coefficient_right,
-            old_right - quotient * coefficient_right,
-        )
-    if old_remainder < 0:
-        return -old_remainder, -old_left, -old_right
-    return old_remainder, old_left, old_right
+    or_, r, ol, cl, ort, cr = int(left), int(right), 1, 0, 0, 1
+    while r:
+        q = or_ // r
+        or_, r, ol, cl, ort, cr = r, or_ - q * r, cl, ol - q * cl, cr, ort - q * cr
+    return (-or_, -ol, -ort) if or_ < 0 else (or_, ol, ort)
 
 
 def _bezout_coefficients(values: Sequence[int]) -> tuple[int, tuple[int, ...]]:
-    """Return ``gcd(values)`` and coefficients whose dot product equals it."""
     if not values:
         raise ValueError("Bézout coefficients require at least one integer")
-    divisor = int(values[0])
-    coefficients = [1]
-    for value in values[1:]:
-        divisor, left_factor, right_factor = _extended_gcd_pair(
-            divisor, int(value),
-        )
-        coefficients = [left_factor * item for item in coefficients]
-        coefficients.append(right_factor)
-    return divisor, tuple(coefficients)
+    d, coeffs = int(values[0]), [1]
+    for v in values[1:]:
+        d, lf, rf = _extended_gcd_pair(d, int(v))
+        coeffs = [lf * c for c in coeffs] + [rf]
+    return d, tuple(coeffs)
 
 
-def _exact_harmonic_order(
-    kvec: Sequence[str | int | float | Fraction] | np.ndarray,
-    fundamental: Sequence[str | int | float | Fraction] | np.ndarray,
-    *,
-    parent_sg: int = 1,
-) -> int | None:
-    """Smallest positive ``n`` with ``k - n*q`` in the parent reciprocal lattice."""
-    k_phases = _translation_phases(kvec, parent_sg)
-    q_phases = _translation_phases(fundamental, parent_sg)
+def _exact_harmonic_order(kvec: Sequence[str | int | float | Fraction] | np.ndarray, fundamental: Sequence[str | int | float | Fraction] | np.ndarray, *, parent_sg: int = 1) -> int | None:
     combined = (0, 1)
-    for q_phase, k_phase in zip(q_phases, k_phases, strict=True):
-        solution = _linear_congruence(q_phase, k_phase)
-        if solution is None:
-            return None
-        merged = _combine_congruences(combined, solution)
-        if merged is None:
+    for qp, kp in zip(_translation_phases(fundamental, parent_sg), _translation_phases(kvec, parent_sg), strict=True):
+        if (sol := _linear_congruence(qp, kp)) is None or (merged := _combine_congruences(combined, sol)) is None:
             return None
         combined = merged
-    residue, modulus = combined
-    return residue if residue > 0 else modulus
+    res, mod = combined
+    return res if res > 0 else mod
 
 
-def _is_parent_gamma_wavevector(
-    kvec: Sequence[str | int | float | Fraction] | np.ndarray,
-    parent_sg: int,
-) -> bool:
-    """Whether ``kvec`` has trivial phase on every parent translation."""
-
-    return all(value.denominator == 1 for value in _translation_phases(kvec, parent_sg))
+def _is_parent_gamma_wavevector(kvec: Sequence[str | int | float | Fraction] | np.ndarray, parent_sg: int) -> bool:
+    return all(v.denominator == 1 for v in _translation_phases(kvec, parent_sg))
 
 
-def is_harmonic_of(
-    kvec: np.ndarray,
-    fundamentals: Sequence[np.ndarray],
-    *,
-    max_order: int | None = None,
-    atol: float | None = None,
-    parent_sg: int = 1,
-) -> bool:
-    """True if ``k`` is Gamma or belongs to a fundamental's finite cyclic group.
-
-    The legacy ``max_order`` and ``atol`` keywords remain source-compatible but
-    no longer truncate or fuzz this exact rational-lattice decision.
-    """
+def is_harmonic_of(kvec: np.ndarray, fundamentals: Sequence[np.ndarray], *, max_order: int | None = None, atol: float | None = None, parent_sg: int = 1) -> bool:
     _ = max_order, atol
-    if _is_parent_gamma_wavevector(kvec, parent_sg):
-        return True
-    return any(
-        _exact_harmonic_order(kvec, fundamental, parent_sg=parent_sg) is not None
-        for fundamental in fundamentals
-    )
+    return _is_parent_gamma_wavevector(kvec, parent_sg) or any(_exact_harmonic_order(kvec, f, parent_sg=parent_sg) is not None for f in fundamentals)
 
 
-def _numeric_k(parent_sg: int, label: str, coords: Sequence[str],
-               params: Sequence[str] | None) -> np.ndarray | None:
-    tokens = official_special_k_coords(
-        parent_sg, label, list(coords), list(params or []),
-    )
-    if not tokens:
-        tokens = [str(c) for c in coords]
+def _numeric_k(parent_sg: int, label: str, coords: Sequence[str], params: Sequence[str] | None) -> np.ndarray | None:
+    toks = official_special_k_coords(parent_sg, label, list(coords), list(params or [])) or [str(c) for c in coords]
     try:
-        return np.array([parse_k_token(t) for t in tokens], dtype=float)
+        return np.array([parse_k_token(t) for t in toks], dtype=float)
     except (ValueError, ZeroDivisionError):
         return None
 
 
-def _eval_affine_k_component(
-    component: str,
-    param_names: Sequence[str],
-    param_values: Sequence[Fraction],
-) -> Fraction | None:
-    """Evaluate an affine CDML component such as ``-a+1`` or ``2g``.
-
-    The k-point tables only use rational constants and integer multiples of
-    named parameters.  A small parser keeps this deterministic and avoids
-    evaluating arbitrary text.
-    """
+def _eval_affine_k_component(component: str, param_names: Sequence[str], param_values: Sequence[Fraction]) -> Fraction | None:
     text = str(component).replace(" ", "")
-    if not text:
-        return None
-    values = dict(zip(param_names, param_values, strict=False))
-    total = Fraction(0)
-    terms = re.findall(r"[+-]?[^+-]+", text)
+    terms = re.findall(r"[+-]?[^+-]+", text) if text else []
     if not terms or "".join(terms) != text:
         return None
+    vals, total = dict(zip(param_names, param_values, strict=False)), Fraction(0)
     for term in terms:
-        sign = -1 if term.startswith("-") else 1
-        body = term[1:] if term[:1] in "+-" else term
+        sgn, body = (-1 if term.startswith("-") else 1), (term[1:] if term[:1] in "+-" else term)
         try:
-            total += sign * Fraction(body)
+            total += sgn * Fraction(body)
             continue
         except (ValueError, ZeroDivisionError):
             pass
-        match = re.fullmatch(r"(\d*)?([A-Za-z][A-Za-z0-9_]*)", body)
-        if match is None or match.group(2) not in values:
+        m = re.fullmatch(r"(\d*)?([A-Za-z][A-Za-z0-9_]*)", body)
+        if m is None or m.group(2) not in vals:
             return None
-        coeff = int(match.group(1) or "1")
-        total += sign * coeff * values[match.group(2)]
+        total += sgn * int(m.group(1) or "1") * vals[m.group(2)]
     return total
 
 
-def _parametric_kpoint_template(
-    parent_sg: int,
-    kp,
-) -> tuple[list[str], list[str]] | None:
-    override = KPOINT_OFFICIAL.get(int(parent_sg), {}).get(
-        str(getattr(kp, "label", "") or "").strip()
-    )
-    if override is not None:
-        _kovalev, coords, params = override
-        if params:
-            return [str(c) for c in coords], [str(p) for p in params]
-        return None
+def _parametric_kpoint_template(parent_sg: int, kp) -> tuple[list[str], list[str]] | None:
+    if (ov := KPOINT_OFFICIAL.get(int(parent_sg), {}).get(str(getattr(kp, "label", "") or "").strip())) is not None:
+        return ([str(c) for c in ov[1]], [str(p) for p in ov[2]]) if ov[2] else None
     params = [str(p) for p in (getattr(kp, "parameters", None) or [])]
-    coords = [str(c) for c in (getattr(kp, "coordinates", None) or [])]
-    if not params:
-        return None
-    return coords, params
+    return ([str(c) for c in (getattr(kp, "coordinates", None) or [])], params) if params else None
+
+
+@lru_cache(maxsize=32)
+def _parent_space_group_ops(parent_sg: int) -> tuple[SymmOp, ...]:
+    try:
+        return tuple(SpaceGroup.from_int_number(int(parent_sg)).symmetry_ops)
+    except (ValueError, KeyError, TypeError):
+        return (SymmOp.from_rotation_and_translation(np.eye(3), np.zeros(3)),)
+
+
+def _unique_parent_rotations(parent_sg: int) -> list[np.ndarray]:
+    out, seen = [], set()
+    for op in _parent_space_group_ops(int(parent_sg)):
+        rot = np.asarray(op.rotation_matrix, dtype=float)
+        key = tuple(np.rint(rot).astype(int).ravel())
+        if key not in seen:
+            seen.add(key)
+            out.append(rot)
+    return out
 
 
 def folding_k_candidates(
-    parent_sg: int,
-    kpoints: Sequence,
-    basis: np.ndarray,
-    primary: _KCandidate | None,
-    nmod: int,
-    *,
-    child_centering: str = "P",
+    parent_sg: int, kpoints: Sequence, basis: np.ndarray, primary: _KCandidate | None, nmod: int, *, child_centering: str = "P",
 ) -> list[_KCandidate]:
     """Parent k-points that are Gamma of the child supercell (plus nmod filter)."""
-    basis_exact = rational_matrix(basis)
-    parent_symbol = (hm_symbol(int(parent_sg or 1)) or "P").replace(" ", "")
-    parent_centering = next(
-        (char for char in parent_symbol if char.isalpha()), "P"
-    ).upper()
-    child_primitive = multiply(
-        centering_primitive_matrix(child_centering), basis_exact,
-    )
-    parent_primitive = centering_primitive_matrix(parent_centering)
-    relative_primitive = multiply(child_primitive, inverse(parent_primitive))
-    if not is_integral(relative_primitive):
-        raise ValueError(
-            "Subgroup primitive translations must form a sublattice of "
-            "the parent primitive translation lattice"
-        )
-    det = abs(int(determinant(relative_primitive)))
+    child_prim = multiply(centering_primitive_matrix(child_centering), rational_matrix(basis))
+    rel_prim = multiply(child_prim, inverse(_parent_primitive_basis(parent_sg)))
+    if not is_integral(rel_prim):
+        raise ValueError("Subgroup primitive translations must form a sublattice of the parent primitive translation lattice")
+    det = abs(int(determinant(rel_prim)))
     if det < 1:
         raise ValueError("Subgroup primitive translation lattice is singular")
-    # Compatibility phases are evaluated in the parent conventional frame;
-    # the finite quotient order/Smith exponent is evaluated relative to the
-    # parent primitive lattice.  Keeping these two roles separate is essential
-    # for centred parents and fractional conventional basis rows.
-    m = np.asarray(
-        [[float(value) for value in row] for row in child_primitive],
-        dtype=float,
-    )
+    m = np.asarray([[float(v) for v in r] for r in child_prim], dtype=float)
+    star_rots = _unique_parent_rotations(parent_sg)
+
+    c_nums, c_dens = [], []
+    for cv in _parent_centering_vectors(parent_sg):
+        cf = [Fraction(float(v)).limit_denominator(12) for v in cv]
+        cd = math.lcm(cf[0].denominator, cf[1].denominator, cf[2].denominator)
+        if cd > 1:
+            c_nums.append([int(x * cd) for x in cf])
+            c_dens.append(cd)
+    c_num_T = np.asarray(c_nums, dtype=np.int64).T if c_nums else None
+    c_den_arr = np.asarray(c_dens, dtype=np.int64) if c_dens else None
+    shift_offs = np.asarray(list(product((-1, 0, 1, 2), repeat=3)), dtype=np.int64)
+
+    m_den = math.lcm(*(v.denominator for r in child_prim for v in r))
+    m_int = np.asarray([[int(v * m_den) for v in r] for r in child_prim], dtype=np.int64)
+    canon_cache: dict[tuple[float, float, float], np.ndarray] = {}
+
+    def _canon_arm(kvec: np.ndarray) -> np.ndarray:
+        k = np.asarray(kvec, dtype=float)
+        ck = (round(float(k[0]), 12), round(float(k[1]), 12), round(float(k[2]), 12))
+        if (cached := canon_cache.get(ck)) is not None:
+            return cached
+        shifts = np.floor(-k).astype(np.int64)[None, :] + shift_offs
+        if c_num_T is not None:
+            shifts = shifts[np.all((shifts @ c_num_T) % c_den_arr == 0, axis=1)]
+        if shifts.shape[0] == 0:
+            canon_cache[ck] = k
+            return k
+        cands = k[None, :] + shifts
+        norms = np.sum(cands * cands, axis=1)
+        tied = np.flatnonzero(norms <= float(np.min(norms)) + 1e-11)
+        best = cands[int(tied[0])] if tied.size == 1 else min(
+            (cands[int(i)] for i in tied),
+            key=lambda v: (round(float(np.dot(v, v)), 12), tuple(round(abs(float(x)), 12) for x in v), tuple(round(float(x), 12) for x in v)),
+        )
+        canon_cache[ck] = best
+        return best
+
+    def _real_key(arm: np.ndarray) -> tuple[str, ...]:
+        return min(tuple(format_k_token(x) for x in arm), tuple(format_k_token(x) for x in _canon_arm(-arm)))
+
+    def _star_arms(kvec: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
+        arms, akeys = [], set()
+        for rot in star_rots:
+            try:
+                arm = _canon_arm(np.linalg.inv(rot).T @ np.asarray(kvec, dtype=float))
+            except np.linalg.LinAlgError:
+                continue
+            rk = _real_key(arm)
+            if rk not in akeys:
+                akeys.add(rk)
+                arms.append((arm, rot))
+        return arms or [(np.asarray(kvec, dtype=float), np.eye(3))]
+
+    g1 = np.arange(det + 1, dtype=np.int64)
+    g0, g1m, g2 = np.meshgrid(g1, g1, g1, indexing="ij")
+    all_n = np.stack((g0.ravel(), g1m.ravel(), g2.ravel()), axis=1)
+    q_keys = {_real_key(_canon_arm(tn.astype(float) / float(det))) for tn in all_n[np.all((all_n @ m_int.T) % (m_den * det) == 0, axis=1)]}
+    target_n = len(q_keys)
     found: list[_KCandidate] = []
     seen: set[tuple[str, ...]] = set()
 
-    try:
-        raw_star_rotations = [
-            np.asarray(op.rotation_matrix, dtype=float)
-            for op in SpaceGroup.from_int_number(int(parent_sg)).symmetry_ops
-        ]
-    except (ValueError, KeyError, TypeError):
-        raw_star_rotations = [np.eye(3)]
-    star_rotations: list[np.ndarray] = []
-    rotation_keys: set[tuple[int, ...]] = set()
-    for rotation in raw_star_rotations:
-        key = tuple(np.rint(rotation).astype(int).ravel())
-        if key not in rotation_keys:
-            rotation_keys.add(key)
-            star_rotations.append(rotation)
-
-    centering_vectors = _parent_centering_vectors(parent_sg)
-
-    def _canonical_arm(kvec: np.ndarray) -> np.ndarray:
-        """Reduce by the *parent* reciprocal lattice, including centering.
-
-        Component-wise modulo one is only valid for a primitive conventional
-        cell.  In an I lattice, for example, (1,1,1) is not Gamma because the
-        integer shift has odd parity.
-        """
-        k = np.asarray(kvec, dtype=float)
-        # Enumerate every parent-reciprocal translation near ``-k``.  A
-        # component-wise ``rint`` is not a canonical reduction on a Brillouin-
-        # zone boundary: at half-integers several equally short integer shifts
-        # exist, and a centering condition can make more than one of them
-        # admissible.  In an I lattice, for example,
-        # (1/2,1/2,-1/2) and (-1/2,1/2,1/2) differ by the allowed reciprocal
-        # vector (1,0,-1).  Missing that tie double-counts one P-star class and
-        # can prematurely consume the finite-quotient stopping count.
-        shift_ranges = [
-            range(int(np.floor(-value)) - 1, int(np.ceil(-value)) + 2)
-            for value in k
-        ]
-        candidates = [
-            k + np.asarray(shift, dtype=float)
-            for shift in product(*shift_ranges)
-            if all(
-                np.isclose(
-                    float(np.dot(shift, centering)),
-                    round(float(np.dot(shift, centering))),
-                    atol=1e-8,
-                )
-                for centering in centering_vectors
-            )
-        ]
-        if not candidates:
-            return k
-        return min(
-            candidates,
-            key=lambda value: (
-                round(float(np.dot(value, value)), 12),
-                tuple(round(abs(float(x)), 12) for x in value),
-                tuple(round(float(x), 12) for x in value),
-            ),
-        )
-
-    def _star_arms(kvec: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
-        """Unique ``k``-star arms with a parent operation mapping each arm.
-
-        ``SymmOp`` rotations act on direct fractional columns as ``R x``;
-        reciprocal columns therefore transform as ``R^-T k``.  Opposite arms
-        form one real sine/cosine space and are represented only once.
-        """
-        arms: list[tuple[np.ndarray, np.ndarray]] = []
-        arm_keys: set[tuple[str, ...]] = set()
-        for rot in star_rotations:
-            try:
-                arm = np.linalg.inv(rot).T @ np.asarray(kvec, dtype=float)
-            except np.linalg.LinAlgError:
-                continue
-            arm = _canonical_arm(arm)
-            opposite = _canonical_arm(-arm)
-            key_a = tuple(format_k_token(x) for x in arm)
-            key_b = tuple(format_k_token(x) for x in opposite)
-            key = min(key_a, key_b)
-            if key in arm_keys:
-                continue
-            arm_keys.add(key)
-            arms.append((arm, rot))
-        return arms or [(np.asarray(kvec, dtype=float), np.eye(3))]
-
-    # Freeze the finite reciprocal quotient represented by this child cell.
-    # This gives an exact stopping condition for the CDML stratum walk below,
-    # so a 6x6 cell does not needlessly traverse every GP parameter triple
-    # after all 20 real +/- k classes have already been classified.
-    quotient_keys: set[tuple[str, ...]] = set()
-    # Include the positive boundary representative.  It is redundant for a
-    # primitive parent, but not for a centered conventional cell: an integer
-    # conventional reciprocal shift can be outside the parent reciprocal
-    # lattice (I: odd h+k+l).  For I4/mmm 1x1x6 this extra coset is the M
-    # class; omitting it made the early-stop count consume LD 5/6.
-    for numerators in product(range(det + 1), repeat=3):
-        trial = np.asarray(numerators, dtype=float) / float(det)
-        if not k_compatible_with_supercell(trial, m):
-            continue
-        arm = _canonical_arm(trial)
-        opposite = _canonical_arm(-arm)
-        key_a = tuple(format_k_token(x) for x in arm)
-        key_b = tuple(format_k_token(x) for x in opposite)
-        quotient_keys.add(min(key_a, key_b))
-    target_real_k_count = len(quotient_keys)
-
     def _add(cand: _KCandidate) -> None:
-        if target_real_k_count and len(seen) >= target_real_k_count:
+        if target_n and len(seen) >= target_n:
             return
         for arm, rot in _star_arms(cand.coords):
-            if not k_compatible_with_supercell(arm, m):
+            prod = m @ arm
+            if not (np.all(np.abs(prod - np.rint(prod)) < 1e-7) and k_compatible_with_supercell(arm, m)):
                 continue
-            arm_key = tuple(format_k_token(x) for x in arm)
-            opposite_key = tuple(format_k_token(x) for x in _canonical_arm(-arm))
-            # A physical +/- arm belongs to one canonical CDML stratum.  The
-            # primary is inserted first, followed by special points, lines,
-            # planes and GP, so boundary aliases never trigger duplicate
-            # smodes calculations or duplicate mode spaces.
-            key = min(arm_key, opposite_key)
-            if key in seen:
-                continue
-            seen.add(key)
-            found.append(replace(
-                cand,
-                active_coords=np.asarray(arm, dtype=float),
-                arm_rotation=np.asarray(rot, dtype=float),
-            ))
-            if target_real_k_count and len(seen) >= target_real_k_count:
-                break
+            rk = _real_key(arm)
+            if rk not in seen:
+                seen.add(rk)
+                found.append(replace(cand, active_coords=np.asarray(arm, dtype=float), arm_rotation=np.asarray(rot, dtype=float)))
+                if target_n and len(seen) >= target_n:
+                    break
 
-    param_vals = param_value_candidates(relative_primitive)
-    extra = {Fraction(n, det) for n in range(1, det) if det % n == 0 or n <= det}
-    param_vals = sorted(
-        {Fraction(0)} | set(param_vals) | extra,
-        key=lambda f: (f.denominator, f.numerator),
-    )
-
-    # The selected primary star owns its physical grid points even when a
-    # lower-dimensional line template reaches the same coordinates.
+    pvals_pool = sorted({Fraction(0)} | set(param_value_candidates(rel_prim)) | {Fraction(n, det) for n in range(1, det)}, key=lambda f: (f.denominator, f.numerator))
     if primary is not None:
         _add(primary)
 
     def _kp_rank(kp) -> tuple[int, int, str]:
-        if bool(getattr(kp, "is_special", False)):
+        if getattr(kp, "is_special", False):
             return (0, 0, str(getattr(kp, "label", "")))
-        tmpl = _parametric_kpoint_template(parent_sg, kp)
-        return (1, len(tmpl[1]) if tmpl else 99, str(getattr(kp, "label", "")))
+        t = _parametric_kpoint_template(parent_sg, kp)
+        return (1, len(t[1]) if t else 99, str(getattr(kp, "label", "")))
 
     for kp in sorted(kpoints, key=_kp_rank):
-        if target_real_k_count and len(seen) >= target_real_k_count:
+        if target_n and len(seen) >= target_n:
             break
-        label = str(getattr(kp, "label", "") or "").strip()
-        if not label:
+        lbl = str(getattr(kp, "label", "") or "").strip()
+        if not lbl:
             continue
-        coords = list(getattr(kp, "coordinates", None) or [])
         if getattr(kp, "is_special", False):
-            kvec = _numeric_k(parent_sg, label, coords, None)
-            if kvec is None:
-                continue
-            _add(_KCandidate(label, kvec, None, tuple(format_k_token(x) for x in kvec)))
+            if (kv := _numeric_k(parent_sg, lbl, list(getattr(kp, "coordinates", None) or []), None)) is not None:
+                _add(_KCandidate(lbl, kv, None, tuple(format_k_token(x) for x in kv)))
             continue
-        tmpl = _parametric_kpoint_template(parent_sg, kp)
-        if tmpl is None:
+        if (tmpl := _parametric_kpoint_template(parent_sg, kp)) is None:
             continue
-        tmpl_coords, pnames = tmpl
-        for pvals in product(param_vals, repeat=len(pnames)):
-            if target_real_k_count and len(seen) >= target_real_k_count:
+        t_coords, pnames = tmpl
+        for pv in product(pvals_pool, repeat=len(pnames)):
+            if target_n and len(seen) >= target_n:
                 break
-            values = [
-                _eval_affine_k_component(comp, pnames, pvals)
-                for comp in tmpl_coords
-            ]
-            if any(value is None for value in values):
+            vals = [_eval_affine_k_component(c, pnames, pv) for c in t_coords]
+            if any(v is None for v in vals):
                 continue
-            kvec = np.asarray([float(value) for value in values], dtype=float)
-            params = [
-                f"{value.numerator}/{value.denominator}"
-                if value.denominator != 1 else str(value.numerator)
-                for value in pvals
-            ]
-            _add(_KCandidate(
-                label, kvec, params,
-                tuple(format_k_token(x) for x in kvec),
-            ))
+            kv = np.asarray([float(v) for v in vals], dtype=float)
+            ps = [str(v.numerator) if v.denominator == 1 else f"{v.numerator}/{v.denominator}" for v in pv]
+            _add(_KCandidate(lbl, kv, ps, tuple(format_k_token(x) for x in kv)))
 
-    if nmod <= 0 or primary is None:
-        return found
-    fundamentals = [primary.coords]
-    return [
-        cand for cand in found
-        if is_harmonic_of(cand.coords, fundamentals, parent_sg=parent_sg)
-    ]
+    return found if (nmod <= 0 or primary is None) else [c for c in found if is_harmonic_of(c.coords, [primary.coords], parent_sg=parent_sg)]
 
 
-def _child_ops(
-    space_group_number: int,
-    origin: Sequence[float] | None = None,
-    structure: Structure | None = None,
-) -> list[SymmOp]:
-    """Return target-group operations in the actual child-cell origin.
+def _shift_ops(ops: Sequence[SymmOp], origin: np.ndarray) -> list[SymmOp]:
+    return [SymmOp.from_rotation_and_translation(r := np.asarray(op.rotation_matrix, dtype=float), np.asarray(op.translation_vector, dtype=float) + origin - r @ origin) for op in ops]
 
-    ``SpaceGroup.from_int_number`` uses its own standard origin/setting, while
-    iso reports an embedding origin relative to the parent.  Depending on the
-    Hall/origin choice already selected by pymatgen, applying that shift again
-    can move most operations off the parent sites (notably I4/mmm M4- ->
-    P4_2/nmc).  Try both conjugation conventions plus the standard origin and,
-    when the child structure is available, select the first complete action.
-    This is a geometric setting resolution, not a compound/IR answer table.
-    """
+
+def _child_ops(space_group_number: int, origin: Sequence[float] | None = None, structure: Structure | None = None) -> list[SymmOp]:
     ops = list(_standard_child_ops(int(space_group_number)))
-    origin_v = np.asarray(origin if origin is not None else [0.0, 0.0, 0.0],
-                          dtype=float).reshape(3)
-    if np.allclose(origin_v, 0.0) or structure is None:
-        if np.allclose(origin_v, 0.0):
-            return ops
-        shifted: list[SymmOp] = []
-        for op in ops:
-            rot = np.asarray(op.rotation_matrix, dtype=float)
-            trans = np.asarray(op.translation_vector, dtype=float)
-            new_t = trans + origin_v - rot @ origin_v
-            shifted.append(SymmOp.from_rotation_and_translation(rot, new_t))
-        return shifted
-
-    # If r_parent = r_child B + origin, conjugating a standard child
-    # operation back onto the unshifted supercell gives t' = t + o - R o.
-    # ``+origin`` is therefore the physical convention.  Keep the opposite
-    # sign and zero as setting fallbacks, but do not let an accidentally
-    # site-compatible opposite embedding win merely because it was tried
-    # first (that projected out valid root modes for several nonzero origins).
-    trial_origins = (origin_v, -origin_v, np.zeros(3, dtype=float))
-    best_ops = ops
-    best_score = -1
-    probe = np.zeros((len(structure), 3), dtype=float)
-    for trial_origin in trial_origins:
-        shifted = []
-        for op in ops:
-            rot = np.asarray(op.rotation_matrix, dtype=float)
-            trans = np.asarray(op.translation_vector, dtype=float)
-            new_t = trans + trial_origin - rot @ trial_origin
-            shifted.append(SymmOp.from_rotation_and_translation(rot, new_t))
-        score = sum(
-            _transform_displacement(probe, structure, op) is not None
-            for op in shifted
-        )
+    ov = np.asarray(origin if origin is not None else [0.0, 0.0, 0.0], dtype=float).reshape(3)
+    if np.allclose(ov, 0.0):
+        return ops
+    if structure is None:
+        return _shift_ops(ops, ov)
+    best_ops, best_score, probe = ops, -1, np.zeros((len(structure), 3), dtype=float)
+    for trial in (ov, -ov, np.zeros(3, dtype=float)):
+        shifted = _shift_ops(ops, trial)
+        score = sum(_transform_displacement(probe, structure, op) is not None for op in shifted)
         if score > best_score:
             best_ops, best_score = shifted, score
         if score == len(ops):
@@ -2477,103 +1103,59 @@ def _child_ops(
 
 @lru_cache(maxsize=230)
 def _standard_child_ops(space_group_number: int) -> tuple[SymmOp, ...]:
-    """Operations in the same ITA setting used by Distortion exports.
-
-    A space-group number alone can have several Hall settings.  ISODISTORT's
-    fixed preferences select origin choice 2 when it exists, whereas
-    ``pymatgen.SpaceGroup.from_int_number`` may choose another Hall entry.
-    Build the choice-2 operation set from spglib's database so mode projection
-    and CIF/ISOVIZ export use the same setting.  This is space-group metadata,
-    not a per-IR answer table.
-    """
     try:
-        from spglib import (  # noqa: PLC0415 - optional runtime dependency
-            get_spacegroup_type,
-            get_symmetry_from_database,
-        )
+        from spglib import get_spacegroup_type, get_symmetry_from_database  # noqa: PLC0415
 
-        first_hall = 0
-        choice2_hall = 0
-        for hall_number in range(1, 531):
+        first_h = ch2_h = 0
+        for hn in range(1, 531):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", DeprecationWarning)
-                info = get_spacegroup_type(hall_number)
-                info_number = int(info.number)
-                info_choice = str(getattr(info, "choice", "") or "")
-            if info_number != int(space_group_number):
+                info = get_spacegroup_type(hn)
+            if int(info.number) != int(space_group_number):
                 continue
-            if not first_hall:
-                first_hall = hall_number
-            if info_choice == "2":
-                choice2_hall = hall_number
+            first_h = first_h or hn
+            if str(getattr(info, "choice", "") or "") == "2":
+                ch2_h = hn
                 break
-        hall = choice2_hall or first_hall
-        if hall:
+        if hall := (ch2_h or first_h):
             data = get_symmetry_from_database(hall)
-            operations: list[SymmOp] = []
-            seen: set[tuple[float, ...]] = set()
-            for rotation, translation in zip(
-                data["rotations"], data["translations"], strict=False,
-            ):
-                rot = np.asarray(rotation, dtype=float)
-                trans = np.mod(np.asarray(translation, dtype=float), 1.0)
-                trans[np.isclose(trans, 1.0, atol=1e-10)] = 0.0
-                key = tuple(np.round(np.concatenate((rot.ravel(), trans)), 10))
-                if key in seen:
-                    continue
-                seen.add(key)
-                operations.append(
-                    SymmOp.from_rotation_and_translation(rot, trans)
-                )
-            if operations:
-                return tuple(operations)
+            ops, seen = [], set()
+            for r, t in zip(data["rotations"], data["translations"], strict=False):
+                rot, tr = np.asarray(r, dtype=float), np.mod(np.asarray(t, dtype=float), 1.0)
+                tr[np.isclose(tr, 1.0, atol=1e-10)] = 0.0
+                k = tuple(np.round(np.concatenate((rot.ravel(), tr)), 10))
+                if k not in seen:
+                    seen.add(k)
+                    ops.append(SymmOp.from_rotation_and_translation(rot, tr))
+            if ops:
+                return tuple(ops)
     except (ImportError, KeyError, TypeError, ValueError):
         pass
     try:
-        return tuple(
-            SpaceGroup.from_int_number(int(space_group_number)).symmetry_ops
-        )
+        return tuple(SpaceGroup.from_int_number(int(space_group_number)).symmetry_ops)
     except (ValueError, KeyError, TypeError):
-        return (
-            SymmOp.from_rotation_and_translation(np.eye(3), np.zeros(3)),
-        )
+        return (SymmOp.from_rotation_and_translation(np.eye(3), np.zeros(3)),)
 
 
-def _child_origin_candidates(
-    origin_parent: Sequence[float],
-    basis: np.ndarray,
-    parent_translations: np.ndarray,
-) -> list[np.ndarray]:
-    """Lift a parent-cell origin through the child translation quotient.
-
-    ``iso`` can print an embedding origin outside the parent reference cell
-    (for example ``9/4`` along an axis of a sixfold cell).  ``SubgroupInfo``
-    intentionally stores coordinates modulo the *parent* cell, which loses
-    that integer lift even though it is not an integer translation of the
-    child cell.  The atoms already enumerated by :func:`build_supercell`
-    provide a complete set of parent-translation cosets, so try those lifts
-    rather than guessing a bounded integer search.
-    """
+def _child_origin_candidates(origin_parent: Sequence[float], basis: np.ndarray, parent_translations: np.ndarray) -> list[np.ndarray]:
     try:
-        inv_basis = np.linalg.inv(np.asarray(basis, dtype=float))
+        inv_b = np.linalg.inv(np.asarray(basis, dtype=float))
     except np.linalg.LinAlgError:
         return [np.zeros(3, dtype=float)]
-    origin = np.asarray(origin_parent, dtype=float).reshape(3)
-    translations = np.asarray(parent_translations, dtype=float).reshape((-1, 3))
-    if translations.size == 0:
-        translations = np.zeros((1, 3), dtype=float)
-    candidates: list[np.ndarray] = []
-    seen: set[tuple[float, ...]] = set()
-    for translation in np.vstack((np.zeros((1, 3)), translations)):
-        child = (origin + translation) @ inv_basis
-        child -= np.floor(child)
-        child[np.isclose(child, 1.0, atol=1e-10)] = 0.0
-        key = tuple(np.round(child, 10))
-        if key in seen:
-            continue
-        seen.add(key)
-        candidates.append(child)
-    return candidates
+    orig = np.asarray(origin_parent, dtype=float).reshape(3)
+    trs = np.asarray(parent_translations, dtype=float).reshape((-1, 3))
+    if trs.size == 0:
+        trs = np.zeros((1, 3), dtype=float)
+    cands, seen = [], set()
+    for t in np.vstack((np.zeros((1, 3)), trs)):
+        ch = (orig + t) @ inv_b
+        ch -= np.floor(ch)
+        ch[np.isclose(ch, 1.0, atol=1e-10)] = 0.0
+        k = tuple(np.round(ch, 10))
+        if k not in seen:
+            seen.add(k)
+            cands.append(ch)
+    return cands
 
 
 def _element_symbol(species: str) -> str:
@@ -2581,569 +1163,301 @@ def _element_symbol(species: str) -> str:
     return m.group(1) if m else str(species or "")
 
 
-def _nearest_index(
-    frac: np.ndarray,
-    coords: np.ndarray,
-    species: str,
-    species_list: Sequence[str],
-    lattice_matrix: np.ndarray | None = None,
-) -> int:
-    """Index of the nearest periodic same-species site.
-
-    Fractional-coordinate Euclidean distance is not a physical metric for a
-    non-cubic cell.  When a lattice is supplied, rank candidates by the
-    minimum-image Cartesian distance ``||(x-y) A||`` in Å, where the rows
-    of ``A`` are the direct-lattice vectors used by pymatgen.
-    """
+def _nearest_index(frac: np.ndarray, coords: np.ndarray, species: str, species_list: Sequence[str], lattice_matrix: np.ndarray | None = None) -> int:
     best_i, best = -1, 1e9
-    lattice = None if lattice_matrix is None else Lattice(lattice_matrix)
+    lat = None if lattice_matrix is None else Lattice(lattice_matrix)
     for i, other in enumerate(coords):
         if species_list[i] != species:
             continue
-        if lattice is None:
+        if lat is None:
             d = frac - other
-            d -= np.round(d)
-            dist = float(np.linalg.norm(d))
+            dist = float(np.linalg.norm(d - np.round(d)))
         else:
-            # Component-wise fractional wrapping is not the nearest-image
-            # problem in a skew cell.  Pymatgen solves the direct-lattice
-            # metric problem and returns the physical distance in Å.
-            dist, _image = lattice.get_distance_and_image(frac, other)
-            dist = float(dist)
+            dist = float(lat.get_distance_and_image(frac, other)[0])
         if dist < best:
             best, best_i = dist, i
     return best_i
 
 
-def mode_is_invariant(
-    disp: np.ndarray,
-    structure: Structure,
-    ops: Sequence[SymmOp],
-    *,
-    atol: float = 2e-3,
-) -> bool:
-    """True if ``disp`` transforms as the identity of ``ops``.
+def _site_bijection(candidates: Sequence[Sequence[tuple[int, float]]]) -> np.ndarray | None:
+    n = len(candidates)
+    owner, st = np.full(n, -1, dtype=int), np.full(n, -1, dtype=int)
 
-    ``atol`` is the dimensionless tolerance for normalized displacement
-    components.  Atomic site matching is a separate physical question and
-    uses the configured Cartesian symmetry tolerance in Å.
-    """
-    actions = _displacement_actions(structure, ops)
-    if actions is None:
-        return False
-    for targets, rotation in actions:
-        transformed = _apply_displacement_action(disp, targets, rotation)
-        work = np.asarray(disp, dtype=float)
-        nrm = float(np.linalg.norm(work))
-        if nrm < 1e-12:
-            return False
-        if float(np.max(np.abs(transformed / nrm - work / nrm))) > atol:
-            return False
-    return True
-
-
-def _site_bijection(
-    candidates: Sequence[Sequence[tuple[int, float]]],
-) -> np.ndarray | None:
-    """Return a deterministic perfect source-to-target matching, if one exists."""
-    n_sites = len(candidates)
-    target_owner = np.full(n_sites, -1, dtype=int)
-    source_target = np.full(n_sites, -1, dtype=int)
-
-    def augment(source: int, seen_targets: set[int]) -> bool:
-        for target, _distance in candidates[source]:
-            if target in seen_targets:
+    def aug(s: int, seen: set[int]) -> bool:
+        for t, _ in candidates[s]:
+            if t in seen:
                 continue
-            seen_targets.add(target)
-            previous = int(target_owner[target])
-            if previous < 0 or augment(previous, seen_targets):
-                target_owner[target] = source
-                source_target[source] = target
+            seen.add(t)
+            prev = int(owner[t])
+            if prev < 0 or aug(prev, seen):
+                owner[t], st[s] = s, t
                 return True
         return False
 
-    source_order = sorted(
-        range(n_sites), key=lambda source: (len(candidates[source]), source)
-    )
-    if any(not augment(source, set()) for source in source_order):
+    if any(not aug(s, set()) for s in sorted(range(n), key=lambda i: (len(candidates[i]), i))):
         return None
-    if np.any(source_target < 0) or len(set(source_target.tolist())) != n_sites:
+    if np.any(st < 0) or len(set(st.tolist())) != n:
         raise RuntimeError("validated site matching did not produce a bijection")
-    return source_target
+    return st
 
 
 def _periodic_species_bijection(
-    source_fractional: np.ndarray,
-    target_fractional: np.ndarray,
-    source_species: Sequence[str],
-    target_species: Sequence[str],
-    lattice: Lattice,
-    tolerance_angstrom: float,
+    source_fractional: np.ndarray, target_fractional: np.ndarray, source_species: Sequence[str],
+    target_species: Sequence[str], lattice: Lattice, tolerance_angstrom: float,
 ) -> np.ndarray | None:
-    """Match periodic sites by species with the true direct-lattice metric."""
-    sources = np.asarray(source_fractional, dtype=float)
-    targets = np.asarray(target_fractional, dtype=float)
-    if (
-        sources.ndim != 2
-        or targets.ndim != 2
-        or sources.shape[1:] != (3,)
-        or targets.shape[1:] != (3,)
-        or len(sources) != len(source_species)
-        or len(targets) != len(target_species)
-        or len(sources) != len(targets)
-    ):
+    src, dst = np.asarray(source_fractional, dtype=float), np.asarray(target_fractional, dtype=float)
+    if src.ndim != 2 or dst.ndim != 2 or src.shape[1:] != (3,) or dst.shape[1:] != (3,) or len(src) != len(source_species) or len(dst) != len(target_species) or len(src) != len(dst):
         raise ValueError("periodic site matching requires equal N x 3 site arrays")
-    tolerance = float(tolerance_angstrom)
-    if not np.isfinite(tolerance) or tolerance <= 0.0:
+    tol = float(tolerance_angstrom)
+    if not np.isfinite(tol) or tol <= 0.0:
         raise ValueError("site-matching tolerance must be finite and positive in Å")
-
-    distances = np.asarray(
-        lattice.get_all_distances(sources, targets), dtype=float
-    )
-    candidates: list[list[tuple[int, float]]] = []
-    for source in range(len(sources)):
-        options = sorted(
-            (
-                (target, float(distances[source, target]))
-                for target in range(len(targets))
-                if target_species[target] == source_species[source]
-                and distances[source, target] <= tolerance
-            ),
-            key=lambda item: (item[1], item[0]),
-        )
-        if not options:
+    dists = np.asarray(lattice.get_all_distances(src, dst), dtype=float)
+    cands = []
+    for s in range(len(src)):
+        opts = sorted(((t, float(dists[s, t])) for t in range(len(dst)) if target_species[t] == source_species[s] and dists[s, t] <= tol), key=lambda it: (it[1], it[0]))
+        if not opts:
             return None
-        candidates.append(options)
-    return _site_bijection(candidates)
+        cands.append(opts)
+    return _site_bijection(cands)
 
 
-def _displacement_actions(
-    structure: Structure,
-    ops: Sequence[SymmOp],
-    *,
-    atol: float | None = None,
-) -> list[tuple[np.ndarray, np.ndarray]] | None:
-    """Precompute each operation's site permutation and vector rotation.
-
-    Site matching depends only on the structure and operation, not on the mode
-    vector.  Complete-mode searches can project hundreds of seeds on a large
-    child cell, so repeating the O(N²) nearest-site search for every seed was
-    the dominant cost.  This plan is mathematically identical to applying each
-    ``SymmOp`` directly and is reused by all Reynolds projections.  ``atol``
-    is a Cartesian site-matching tolerance in Å; by default it comes from
-    ``defaults.symmetry_cartesian_tolerance_angstrom``.  This avoids treating
-    the same fractional residual as equivalent in physically different cells.
-    """
+def _displacement_actions(structure: Structure, ops: Sequence[SymmOp], *, atol: float | None = None) -> list[tuple[np.ndarray, np.ndarray]] | None:
     coords = np.asarray(structure.frac_coords, dtype=float)
-    site_tolerance = (
-        get_config().symmetry_cartesian_tolerance_angstrom
-        if atol is None else float(atol)
-    )
-    if not np.isfinite(site_tolerance) or site_tolerance <= 0.0:
+    tol = get_config().symmetry_cartesian_tolerance_angstrom if atol is None else float(atol)
+    if not np.isfinite(tol) or tol <= 0.0:
         raise ValueError("site-matching tolerance must be finite and positive")
-    species = [site.species_string for site in structure]
-    actions: list[tuple[np.ndarray, np.ndarray]] = []
+    species = [s.species_string for s in structure]
+    actions = []
     for op in ops:
-        rotation = np.asarray(op.rotation_matrix, dtype=float)
-        translation = np.asarray(op.translation_vector, dtype=float)
-        new_pos = (coords @ rotation.T + translation) % 1.0
-        # A local nearest-neighbour choice is not a proof of a site
-        # permutation: two sources can prefer the same target even though a
-        # complete species-preserving assignment exists.  Solve the finite
-        # bipartite matching problem exactly (for this tolerance graph), with
-        # constrained sources first and deterministic distance/index order.
-        targets = _periodic_species_bijection(
-            new_pos,
-            coords,
-            species,
-            species,
-            structure.lattice,
-            site_tolerance,
-        )
+        rot, tr = np.asarray(op.rotation_matrix, dtype=float), np.asarray(op.translation_vector, dtype=float)
+        targets = _periodic_species_bijection((coords @ rot.T + tr) % 1.0, coords, species, species, structure.lattice, tol)
         if targets is None:
             return None
-        actions.append((targets, rotation))
+        actions.append((targets, rot))
     return actions
 
 
-def _apply_displacement_action(
-    disp: np.ndarray,
-    targets: np.ndarray,
-    rotation: np.ndarray,
-) -> np.ndarray:
-    """Apply a precomputed child-group action to one displacement field."""
+def _apply_displacement_action(disp: np.ndarray, targets: np.ndarray, rotation: np.ndarray) -> np.ndarray:
     work = np.asarray(disp, dtype=float)
-    mapped = np.zeros_like(work)
-    mapped[targets] = work @ rotation.T
-    return mapped
+    out = np.zeros_like(work)
+    out[targets] = work @ rotation.T
+    return out
 
 
-def _transform_displacement(
-    disp: np.ndarray,
-    structure: Structure,
-    op: SymmOp,
-    *,
-    atol: float | None = None,
-) -> np.ndarray | None:
-    """Apply one child operation; ``atol`` is the site tolerance in Å."""
+def _transform_displacement(disp: np.ndarray, structure: Structure, op: SymmOp, *, atol: float | None = None) -> np.ndarray | None:
     actions = _displacement_actions(structure, [op], atol=atol)
-    if actions is None:
-        return None
-    targets, rotation = actions[0]
-    return _apply_displacement_action(disp, targets, rotation)
+    return None if actions is None else _apply_displacement_action(disp, actions[0][0], actions[0][1])
 
 
-def _project_invariant(
-    disp: np.ndarray,
-    structure: Structure,
-    ops: Sequence[SymmOp],
-    *,
-    atol: float | None = None,
-    actions: Sequence[tuple[np.ndarray, np.ndarray]] | None = None,
-) -> np.ndarray | None:
-    """Reynolds-project a vector field onto the child identity irrep."""
-    projected = np.zeros_like(np.asarray(disp, dtype=float))
+def _project_invariant(disp: np.ndarray, structure: Structure, ops: Sequence[SymmOp], *, atol: float | None = None, actions: Sequence[tuple[np.ndarray, np.ndarray]] | None = None) -> np.ndarray | None:
     if not ops:
         return np.asarray(disp, dtype=float)
     if actions is None:
         actions = _displacement_actions(structure, ops, atol=atol)
     if actions is None:
         return None
-    for targets, rotation in actions:
-        projected += _apply_displacement_action(disp, targets, rotation)
-    projected /= float(len(ops))
-    if float(np.linalg.norm(projected)) < 1e-10:
-        return None
-    return projected
+    proj = sum((_apply_displacement_action(disp, t, r) for t, r in actions), np.zeros_like(np.asarray(disp, dtype=float))) / float(len(ops))
+    return None if float(np.linalg.norm(proj)) < 1e-10 else proj
 
 
-def _map_smodes_block_to_supercell(
-    block: SmodesModeBlock,
-    supercell: Structure,
-) -> np.ndarray | None:
-    """Tile smodes cartesian modes onto the child supercell.
-
-    ``smodes`` writes each IR in *its* commensurate superlattice (often
-    smaller than the isotropy-subgroup cell).  Atoms of the child cell are
-    matched to the smodes pattern by reducing through that superlattice so
-    a 1×1×2 Z-mode repeats correctly inside a 1×1×6 lock-in cell.
-    """
+def _map_smodes_block_to_supercell(block: SmodesModeBlock, supercell: Structure) -> np.ndarray | None:
     dense = block.dense_displacements()
-    if dense.size == 0:
+    if dense.size == 0 or len(supercell) == 0 or not block.atoms:
         return None
     A = np.asarray(block.superlattice_cart, dtype=float)
-    inv_a: np.ndarray | None = None
+    inv_a = None
     if A.shape == (3, 3) and abs(float(np.linalg.det(A))) > 1e-8:
         try:
             inv_a = np.linalg.inv(A)
         except np.linalg.LinAlgError:
-            inv_a = None
-    sc_cart = np.asarray(supercell.cart_coords, dtype=float)
-    inv_child = np.linalg.inv(np.asarray(supercell.lattice.matrix, dtype=float))
-    sc_elem = [_element_symbol(site.species_string) for site in supercell]
-    out = np.zeros((len(supercell), 3), dtype=float)
-    for j, cart in enumerate(sc_cart):
-        best = 1e9
-        best_disp = None
-        for atom, cart_disp in zip(block.atoms, dense, strict=False):
-            if _element_symbol(atom.species) != sc_elem[j]:
-                continue
-            if inv_a is not None:
-                frac = (cart - atom.cart) @ inv_a
-                frac -= np.round(frac)
-                dist = float(np.linalg.norm(frac @ A))
-            else:
-                dist = float(np.linalg.norm(cart - atom.cart))
-            if dist < best:
-                best = dist
-                best_disp = cart_disp
-        if best_disp is None or best > 1.35:
-            # A partially mapped column is not a physical child-cell mode:
-            # the untouched zero rows would be indistinguishable from atoms
-            # whose symmetry-mode displacement is genuinely zero.
-            return None
-        out[j] = best_disp @ inv_child
-    if len(supercell) == 0 or float(np.max(np.abs(out))) < 1e-12:
+            pass
+    diff = np.asarray(supercell.cart_coords, dtype=float)[:, None, :] - np.asarray([a.cart for a in block.atoms], dtype=float)[None, :, :]
+    dists = np.linalg.norm(((f := diff @ inv_a) - np.round(f)) @ A, axis=2) if inv_a is not None else np.linalg.norm(diff, axis=2)
+    sc_el, at_el = [_element_symbol(s.species_string) for s in supercell], [_element_symbol(a.species) for a in block.atoms]
+    masked = np.where(np.asarray([[se == ae for ae in at_el] for se in sc_el], dtype=bool), dists, np.inf)
+    best_i = np.argmin(masked, axis=1)
+    best_d = masked[np.arange(len(supercell)), best_i]
+    if not np.all(np.isfinite(best_d)) or float(np.max(best_d)) > 1.35:
         return None
-    return out
+    out = dense[best_i] @ np.linalg.inv(np.asarray(supercell.lattice.matrix, dtype=float))
+    return None if float(np.max(np.abs(out))) < 1e-12 else out
 
 
 def _parent_centering_vectors(space_group_number: int) -> list[np.ndarray]:
-    """Conventional-cell centering translations of the parent lattice."""
     sym = (hm_symbol(int(space_group_number or 1)) or "P").replace(" ", "")
-    letter = next((ch for ch in sym if ch.isalpha()), "P").upper()
-    extras = {
-        "I": [(0.5, 0.5, 0.5)],
-        "A": [(0.0, 0.5, 0.5)],
-        "B": [(0.5, 0.0, 0.5)],
-        "C": [(0.5, 0.5, 0.0)],
-        "F": [(0.0, 0.5, 0.5), (0.5, 0.0, 0.5), (0.5, 0.5, 0.0)],
-        "R": [(2.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), (1.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0)],
-    }
-    out = [np.zeros(3, dtype=float)]
-    for vec in extras.get(letter, ()):
-        out.append(np.asarray(vec, dtype=float))
-    return out
+    letter = next((c for c in sym if c.isalpha()), "P").upper()
+    return [np.zeros(3, dtype=float), *(np.asarray(v, dtype=float) for v in _CENTERING_EXTRAS.get(letter, ()))]
 
 
-def _quadrature_supercell_shift(
-    kvec: np.ndarray,
-    basis: np.ndarray,
-    parent_sg: int = 1,
-) -> np.ndarray | None:
-    """Return the exact finite-quotient translation nearest a quarter phase.
-
-    In the parent primitive basis, rational ``k`` defines a character of
-    ``T_parent/T_child``.  If its order is ``L``, Bézout coefficients construct
-    a parent translation with phase ``1/L`` directly; multiplying it by the
-    integer nearest ``L/4`` gives the strongest available sine component.
-    Orders one and two have no independent quadrature and fail closed.
-    """
+def _quadrature_supercell_shift(kvec: np.ndarray, basis: np.ndarray, parent_sg: int = 1) -> np.ndarray | None:
     try:
-        k = _rational_k_vector(kvec)
-        child = rational_matrix(basis)
-        parent = _parent_primitive_basis(parent_sg)
-        relative = multiply(child, inverse(parent))
+        k, child, parent = _rational_k_vector(kvec), rational_matrix(basis), _parent_primitive_basis(parent_sg)
+        rel = multiply(child, inverse(parent))
     except (TypeError, ValueError, ZeroDivisionError):
         return None
-    if not is_integral(relative):
+    if not is_integral(rel) or any(sum(r[c] * k[c] for c in range(3)).denominator != 1 for r in child):
         return None
-    # The Bloch phase must be single-valued on the child translation lattice.
-    if any(
-        sum(row[column] * k[column] for column in range(3)).denominator != 1
-        for row in child
-    ):
-        return None
-
-    primitive_phases = tuple(
-        sum(row[column] * k[column] for column in range(3))
-        for row in parent
-    )
-    period = 1
-    for phase in primitive_phases:
-        period = math.lcm(period, phase.denominator)
+    p_phases = tuple(sum(r[c] * k[c] for c in range(3)) for r in parent)
+    period = math.lcm(*(p.denominator for p in p_phases))
     if period <= 2:
         return None
-
-    scaled_phases = [int(phase * period) % period for phase in primitive_phases]
-    divisor, coefficients = _bezout_coefficients((*scaled_phases, period))
-    if divisor != 1:
+    d, coeffs = _bezout_coefficients((*(int(p * period) % period for p in p_phases), period))
+    if d != 1:
         return None
-    primitive_generator = coefficients[:3]
-
-    quarter = Fraction(period, 4)
-    lower = quarter.numerator // quarter.denominator
-    candidates = {
-        lower,
-        lower + (quarter.denominator != 1),
-    } - {0, period}
-    if not candidates:
+    q = Fraction(period, 4)
+    lo = q.numerator // q.denominator
+    cands = {lo, lo + (q.denominator != 1)} - {0, period}
+    if not cands:
         return None
-    multiplier = min(
-        candidates,
-        key=lambda value: (abs(Fraction(value, period) - Fraction(1, 4)), value),
-    )
-
-    primitive_coordinates = [multiplier * value for value in primitive_generator]
-    parent_translation = tuple(
-        sum(
-            Fraction(primitive_coordinates[row]) * parent[row][column]
-            for row in range(3)
-        )
-        for column in range(3)
-    )
-    child_inverse = inverse(child)
-    shift = tuple(
-        sum(parent_translation[row] * child_inverse[row][column] for row in range(3))
-        % 1
-        for column in range(3)
-    )
-    if all(value == 0 for value in shift):
-        return None
-    return np.asarray([float(value) for value in shift], dtype=float)
+    mult = min(cands, key=lambda v: (abs(Fraction(v, period) - Fraction(1, 4)), v))
+    p_tr = tuple(sum(Fraction(mult * coeffs[r]) * parent[r][c] for r in range(3)) for c in range(3))
+    c_inv = inverse(child)
+    shift = tuple(sum(p_tr[r] * c_inv[r][c] for r in range(3)) % 1 for c in range(3))
+    return None if all(v == 0 for v in shift) else np.asarray([float(v) for v in shift], dtype=float)
 
 
-def _shift_displacement(
-    disp: np.ndarray,
-    structure: Structure,
-    frac_shift: np.ndarray,
-) -> np.ndarray:
-    """d'(r) = d(r − t) with t in supercell fractional coordinates."""
+def _shift_displacement(disp: np.ndarray, structure: Structure, frac_shift: np.ndarray) -> np.ndarray:
     coords = np.asarray(structure.frac_coords, dtype=float)
-    species = [site.species_string for site in structure]
-    shift = np.asarray(frac_shift, dtype=float).reshape(3)
-    out = np.zeros_like(disp)
+    species, sh, out = [s.species_string for s in structure], np.asarray(frac_shift, dtype=float).reshape(3), np.zeros_like(disp)
     for i in range(len(structure)):
-        src = (coords[i] - shift) % 1.0
-        j = _nearest_index(
-            src, coords, species[i], species, structure.lattice.matrix,
-        )
-        if j < 0:
-            continue
-        out[i] = disp[j]
+        if (j := _nearest_index((coords[i] - sh) % 1.0, coords, species[i], species, structure.lattice.matrix)) >= 0:
+            out[i] = disp[j]
     return out
 
 
-def _quadrature_partner(
-    disp: np.ndarray,
-    structure: Structure,
-    kvec: np.ndarray,
-    basis: np.ndarray,
-    parent_sg: int = 1,
-) -> np.ndarray | None:
-    """Second real component of a 2-D IR from a parent-cell phase shift."""
-    shift = _quadrature_supercell_shift(kvec, basis, parent_sg=parent_sg)
-    if shift is None:
+def _parent_primitive_shift_perms(structure: Structure, basis: np.ndarray, parent_sg: int) -> list[np.ndarray]:
+    n = len(structure)
+    if n == 0:
+        return []
+    try:
+        child, p_prim = rational_matrix(basis), _parent_primitive_basis(parent_sg)
+        if not is_integral(multiply(child, inverse(p_prim))):
+            return []
+        c_inv = inverse(child)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return []
+    coords, lat_m = np.asarray(structure.frac_coords, dtype=float), np.asarray(structure.lattice.matrix, dtype=float)
+    species = [s.species_string for s in structure]
+    same_sp = np.asarray([[s1 == s2 for s2 in species] for s1 in species], dtype=bool)
+    ident = np.arange(n, dtype=int)
+    perms, seen = [], {tuple(ident.tolist())}
+    for prow in p_prim:
+        sh_ex = tuple(sum(prow[k] * c_inv[k][c] for k in range(3)) % 1 for c in range(3))
+        if all(v == 0 for v in sh_ex):
+            continue
+        diff = ((coords - np.asarray([float(v) for v in sh_ex], dtype=float)) % 1.0)[:, None, :] - coords[None, :, :]
+        masked = np.where(same_sp, np.linalg.norm((diff - np.round(diff)) @ lat_m, axis=2), np.inf)
+        perm = np.argmin(masked, axis=1)
+        if np.all(np.isfinite(masked[ident, perm])) and float(np.max(masked[ident, perm])) <= 1e-2 and len(set(perm.tolist())) == n:
+            key = tuple(perm.tolist())
+            if key not in seen:
+                seen.add(key)
+                perms.append(perm)
+    return perms
+
+
+def _translation_orbit_partners(part: np.ndarray, perms: Sequence[np.ndarray], child_lattice: np.ndarray, max_dim: int) -> list[np.ndarray]:
+    if not perms or max_dim <= 1:
+        return []
+    seed = np.asarray(part, dtype=float)
+    s_cart = (seed @ child_lattice).ravel()
+    s_nrm = float(np.linalg.norm(s_cart))
+    if s_nrm < 1e-12:
+        return []
+    basis_c, q, partners, head = [s_cart / s_nrm], [seed], [], 0
+    while head < len(q) and len(basis_c) < max_dim:
+        cur = q[head]
+        head += 1
+        for perm in perms:
+            sh = cur[perm]
+            vec = (sh @ child_lattice).ravel()
+            for prev in basis_c:
+                vec -= float(np.dot(vec, prev)) * prev
+            nrm = float(np.linalg.norm(vec))
+            if nrm < 1e-5 * s_nrm:
+                continue
+            basis_c.append(vec / nrm)
+            sm = float(np.max(np.abs(sh)))
+            partners.append(sh / sm if sm > 1e-12 else sh)
+            q.append(sh)
+            if len(basis_c) >= max_dim:
+                break
+    return partners
+
+
+def _quadrature_partner(disp: np.ndarray, structure: Structure, kvec: np.ndarray, basis: np.ndarray, parent_sg: int = 1) -> np.ndarray | None:
+    if (shift := _quadrature_supercell_shift(kvec, basis, parent_sg=parent_sg)) is None:
         return None
-    moved = _shift_displacement(disp, structure, shift)
-    v0 = np.asarray(disp, dtype=float).ravel()
-    v1 = np.asarray(moved, dtype=float).ravel()
+    v0, v1 = np.asarray(disp, dtype=float).ravel(), np.asarray(_shift_displacement(disp, structure, shift), dtype=float).ravel()
     n0 = float(np.linalg.norm(v0))
     if n0 < 1e-12:
         return None
     u0 = v0 / n0
     v1 = v1 - float(np.dot(v1, u0)) * u0
-    n1 = float(np.linalg.norm(v1))
-    if n1 < 0.05 * n0:
+    if float(np.linalg.norm(v1)) < 0.05 * n0:
         return None
     out = v1.reshape(disp.shape)
     nrm = float(np.max(np.abs(out)))
-    if nrm < 1e-12:
-        return None
-    return out / nrm
+    return None if nrm < 1e-12 else out / nrm
 
 
-def _same_parent_real_k(
-    first: np.ndarray,
-    second: np.ndarray,
-    parent_sg: int,
-) -> bool:
-    """Whether two arms represent the same real ±k space."""
-    centering = _parent_centering_vectors(parent_sg)
-    for sign in (1.0, -1.0):
-        delta = np.asarray(first, dtype=float) - sign * np.asarray(second, dtype=float)
-        nearest = np.rint(delta)
-        if not np.allclose(delta, nearest, atol=1e-7):
-            continue
-        if all(
-            np.isclose(
-                float(np.dot(nearest, translation)),
-                round(float(np.dot(nearest, translation))),
-                atol=1e-7,
-            )
-            for translation in centering
-        ):
-            return True
-    return False
+def _is_parent_recip_vec(vec: np.ndarray, parent_sg: int) -> bool:
+    nearest = np.rint(vec)
+    return bool(np.allclose(vec, nearest, atol=1e-7) and all(np.isclose(d := float(np.dot(nearest, t)), round(d), atol=1e-7) for t in _parent_centering_vectors(parent_sg)))
+
+
+def _same_parent_real_k(first: np.ndarray, second: np.ndarray, parent_sg: int) -> bool:
+    f, s = np.asarray(first, dtype=float), np.asarray(second, dtype=float)
+    return _is_parent_recip_vec(f - s, parent_sg) or _is_parent_recip_vec(f + s, parent_sg)
 
 
 def _is_self_conjugate_parent_k(kvec: np.ndarray, parent_sg: int) -> bool:
-    """Whether ``k`` and ``-k`` differ by a parent reciprocal vector."""
-    doubled = 2.0 * np.asarray(kvec, dtype=float)
-    nearest = np.rint(doubled)
-    if not np.allclose(doubled, nearest, atol=1e-7):
-        return False
-    return all(
-        np.isclose(
-            float(np.dot(nearest, translation)),
-            round(float(np.dot(nearest, translation))),
-            atol=1e-7,
-        )
-        for translation in _parent_centering_vectors(parent_sg)
-    )
+    return _is_parent_recip_vec(2.0 * np.asarray(kvec, dtype=float), parent_sg)
 
 
 def _parent_little_group_orbit(
-    disp: np.ndarray,
-    structure: Structure,
-    basis: np.ndarray,
-    parent_sg: int,
-    kvec: np.ndarray,
-    dimension: int,
+    disp: np.ndarray, structure: Structure, basis: np.ndarray, parent_sg: int, kvec: np.ndarray, dimension: int,
     actions: Sequence[tuple[np.ndarray, np.ndarray]] | None = None,
 ) -> list[np.ndarray]:
-    """Complete a degenerate smodes seed using actual parent operations.
-
-    ``smodes`` emits one representative vector for each copy of a degenerate
-    irrep.  Rotating its atom table geometrically is insufficient for
-    nonsymmorphic operations because the translational part controls the site
-    permutation.  Transform each full parent ``SymmOp`` into child fractional
-    axes, apply it to the mapped supercell field, and retain an independent
-    Cartesian orbit of the requested irrep dimension.
-    """
-    target = max(int(dimension), 1)
-    seed = np.asarray(disp, dtype=float)
-    child_lattice = np.asarray(structure.lattice.matrix, dtype=float)
-    orbit = [seed]
-    first_cart = (seed @ child_lattice).ravel()
-    first_norm = float(np.linalg.norm(first_cart))
-    if first_norm < 1e-12 or target <= 1:
+    target, seed, clat = max(int(dimension), 1), np.asarray(disp, dtype=float), np.asarray(structure.lattice.matrix, dtype=float)
+    orbit, f_cart = [seed], (seed @ clat).ravel()
+    f_nrm = float(np.linalg.norm(f_cart))
+    if f_nrm < 1e-12 or target <= 1:
         return orbit
-    cart_basis = [first_cart / first_norm]
-    if actions is None:
-        actions = _parent_little_group_actions(
-            structure, basis, parent_sg, kvec,
-        )
-    for targets, rotation in actions:
-        transformed = _apply_displacement_action(seed, targets, rotation)
-        cart = (transformed @ child_lattice).ravel()
-        residual = cart.copy()
-        for previous in cart_basis:
-            residual -= float(np.dot(residual, previous)) * previous
-        norm = float(np.linalg.norm(residual))
-        if norm <= 1e-8 * max(float(np.linalg.norm(cart)), 1.0):
-            continue
-        cart_basis.append(residual / norm)
-        orbit.append(transformed)
-        if len(orbit) >= target:
-            break
+    c_basis = [f_cart / f_nrm]
+    for targets, rot in (actions if actions is not None else _parent_little_group_actions(structure, basis, parent_sg, kvec)):
+        tf = _apply_displacement_action(seed, targets, rot)
+        cart = (tf @ clat).ravel()
+        res = cart.copy()
+        for prev in c_basis:
+            res -= float(np.dot(res, prev)) * prev
+        nrm = float(np.linalg.norm(res))
+        if nrm > 1e-8 * max(float(np.linalg.norm(cart)), 1.0):
+            c_basis.append(res / nrm)
+            orbit.append(tf)
+            if len(orbit) >= target:
+                break
     return orbit
 
 
-@lru_cache(maxsize=32)
-def _parent_space_group_ops(parent_sg: int) -> tuple[SymmOp, ...]:
+def _parent_little_group_actions(structure: Structure, basis: np.ndarray, parent_sg: int, kvec: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
+    bt = np.asarray(basis, dtype=float).T
     try:
-        return tuple(SpaceGroup.from_int_number(int(parent_sg)).symmetry_ops)
-    except (ValueError, KeyError, TypeError):
-        return (
-            SymmOp.from_rotation_and_translation(np.eye(3), np.zeros(3)),
-        )
-
-
-def _parent_little_group_actions(
-    structure: Structure,
-    basis: np.ndarray,
-    parent_sg: int,
-    kvec: np.ndarray,
-) -> list[tuple[np.ndarray, np.ndarray]]:
-    """Site permutations for the parent little group in child coordinates."""
-    basis_t = np.asarray(basis, dtype=float).T
-    try:
-        inv_basis_t = np.linalg.inv(basis_t)
+        ibt = np.linalg.inv(bt)
     except np.linalg.LinAlgError:
         return []
-    result: list[tuple[np.ndarray, np.ndarray]] = []
-    for parent_op in _parent_space_group_ops(int(parent_sg)):
-        rotation = np.asarray(parent_op.rotation_matrix, dtype=float)
+    out, kv = [], np.asarray(kvec, dtype=float)
+    for pop in _parent_space_group_ops(int(parent_sg)):
+        rot = np.asarray(pop.rotation_matrix, dtype=float)
         try:
-            transformed_k = np.linalg.inv(rotation).T @ np.asarray(kvec, dtype=float)
+            tk = np.linalg.inv(rot).T @ kv
         except np.linalg.LinAlgError:
             continue
-        if not _same_parent_real_k(
-            transformed_k, np.asarray(kvec, dtype=float), parent_sg,
-        ):
-            continue
-        child_rotation = inv_basis_t @ rotation @ basis_t
-        child_translation = (
-            inv_basis_t @ np.asarray(parent_op.translation_vector, dtype=float)
-        )
-        child_op = SymmOp.from_rotation_and_translation(
-            child_rotation, child_translation,
-        )
-        action = _displacement_actions(structure, [child_op])
-        if action is not None:
-            result.append(action[0])
-    return result
+        if _same_parent_real_k(tk, kv, parent_sg):
+            cop = SymmOp.from_rotation_and_translation(ibt @ rot @ bt, ibt @ np.asarray(pop.translation_vector, dtype=float))
+            if (act := _displacement_actions(structure, [cop])) is not None:
+                out.append(act[0])
+    return out
 
 
 def _looks_numeric(token: str) -> bool:
@@ -3154,777 +1468,343 @@ def _looks_numeric(token: str) -> bool:
         return False
 
 
-def _harmonic_order(
-    kvec: np.ndarray,
-    primary: np.ndarray | None,
-    *,
-    parent_sg: int = 1,
-) -> int | None:
-    """Smallest n ≥ 0 such that ``k = n*q + G`` in the parent reciprocal lattice."""
+def _harmonic_order(kvec: np.ndarray, primary: np.ndarray | None, *, parent_sg: int = 1) -> int | None:
     if primary is None:
         return None
-    if _is_parent_gamma_wavevector(kvec, parent_sg):
-        return 0
-    return _exact_harmonic_order(kvec, primary, parent_sg=parent_sg)
+    return 0 if _is_parent_gamma_wavevector(kvec, parent_sg) else _exact_harmonic_order(kvec, primary, parent_sg=parent_sg)
 
 
-def _k_family_rank(
-    k_joined: str,
-    primary: _KCandidate | None,
-    *,
-    parent_sg: int = 1,
-) -> tuple:
-    """Sort: primary |n|=1, Gamma, |n|=2,3,…, then other folding k (M,…)."""
+def _k_family_rank(k_joined: str, primary: _KCandidate | None, *, parent_sg: int = 1) -> tuple:
     try:
-        kvec = np.array([parse_k_token(p) for p in k_joined.split(",")], dtype=float)
+        kv = np.array([parse_k_token(p) for p in k_joined.split(",")], dtype=float)
     except (ValueError, ZeroDivisionError):
         return (50, k_joined)
     if primary is None:
-        if np.allclose(kvec, 0.0):
-            return (1, k_joined)
-        return (40, k_joined)
-    order = _harmonic_order(kvec, primary.coords, parent_sg=parent_sg)
-    if order == 1:
-        return (0, k_joined)
-    if order == 0:
-        return (1, k_joined)
-    if order is not None:
-        return (1 + order, k_joined)
-    return (40, k_joined)
+        return (1 if np.allclose(kv, 0.0) else 40, k_joined)
+    order = _harmonic_order(kv, primary.coords, parent_sg=parent_sg)
+    return (0, k_joined) if order == 1 else ((1, k_joined) if order == 0 else ((1 + order, k_joined) if order is not None else (40, k_joined)))
 
 
 def _irrep_sort_key(irrep: str) -> tuple:
     m = re.match(r"^([A-Za-z]+)(\d*)([+-]?)$", irrep or "")
-    if not m:
-        return (irrep or "", 0, "")
-    return (m.group(1), int(m.group(2) or 0), m.group(3))
+    return (m.group(1), int(m.group(2) or 0), m.group(3)) if m else (irrep or "", 0, "")
 
 
 def _site_irrep_sort_key(site_ir: str) -> tuple:
     m = re.match(r"^([A-Za-z]+)(\d*)([ug]?)(?:_(\d+))?$", site_ir or "")
-    if not m:
-        return (site_ir or "", 0, "", 0)
-    return (m.group(1), int(m.group(2) or 0), m.group(3) or "", int(m.group(4) or 0))
+    return (m.group(1), int(m.group(2) or 0), m.group(3) or "", int(m.group(4) or 0)) if m else (site_ir or "", 0, "", 0)
 
 
-def _display_site_label(
-    wyckoff_sites: Sequence[dict],
-    letter: str,
-    orbit_id: str = "",
-) -> tuple[str, str]:
-    counters: dict[str, int] = {}
-    for ordinal, site in enumerate(wyckoff_sites):
-        let = str(site.get("wyckoff_letter") or "")
-        elem = str(site.get("species") or "X")
-        counters[elem] = counters.get(elem, 0) + 1
-        label = str(site.get("display_label") or f"{elem}{counters[elem]}")
-        if let == letter and (
-            not orbit_id or _wyckoff_orbit_id(site, ordinal) == orbit_id
-        ):
-            return label, elem
+def _display_site_label(wyckoff_sites: Sequence[dict], letter: str, orbit_id: str = "") -> tuple[str, str]:
+    counts: dict[str, int] = {}
+    for i, s in enumerate(wyckoff_sites):
+        el = str(s.get("species") or "X")
+        counts[el] = counts.get(el, 0) + 1
+        lbl = str(s.get("display_label") or f"{el}{counts[el]}")
+        if str(s.get("wyckoff_letter") or "") == letter and (not orbit_id or _wyckoff_orbit_id(s, i) == orbit_id):
+            return lbl, el
     return "X1", "X"
 
 
 def _iso_kpoint_named(kpoints: Sequence | None, label: str):
     want = (label or "").strip()
-    for kp in kpoints or []:
-        if str(getattr(kp, "label", "") or "").strip() == want:
-            return kp
-    return None
+    return next((kp for kp in (kpoints or ()) if str(getattr(kp, "label", "") or "").strip() == want), None)
 
 
-def smodes_k_spec(
-    parent_sg: int,
-    cand: _KCandidate,
-    kpoints: Sequence | None,
-) -> tuple[str, list[str] | None]:
-    """smodes input uses iso/Kovalev parameter scale, not the website ``g``.
-
-    I4/mmm LD ``g=1/6`` is website ``(0,0,1/6)`` but smodes ``LD 1/12``
-    because the iso line is ``(0,0,2a)``.
-    """
+def smodes_k_spec(parent_sg: int, cand: _KCandidate, kpoints: Sequence | None) -> tuple[str, list[str] | None]:
     params = list(cand.params) if cand.params else None
-    iso_kp = _iso_kpoint_named(kpoints, cand.label)
-    if params and iso_kp is not None:
+    if params and (iso_kp := _iso_kpoint_named(kpoints, cand.label)) is not None:
         try:
-            params = official_kparams_to_iso(
-                parent_sg, cand.label, params, iso_kp,
-            )
+            params = official_kparams_to_iso(parent_sg, cand.label, params, iso_kp)
         except (ValueError, ZeroDivisionError, TypeError):
             params = list(cand.params)
     return cand.label, SmodesWrapper.smodes_kparams(params)
 
 
 def _collect_smodes_blocks(
-    smodes: SmodesWrapper | None,
-    parent: Structure,
-    parent_sg: int,
-    wyckoff_sites: Sequence[dict],
+    smodes: SmodesWrapper | None, parent: Structure, parent_sg: int, wyckoff_sites: Sequence[dict],
     specs: Sequence[tuple[_KCandidate, tuple[str, list[str] | None]]],
 ) -> list[SmodesModeBlock]:
-    """One smodes call per k and lift each compatible star arm.
-
-    ``smodes`` emits the representative arm only.  The website, however,
-    labels a star by that representative even when an OPD activates a rotated
-    arm.  Rotate the representative real-space pattern with the parent point
-    operation retained by :func:`folding_k_candidates` before tiling it into
-    the child cell.
-    """
     if smodes is None or not hasattr(smodes, "compute_mode_blocks"):
         return []
-    blocks: list[SmodesModeBlock] = []
-    parent_lattice = np.asarray(parent.lattice.matrix, dtype=float)
-    inv_parent_lattice = np.linalg.inv(parent_lattice)
+    plat = np.asarray(parent.lattice.matrix, dtype=float)
+    iplat = np.linalg.inv(plat)
+    urots = _unique_parent_rotations(parent_sg)
 
-    try:
-        parent_rotations = [
-            np.asarray(op.rotation_matrix, dtype=float)
-            for op in SpaceGroup.from_int_number(int(parent_sg)).symmetry_ops
-        ]
-    except (ValueError, KeyError, TypeError):
-        parent_rotations = [np.eye(3)]
-    unique_parent_rotations: list[np.ndarray] = []
-    rotation_keys: set[tuple[int, ...]] = set()
-    for rotation in parent_rotations:
-        key = tuple(np.rint(rotation).astype(int).ravel())
-        if key in rotation_keys:
-            continue
-        rotation_keys.add(key)
-        unique_parent_rotations.append(rotation)
-    def _same_real_k(first: np.ndarray, second: np.ndarray) -> bool:
-        """Whether two arms represent the same real ±k subspace."""
-        return _same_parent_real_k(first, second, parent_sg)
-
-    def _little_cogroup_rotations(kvec: np.ndarray) -> list[np.ndarray]:
-        """Parent rotations preserving the real ±k arm.
-
-        ``smodes`` emits one seed per degenerate little-group mode.  Rotating
-        that seed through the little co-group supplies the missing Cartesian
-        partner(s), most visibly the second component of GM5-/M5- and of a
-        parametric Y/DT irrep.  Reynolds projection later removes duplicates
-        and components forbidden by the selected child subgroup.
-        """
-        out: list[np.ndarray] = []
-        for rotation in unique_parent_rotations:
+    def _little_rots(kv: np.ndarray) -> list[np.ndarray]:
+        out = []
+        for rot in urots:
             try:
-                transformed = np.linalg.inv(rotation).T @ np.asarray(kvec, dtype=float)
+                if _same_parent_real_k(np.linalg.inv(rot).T @ kv, kv, parent_sg):
+                    out.append(rot)
             except np.linalg.LinAlgError:
-                continue
-            if _same_real_k(transformed, kvec):
-                out.append(rotation)
+                pass
         return out or [np.eye(3)]
 
-    def _rotate_block(block: SmodesModeBlock, rot: np.ndarray | None) -> SmodesModeBlock:
+    def _rot_blk(blk: SmodesModeBlock, rot: np.ndarray | None) -> SmodesModeBlock:
         if rot is None or np.allclose(rot, np.eye(3), atol=1e-8):
-            return replace(block)
-        # Row-cartesian transform corresponding to x' = R x in fractional
-        # column notation: c' = c L^-1 R^T L.
-        cart_rot = inv_parent_lattice @ np.asarray(rot, dtype=float).T @ parent_lattice
-        atoms = [
-            SmodesAtom(atom.index, atom.species, np.asarray(atom.cart) @ cart_rot)
-            for atom in block.atoms
-        ]
-        return replace(
-            block,
-            superlattice_cart=np.asarray(block.superlattice_cart) @ cart_rot,
-            atoms=atoms,
-            displacements_cart=np.asarray(block.displacements_cart) @ cart_rot,
-        )
+            return replace(blk)
+        crot = iplat @ np.asarray(rot, dtype=float).T @ plat
+        return replace(blk, superlattice_cart=np.asarray(blk.superlattice_cart) @ crot,
+                       atoms=[SmodesAtom(a.index, a.species, np.asarray(a.cart) @ crot) for a in blk.atoms],
+                       displacements_cart=np.asarray(blk.displacements_cart) @ crot)
 
-    # One process invocation can accept every k specification.  Starting WSL
-    # once per folding k dominates a large (e.g. 6x6) export by minutes.
-    unique_specs: dict[tuple[str, tuple[str, ...]], tuple[str, list[str] | None]] = {}
-    representative: dict[tuple[str, tuple[str, ...]], _KCandidate] = {}
-    for cand, spec in specs:
-        cache_key = (spec[0], tuple(spec[1] or ()))
-        unique_specs.setdefault(cache_key, spec)
-        representative.setdefault(cache_key, cand)
-    raw_blocks = smodes.compute_mode_blocks(
-        parent,
-        parent_sg,
-        list(wyckoff_sites),
-        list(unique_specs.values()),
-    ) or []
-    cache: dict[tuple[str, tuple[str, ...]], list[SmodesModeBlock]] = {
-        key: [] for key in unique_specs
-    }
-    keys_by_label: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
-    for key in unique_specs:
-        keys_by_label.setdefault(key[0], []).append(key)
-    for raw_block in raw_blocks:
-        choices = keys_by_label.get(raw_block.k_label, [])
+    uspecs, reps = {}, {}
+    for cand, sp in specs:
+        ck = (sp[0], tuple(sp[1] or ()))
+        uspecs.setdefault(ck, sp)
+        reps.setdefault(ck, cand)
+    raw_blks = smodes.compute_mode_blocks(parent, parent_sg, list(wyckoff_sites), list(uspecs.values())) or []
+    cache: dict[tuple[str, tuple[str, ...]], list[SmodesModeBlock]] = {k: [] for k in uspecs}
+    by_lbl: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
+    for k in uspecs:
+        by_lbl.setdefault(k[0], []).append(k)
+    for rb in raw_blks:
+        choices = by_lbl.get(rb.k_label, [])
         if not choices:
             continue
         if len(choices) == 1:
-            cache[choices[0]].append(raw_block)
+            cache[choices[0]].append(rb)
             continue
         try:
-            raw_k = np.array(
-                [parse_k_token(token) for token in raw_block.k_coords],
-                dtype=float,
-            )
+            rk = np.array([parse_k_token(t) for t in rb.k_coords], dtype=float)
         except (ValueError, ZeroDivisionError):
-            raw_k = np.zeros(3, dtype=float)
+            rk = np.zeros(3, dtype=float)
+        cache[min(choices, key=lambda k: float(np.linalg.norm((d := rk - np.asarray(reps[k].coords, dtype=float)) - np.round(d))))].append(rb)
 
-        def _distance(
-            key: tuple[str, tuple[str, ...]],
-            raw_k_value: np.ndarray = raw_k,
-        ) -> float:
-            expected = np.asarray(representative[key].coords, dtype=float)
-            delta = raw_k_value - expected
-            delta -= np.round(delta)
-            return float(np.linalg.norm(delta))
-
-        cache[min(choices, key=_distance)].append(raw_block)
-
-    for cand, spec in specs:
-        cache_key = (spec[0], tuple(spec[1] or ()))
-        part = cache.get(cache_key, [])
+    blocks: list[SmodesModeBlock] = []
+    for cand, sp in specs:
+        part = cache.get((sp[0], tuple(sp[1] or ())), [])
         if not part:
             continue
-        tokens = tuple(format_k_token(x) for x in cand.coords)
+        toks = tuple(format_k_token(x) for x in cand.coords)
         active = cand.active_coords if cand.active_coords is not None else cand.coords
-        active_tokens = tuple(format_k_token(x) for x in active)
-        for raw_block in part:
-            block = _rotate_block(raw_block, cand.arm_rotation)
-            block.k_label = cand.label
-            block.k_coords = tokens
-            block.active_k_coords = active_tokens
-            blocks.append(block)
-            degeneracy = int(getattr(raw_block, "degeneracy", 1) or 1)
-            if degeneracy < 2:
+        atoks = tuple(format_k_token(x) for x in active)
+        for rb in part:
+            blk = _rot_blk(rb, cand.arm_rotation)
+            blk.k_label, blk.k_coords, blk.active_k_coords = cand.label, toks, atoks
+            blocks.append(blk)
+            deg = int(getattr(rb, "degeneracy", 1) or 1)
+            if deg < 2:
                 continue
-            # Keep only a linearly independent co-group orbit.  A tetragonal
-            # E irrep needs one 90-degree partner, not all 15 symmetry-related
-            # copies; avoiding those duplicates is material for 144-atom ZIPs.
-            orbit_basis: list[np.ndarray] = []
-            seed = np.asarray(block.dense_displacements(), dtype=float).ravel()
-            seed_norm = float(np.linalg.norm(seed))
-            if seed_norm > 1e-12:
-                orbit_basis.append(seed / seed_norm)
-            active_k = active
-            for rotation in _little_cogroup_rotations(active_k):
-                if np.allclose(rotation, np.eye(3), atol=1e-8):
+            seed = np.asarray(blk.dense_displacements(), dtype=float).ravel()
+            sn = float(np.linalg.norm(seed))
+            obasis = [seed / sn] if sn > 1e-12 else []
+            for rot in _little_rots(active):
+                if np.allclose(rot, np.eye(3), atol=1e-8):
                     continue
-                partner = _rotate_block(block, rotation)
-                vector = np.asarray(partner.dense_displacements(), dtype=float).ravel()
-                for previous in orbit_basis:
-                    vector -= float(np.dot(vector, previous)) * previous
-                norm = float(np.linalg.norm(vector))
-                if norm < 1e-8:
+                partner = _rot_blk(blk, rot)
+                vec = np.asarray(partner.dense_displacements(), dtype=float).ravel()
+                for prev in obasis:
+                    vec -= float(np.dot(vec, prev)) * prev
+                if (nrm := float(np.linalg.norm(vec))) < 1e-8:
                     continue
-                orbit_basis.append(vector / norm)
-                partner.k_label = cand.label
-                partner.k_coords = tokens
-                partner.active_k_coords = active_tokens
+                obasis.append(vec / nrm)
+                partner.k_label, partner.k_coords, partner.active_k_coords = cand.label, toks, atoks
                 blocks.append(partner)
-                if len(orbit_basis) >= degeneracy:
+                if len(obasis) >= deg:
                     break
     return blocks
 
 
 def _primary_candidate(subgroup: SubgroupInfo, parent_sg: int) -> _KCandidate | None:
-    label = (subgroup.k_point_label or "").strip()
-    if not label:
+    lbl = (subgroup.k_point_label or "").strip()
+    if not lbl:
         return None
-    tokens = official_special_k_coords(
-        parent_sg, label, list(subgroup.k_coordinates or []),
-        list(subgroup.k_parameters or []),
-    )
-    if not tokens:
-        tokens = [str(c) for c in (subgroup.k_coordinates or [])]
-    if len(tokens) != 3:
+    toks = official_special_k_coords(parent_sg, lbl, list(subgroup.k_coordinates or []), list(subgroup.k_parameters or [])) or [str(c) for c in (subgroup.k_coordinates or [])]
+    if len(toks) != 3:
         return None
     try:
-        coords = np.array([parse_k_token(t) for t in tokens], dtype=float)
+        coords = np.array([parse_k_token(t) for t in toks], dtype=float)
     except (ValueError, ZeroDivisionError):
         return None
-    params = list(subgroup.k_parameters or []) or None
-    return _KCandidate(label, coords, params, tuple(tokens))
+    return _KCandidate(lbl, coords, list(subgroup.k_parameters or []) or None, tuple(toks))
 
 
-def _linearly_independent_mode_items(
-    items: Sequence[tuple[str, DistortionMode, np.ndarray, str]],
-    lattice: np.ndarray,
-    *,
-    rtol: float = 1e-8,
-) -> list[tuple[str, DistortionMode, np.ndarray, str]]:
-    """Select an exact independent subset without changing its mode labels.
-
-    A cosine-like threshold is not a rank test: two legitimate modes can be
-    almost parallel, while several moderately correlated duplicates can still
-    be linearly dependent.  Modified Gram--Schmidt in Cartesian coordinates
-    retains the original labelled vectors and uses residual norm only to
-    decide whether each adds a new dimension.
-    """
-    cart_basis: list[np.ndarray] = []
-    kept: list[tuple[str, DistortionMode, np.ndarray, str]] = []
-    lattice_array = np.asarray(lattice, dtype=float)
-    for item in items:
-        original = (np.asarray(item[2], dtype=float) @ lattice_array).ravel()
-        original_norm = float(np.linalg.norm(original))
-        if original_norm < 1e-12:
+def _linearly_independent_mode_items(items: Sequence[tuple[str, DistortionMode, np.ndarray, str]], lattice: np.ndarray, *, rtol: float = 1e-8) -> list[tuple[str, DistortionMode, np.ndarray, str]]:
+    cbasis, kept, lat = [], [], np.asarray(lattice, dtype=float)
+    for it in items:
+        orig = (np.asarray(it[2], dtype=float) @ lat).ravel()
+        onrm = float(np.linalg.norm(orig))
+        if onrm < 1e-12:
             continue
-        residual = original.copy()
-        for previous in cart_basis:
-            residual -= float(np.dot(residual, previous)) * previous
-        residual_norm = float(np.linalg.norm(residual))
-        if residual_norm <= rtol * original_norm:
+        res = orig.copy()
+        for prev in cbasis:
+            res -= float(np.dot(res, prev)) * prev
+        rnrm = float(np.linalg.norm(res))
+        if rnrm <= rtol * onrm:
             continue
-        # A second pass stabilises long, highly correlated mode lists.
-        residual /= residual_norm
-        for previous in cart_basis:
-            residual -= float(np.dot(residual, previous)) * previous
-        residual_norm = float(np.linalg.norm(residual))
-        if residual_norm <= rtol:
+        res /= rnrm
+        for prev in cbasis:
+            res -= float(np.dot(res, prev)) * prev
+        if (rnrm := float(np.linalg.norm(res))) <= rtol:
             continue
-        cart_basis.append(residual / residual_norm)
-        kept.append(item)
+        cbasis.append(res / rnrm)
+        kept.append(it)
     return kept
 
 
 def compute_parametric_modes(
-    parent: Structure,
-    symmetry_info: dict,
-    subgroup: SubgroupInfo,
-    wyckoff_letters: Sequence[str],
-    smodes: SmodesWrapper,
-    *,
-    iso=None,
-    kpoints: Sequence | None = None,
-    nmod: int = 0,
-    wyckoff_orbit_ids: Sequence[str] | None = None,
+    parent: Structure, symmetry_info: dict, subgroup: SubgroupInfo, wyckoff_letters: Sequence[str], smodes: SmodesWrapper, *,
+    iso=None, kpoints: Sequence | None = None, nmod: int = 0, wyckoff_orbit_ids: Sequence[str] | None = None,
 ) -> ParametricModeResult:
     """Complete displacive modes for a parametric-k isotropy subgroup."""
     nmod = validate_modulation_count(nmod)
-    parent_sg = int(symmetry_info.get("space_group_number") or subgroup.parent_sg or 0)
-    wyckoff_sites = list(symmetry_info.get("wyckoff_sites") or [])
-    basis = np.asarray(
-        subgroup.basis_vectors or [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-        dtype=float,
-    )
+    psg = int(symmetry_info.get("space_group_number") or subgroup.parent_sg or 0)
+    wsites = list(symmetry_info.get("wyckoff_sites") or [])
+    basis = np.asarray(subgroup.basis_vectors or [[1, 0, 0], [0, 1, 0], [0, 0, 1]], dtype=float)
     supercell = build_supercell(parent, basis)
-    parent_idx, parent_translations = map_supercell_sites(parent, supercell, basis)
-    child_origins = _child_origin_candidates(
-        subgroup.origin or [0.0, 0.0, 0.0],
-        basis,
-        parent_translations,
-    )
-    ops: list[SymmOp] = []
-    displacement_actions = None
-    for child_origin in child_origins:
-        trial_ops = _child_ops(
-            int(subgroup.space_group_number or 1),
-            origin=child_origin,
-            structure=supercell,
-        )
-        trial_actions = _displacement_actions(supercell, trial_ops)
-        if trial_actions is None:
-            continue
-        ops = trial_ops
-        displacement_actions = trial_actions
-        break
-    if displacement_actions is None:
-        return ParametricModeResult(
-            modes=[], supercell_displacements={}, labels={}, nmod=nmod,
-            note="child space-group operations do not act completely on the supercell",
-    )
-    requested_letters = tuple(dict.fromkeys(
-        str(value) for value in wyckoff_letters if str(value)
-    ))
-    allowed_letters = set(requested_letters)
-    requested_orbits = {
-        str(value) for value in (wyckoff_orbit_ids or ()) if str(value)
-    }
-    site_by_orbit: dict[str, dict] = {}
-    orbit_of_parent: dict[int, str] = {}
-    letter_of_orbit: dict[str, str] = {}
-    for ordinal, site in enumerate(wyckoff_sites):
-        orbit_id = _wyckoff_orbit_id(site, ordinal)
-        letter = str(site.get("wyckoff_letter") or "")
-        site_by_orbit[orbit_id] = site
-        letter_of_orbit[orbit_id] = letter
-        orbit_of_parent[int(site["representative_index"])] = orbit_id
-        for eq in site.get("equivalent_indices") or []:
-            orbit_of_parent[int(eq)] = orbit_id
-    allowed_orbits = {
-        orbit_id for orbit_id, letter in letter_of_orbit.items()
-        if (not allowed_letters or letter in allowed_letters)
-        and (not requested_orbits or orbit_id in requested_orbits)
-    }
-    primary = _primary_candidate(subgroup, parent_sg)
-    if kpoints is None:
-        kpoints = []
-    child_symbol = str(subgroup.space_group_symbol or "P").strip()
-    child_centering = next(
-        (char.upper() for char in child_symbol if char.upper() in "PABCIFR"),
-        "P",
-    )
-    candidates = folding_k_candidates(
-        parent_sg,
-        kpoints,
-        basis,
-        primary,
-        nmod,
-        child_centering=child_centering,
-    )
+    parent_idx, parent_trs = map_supercell_sites(parent, supercell, basis)
+    ops, d_actions = [], None
+    for co in _child_origin_candidates(subgroup.origin or [0.0, 0.0, 0.0], basis, parent_trs):
+        tops = _child_ops(int(subgroup.space_group_number or 1), origin=co, structure=supercell)
+        if (tact := _displacement_actions(supercell, tops)) is not None:
+            ops, d_actions = tops, tact
+            break
+    if d_actions is None:
+        return ParametricModeResult([], {}, {}, nmod, "child space-group operations do not act completely on the supercell")
 
-    specs: list[tuple[_KCandidate, tuple[str, list[str] | None]]] = []
-    seen_spec: set[tuple[str, tuple[str, ...], tuple[str, ...]]] = set()
+    req_lets = tuple(dict.fromkeys(str(v) for v in wyckoff_letters if str(v)))
+    allowed_lets = set(req_lets)
+    req_orbits = {str(v) for v in (wyckoff_orbit_ids or ()) if str(v)}
+    site_by_o, o_of_p, l_of_o = {}, {}, {}
+    for i, s in enumerate(wsites):
+        oid, lt = _wyckoff_orbit_id(s, i), str(s.get("wyckoff_letter") or "")
+        site_by_o[oid], l_of_o[oid] = s, lt
+        o_of_p[int(s["representative_index"])] = oid
+        for eq in s.get("equivalent_indices") or []:
+            o_of_p[int(eq)] = oid
+    allowed_o = {oid for oid, lt in l_of_o.items() if (not allowed_lets or lt in allowed_lets) and (not req_orbits or oid in req_orbits)}
+    primary = _primary_candidate(subgroup, psg)
+    kpoints = kpoints or []
+    ch_cent = next((c.upper() for c in str(subgroup.space_group_symbol or "P").strip() if c.upper() in "PABCIFR"), "P")
+    candidates = folding_k_candidates(psg, kpoints, basis, primary, nmod, child_centering=ch_cent)
+
+    specs, seen_sp = [], set()
     for cand in candidates:
-        active = cand.active_coords if cand.active_coords is not None else cand.coords
-        key = (
-            cand.label,
-            tuple(cand.params or ()),
-            tuple(format_k_token(value) for value in active),
-        )
-        if key in seen_spec:
-            continue
-        seen_spec.add(key)
-        specs.append((cand, smodes_k_spec(parent_sg, cand, kpoints)))
+        act = cand.active_coords if cand.active_coords is not None else cand.coords
+        sk = (cand.label, tuple(cand.params or ()), tuple(format_k_token(v) for v in act))
+        if sk not in seen_sp:
+            seen_sp.add(sk)
+            specs.append((cand, smodes_k_spec(psg, cand, kpoints)))
+    blocks = _collect_smodes_blocks(smodes, parent, psg, wsites, specs)
+    pcomp = (hm_symbol(psg) or str(symmetry_info.get("space_group_symbol") or "P1")).replace(" ", "")
 
-    blocks = _collect_smodes_blocks(
-        smodes, parent, parent_sg, wyckoff_sites, specs,
-    )
+    orbit_order = [_wyckoff_orbit_id(s, i) for i, s in enumerate(wsites) if _wyckoff_orbit_id(s, i) in allowed_o]
+    ol_counts: dict[str, int] = {}
+    for oid in orbit_order:
+        ol_counts[l_of_o.get(oid, "")] = ol_counts.get(l_of_o.get(oid, ""), 0) + 1
 
-    parent_sym = hm_symbol(parent_sg) or str(symmetry_info.get("space_group_symbol") or "P1")
-    parent_compact = parent_sym.replace(" ", "")
-
-    collected: list[tuple[str, DistortionMode, np.ndarray, str]] = []
-    used_keys: set[str] = set()
-
-    def _unique_key(base: str) -> str:
-        key = base
-        n = 2
-        while key in used_keys:
-            key = f"{base}_{n}"
-            n += 1
-        used_keys.add(key)
-        return key
-
-    orbit_order = [
-        _wyckoff_orbit_id(site, ordinal)
-        for ordinal, site in enumerate(wyckoff_sites)
-        if _wyckoff_orbit_id(site, ordinal) in allowed_orbits
-    ]
-    orbit_letter_counts: dict[str, int] = {}
-    for orbit_id in orbit_order:
-        letter = letter_of_orbit.get(orbit_id, "")
-        orbit_letter_counts[letter] = orbit_letter_counts.get(letter, 0) + 1
-    def _k_tokens_for(block: SmodesModeBlock) -> tuple[str, ...]:
-        raw = tuple(
-            format_k_token(parse_k_token(tok)) if _looks_numeric(tok) else str(tok)
-            for tok in (block.k_coords or ())
-        )
-        if raw:
+    def _k_toks(blk: SmodesModeBlock) -> tuple[str, ...]:
+        if raw := tuple(format_k_token(parse_k_token(t)) if _looks_numeric(t) else str(t) for t in (blk.k_coords or ())):
             return raw
-        match = next((c for c in candidates if c.label == block.k_label), None)
-        if match is not None:
-            return tuple(format_k_token(x) for x in match.coords)
-        return ("0", "0", "0")
+        m = next((c for c in candidates if c.label == blk.k_label), None)
+        return tuple(format_k_token(x) for x in m.coords) if m is not None else ("0", "0", "0")
 
-    # Group smodes blocks by (k, irrep, letter) to assign (a)/(b) and _1/_2.
     grouped: dict[tuple, list[tuple[SmodesModeBlock, np.ndarray, str]]] = {}
-    parent_action_cache: dict[
-        tuple[str, ...], list[tuple[np.ndarray, np.ndarray]]
-    ] = {}
-    for block in blocks:
-        disp = _map_smodes_block_to_supercell(block, supercell)
-        if disp is None:
+    p_act_cache: dict[tuple[str, ...], list[tuple[np.ndarray, np.ndarray]]] = {}
+    clat = np.asarray(supercell.lattice.matrix, dtype=float)
+    iclat = np.linalg.inv(clat)
+    prim_perms = _parent_primitive_shift_perms(supercell, basis, psg)
+
+    for blk in blocks:
+        if (disp := _map_smodes_block_to_supercell(blk, supercell)) is None:
             continue
-        by_orbit: dict[str, np.ndarray] = {}
+        by_o: dict[str, np.ndarray] = {}
         for j in range(len(supercell)):
-            orbit_id = orbit_of_parent.get(int(parent_idx[j]), "")
-            if orbit_id not in allowed_orbits:
-                continue
-            if orbit_id not in by_orbit:
-                by_orbit[orbit_id] = np.zeros_like(disp)
-            by_orbit[orbit_id][j] = disp[j]
-        k_tokens = _k_tokens_for(block)
-        for orbit_id, part in by_orbit.items():
+            if (oid := o_of_p.get(int(parent_idx[j]), "")) in allowed_o:
+                by_o.setdefault(oid, np.zeros_like(disp))[j] = disp[j]
+        ktoks = _k_toks(blk)
+        for oid, part in by_o.items():
             if float(np.max(np.abs(part))) < 1e-10:
                 continue
-            letter = letter_of_orbit.get(orbit_id, "")
-            group_key = (k_tokens, block.irrep, orbit_id, letter)
-            grouped.setdefault(group_key, []).append((block, part, letter))
-            if int(getattr(block, "degeneracy", 1) or 1) < 2:
+            lt = l_of_o.get(oid, "")
+            gkey = (ktoks, blk.irrep, oid, lt)
+            grouped.setdefault(gkey, []).append((blk, part, lt))
+            deg = int(getattr(blk, "degeneracy", 1) or 1)
+            if deg < 2:
                 continue
+            ptoks = blk.active_k_coords or ktoks
             try:
-                phase_tokens = block.active_k_coords or k_tokens
-                kvec = np.array([parse_k_token(t) for t in phase_tokens], dtype=float)
+                kv = np.array([parse_k_token(t) for t in ptoks], dtype=float)
             except (ValueError, ZeroDivisionError):
                 continue
-            # At a self-conjugate special k, a multidimensional real irrep
-            # needs its little-group orbit.  At a general/parametric k,
-            # smodes' conjugate partner is instead generated by the phase
-            # translation below; adding both constructions mixes harmonic
-            # labels even though the total invariant-space rank is unchanged.
-            if _is_self_conjugate_parent_k(kvec, parent_sg):
-                action_key = tuple(str(token) for token in phase_tokens)
-                parent_actions = parent_action_cache.get(action_key)
-                if parent_actions is None:
-                    parent_actions = _parent_little_group_actions(
-                        supercell, basis, parent_sg, kvec,
-                    )
-                    parent_action_cache[action_key] = parent_actions
-                for orbit_part in _parent_little_group_orbit(
-                    part,
-                    supercell,
-                    basis,
-                    parent_sg,
-                    kvec,
-                    int(getattr(block, "degeneracy", 1) or 1),
-                    actions=parent_actions,
-                )[1:]:
-                    grouped[group_key].append((block, orbit_part, letter))
-            partner = _quadrature_partner(
-                part, supercell, kvec, basis, parent_sg=parent_sg,
-            )
-            if partner is None:
-                continue
-            grouped[group_key].append((block, partner, letter))
+            if _is_self_conjugate_parent_k(kv, psg):
+                ak = tuple(str(t) for t in ptoks)
+                pacts = p_act_cache.setdefault(ak, _parent_little_group_actions(supercell, basis, psg, kv))
+                grouped[gkey].extend((blk, opart, lt) for opart in _parent_little_group_orbit(part, supercell, basis, psg, kv, deg, actions=pacts)[1:])
+            if prim_perms:
+                grouped[gkey].extend((blk, p, lt) for p in _translation_orbit_partners(part, prim_perms, clat, deg))
+            elif (partner := _quadrature_partner(part, supercell, kv, basis, parent_sg=psg)) is not None:
+                grouped[gkey].append((blk, partner, lt))
 
-    for (k_tokens, irrep, orbit_id, letter), group_items in grouped.items():
-        # A smodes basis is not generally aligned with the selected OPD.  An
-        # invariant mode can be a linear combination of several degenerate
-        # blocks/star arms, so project the whole seed space and retain an
-        # independent Cartesian basis instead of testing blocks one by one.
-        projected_items: list[tuple[SmodesModeBlock, np.ndarray, str]] = []
-        cart_basis: list[np.ndarray] = []
-        child_lattice = np.asarray(supercell.lattice.matrix, dtype=float)
-        inv_child_lattice = np.linalg.inv(child_lattice)
-        for block, part, item_letter in group_items:
-            projected = _project_invariant(
-                part,
-                supercell,
-                ops,
-                actions=displacement_actions,
-            )
-            if projected is None:
+    collected, used_keys = [], set()
+    for (ktoks, irrep, oid, lt), gitems in grouped.items():
+        proj_items, cbasis = [], []
+        for blk, part, ilt in gitems:
+            if (proj := _project_invariant(part, supercell, ops, actions=d_actions)) is None:
                 continue
-            cart = (projected @ child_lattice).ravel()
-            for previous in cart_basis:
-                cart -= float(np.dot(cart, previous)) * previous
-            norm = float(np.linalg.norm(cart))
-            if norm < 1e-8:
+            cart = (proj @ clat).ravel()
+            for prev in cbasis:
+                cart -= float(np.dot(cart, prev)) * prev
+            if (nrm := float(np.linalg.norm(cart))) < 1e-8:
                 continue
-            cart /= norm
-            cart_basis.append(cart.copy())
-            frac = cart.reshape((-1, 3)) @ inv_child_lattice
-            projected_items.append((block, frac, item_letter))
-        projected_items_final = projected_items
-        if not projected_items_final:
+            cart /= nrm
+            cbasis.append(cart.copy())
+            proj_items.append((blk, cart.reshape((-1, 3)) @ iclat, ilt))
+        if not proj_items:
             continue
-
-        def _weight(item: tuple[SmodesModeBlock, np.ndarray, str]) -> tuple:
-            _blk, part, _let = item
-            cart = part @ np.asarray(supercell.lattice.matrix, dtype=float)
-            return (-float(np.sum(cart * cart)),)
-        sorted_items = sorted(projected_items_final, key=_weight)
-        # SMODES/Gram--Schmidt columns define a valid numerical fixed space,
-        # but their individual orientation does not define a local site irrep,
-        # repeated-copy order, or official component name.  Keep every
-        # independent vector with an explicit unresolved identity.  A later
-        # ISO microscopic query may replace the *whole* group by a canonical
-        # basis after rank/principal-angle validation; it must never label
-        # these columns one by one.
-        for basis_index, (_blk, part, _let) in enumerate(sorted_items):
-            orbit_site = site_by_orbit.get(orbit_id) or {}
-            representative_index = int(orbit_site.get("representative_index", 0))
-            representative_arrow = np.zeros(3, dtype=float)
-            for child_index in range(len(supercell)):
-                if int(parent_idx[child_index]) != representative_index:
-                    continue
-                arrow = np.asarray(part[child_index], dtype=float) @ basis
-                if float(np.linalg.norm(arrow)) > float(np.linalg.norm(representative_arrow)):
-                    representative_arrow = np.array(arrow, dtype=float, copy=True)
-            component = _component_label(basis_index)
+        sorted_items = sorted(proj_items, key=lambda it: -float(np.sum((it[1] @ clat) ** 2)))
+        rep_i = int((site_by_o.get(oid) or {}).get("representative_index", 0))
+        sname, _ = _display_site_label(wsites, lt, oid)
+        kj = ",".join(ktoks) if ktoks else "0,0,0"
+        stoken = f"{lt}@{_orbit_key_token(oid)}" if ol_counts.get(lt, 0) > 1 else lt
+        for bi, (blk, part, _) in enumerate(sorted_items):
+            rep_arr = np.zeros(3, dtype=float)
+            for ci in range(len(supercell)):
+                if int(parent_idx[ci]) == rep_i:
+                    arr = np.asarray(part[ci], dtype=float) @ basis
+                    if float(np.linalg.norm(arr)) > float(np.linalg.norm(rep_arr)):
+                        rep_arr = arr.copy()
+            comp = _component_label(bi)
             nrm = float(np.max(np.abs(part)))
-            normalized_part = part
-            if nrm > 1e-16:
-                normalized_part = part / nrm
-            site_name, _elem = _display_site_label(
-                wyckoff_sites, letter, orbit_id,
-            )
-            k_joined = ",".join(k_tokens) if k_tokens else "0,0,0"
-            stem = irrep[:2] if irrep else (subgroup.k_point_label or "")
-            k_label = _blk.k_label or stem
-            site_token = letter
-            if orbit_letter_counts.get(letter, 0) > 1:
-                site_token = f"{letter}@{_orbit_key_token(orbit_id)}"
-            key = _unique_key(
-                f"{irrep}[{k_joined}]__{site_token}__"
-                f"unresolved({component})"
-            )
-            pretty = (
-                f"{parent_compact}[{k_joined}]{irrep}"
-                f"[{site_name}:{letter}:dsp]?"
-            )
-            identity = ModeIdentity.unresolved(
-                parent_sg=parent_sg,
-                global_irrep=irrep,
-                k_coordinates=tuple(k_tokens),
-                wyckoff_letter=letter,
-                orbit_id=orbit_id,
-                reason="smodes_basis_has_no_iso_microscopic_identity",
-            )
-            mode = DistortionMode(
-                irrep_label=irrep,
-                dimension=max(len(sorted_items), 1),
-                mode_type="displacive",
-                wyckoff_site=letter,
-                k_point_label=k_label,
-                opd_symbol=subgroup.opd_symbol,
-                bush_modes=[
-                    BushMode(
-                        irrep_label=irrep,
-                        opd_symbol=subgroup.opd_symbol,
-                        wyckoff_letter=letter,
-                        point=list(parent[representative_index].frac_coords),
-                        displacements=[representative_arrow.tolist()],
-                    )
-                ],
-                amplitude_key=key,
-                site_irrep="",
-                k_coords_label=k_joined,
-                opd_component=component,
-                wyckoff_orbit_id=orbit_id,
-                mode_identity=identity,
-            )
-            collected.append((key, mode, normalized_part, pretty))
+            npart = part / nrm if nrm > 1e-16 else part
+            base_k = f"{irrep}[{kj}]__{stoken}__unresolved({comp})"
+            key, n_dup = base_k, 2
+            while key in used_keys:
+                key, n_dup = f"{base_k}_{n_dup}", n_dup + 1
+            used_keys.add(key)
+            ident = ModeIdentity.unresolved(parent_sg=psg, global_irrep=irrep, k_coordinates=tuple(ktoks), wyckoff_letter=lt, orbit_id=oid, reason="smodes_basis_has_no_iso_microscopic_identity")
+            bm = [BushMode(irrep, subgroup.opd_symbol, lt, list(parent[rep_i].frac_coords), displacements=[rep_arr.tolist()])]
+            mode = DistortionMode(irrep, max(len(sorted_items), 1), "displacive", wyckoff_site=lt, k_point_label=blk.k_label or (irrep[:2] if irrep else (subgroup.k_point_label or "")),
+                                  opd_symbol=subgroup.opd_symbol, bush_modes=bm, amplitude_key=key, site_irrep="", k_coords_label=kj, opd_component=comp, wyckoff_orbit_id=oid, mode_identity=ident)
+            collected.append((key, mode, npart, f"{pcomp}[{kj}]{irrep}[{sname}:{lt}:dsp]?"))
 
     if not collected:
-        return ParametricModeResult(
-            modes=[], supercell_displacements={}, labels={}, nmod=nmod,
-            note="parametric k: smodes returned no child-invariant displacive modes",
-        )
+        return ParametricModeResult([], {}, {}, nmod, "parametric k: smodes returned no child-invariant displacive modes")
+    kept = _linearly_independent_mode_items(collected, clat)
+    kept.sort(key=lambda it: (orbit_order.index(str(it[1].wyckoff_orbit_id or "")) if str(it[1].wyckoff_orbit_id or "") in orbit_order else 99,
+                              _k_family_rank(it[1].k_coords_label or "", primary, parent_sg=psg), _irrep_sort_key(it[1].irrep_label or ""),
+                              _site_irrep_sort_key(it[1].site_irrep or ""), it[1].opd_component or "a"))
+    unresolved = ParametricModeResult([m for _, m, _, _ in kept], {k: d for k, _, d, _ in kept}, {k: l for k, _, _, l in kept}, nmod)
 
-    # Deduplicate the complete projected space by rank, not cosine similarity.
-    kept = _linearly_independent_mode_items(
-        collected,
-        np.asarray(supercell.lattice.matrix, dtype=float),
-    )
-
-    def _kept_sort(item: tuple[str, DistortionMode, np.ndarray, str]) -> tuple:
-        mode = item[1]
-        orbit_id = str(mode.wyckoff_orbit_id or "")
-        site_i = orbit_order.index(orbit_id) if orbit_id in orbit_order else 99
-        fam = _k_family_rank(
-            mode.k_coords_label or "", primary, parent_sg=parent_sg,
-        )
-        return (
-            site_i,
-            fam,
-            _irrep_sort_key(mode.irrep_label or ""),
-            _site_irrep_sort_key(mode.site_irrep or ""),
-            mode.opd_component or "a",
-        )
-
-    kept.sort(key=_kept_sort)
-    modes = [m for _k, m, _d, _lab in kept]
-    sc_disp = {k: d for k, _m, d, _lab in kept}
-    labels = {k: lab for k, _m, _d, lab in kept}
-    unresolved_result = ParametricModeResult(
-        modes=modes,
-        supercell_displacements=sc_disp,
-        labels=labels,
-        nmod=nmod,
-    )
-    exact_fixed_space = (
-        str(getattr(subgroup, "method3_route_resolution", ""))
-        == "exact_fixed_space"
-    )
-    microscopic_method = (
-        "calc_embedding_microscopic_distortion_modes"
-        if exact_fixed_space
-        else "calc_parametric_microscopic_distortion_modes"
-    )
-    if iso is None or not hasattr(iso, microscopic_method):
-        context = _parametric_microscopic_query_context(parent_sg, subgroup, None)
-        return _with_unresolved_identity_reason(
-            unresolved_result,
-            "iso_microscopic_output_unavailable; " + context,
-        )
-
-    primary_iso_parameters: list[str] | None = None
-    if primary is not None and not exact_fixed_space:
-        primary_tokens = tuple(format_k_token(value) for value in primary.coords)
-        for candidate, specification in specs:
-            candidate_tokens = tuple(
-                format_k_token(value) for value in candidate.coords
-            )
-            if (
-                candidate.label == primary.label
-                and candidate_tokens == primary_tokens
-            ):
-                primary_iso_parameters = list(specification[1] or ())
+    exact_fs = str(getattr(subgroup, "method3_route_resolution", "")) == "exact_fixed_space"
+    m_meth = "calc_embedding_microscopic_distortion_modes" if exact_fs else "calc_parametric_microscopic_distortion_modes"
+    if iso is None or not hasattr(iso, m_meth):
+        return _with_unresolved_identity_reason(unresolved, "iso_microscopic_output_unavailable; " + _parametric_microscopic_query_context(psg, subgroup, None))
+    prim_iso_p: list[str] | None = None
+    if primary is not None and not exact_fs:
+        ptoks = tuple(format_k_token(v) for v in primary.coords)
+        for cand, sp in specs:
+            if cand.label == primary.label and tuple(format_k_token(v) for v in cand.coords) == ptoks:
+                prim_iso_p = list(sp[1] or ())
                 break
-    if primary_iso_parameters is None and not exact_fixed_space:
-        context = _parametric_microscopic_query_context(parent_sg, subgroup, None)
-        return _with_unresolved_identity_reason(
-            unresolved_result,
-            "primary_kvalue_unresolved; " + context,
-        )
-
-    query_context = _parametric_microscopic_query_context(
-        parent_sg,
-        subgroup,
-        primary_iso_parameters,
-    )
-
+    if prim_iso_p is None and not exact_fs:
+        return _with_unresolved_identity_reason(unresolved, "primary_kvalue_unresolved; " + _parametric_microscopic_query_context(psg, subgroup, None))
+    qctx = _parametric_microscopic_query_context(psg, subgroup, prim_iso_p)
     try:
-        if exact_fixed_space:
-            raw_microscopic_modes = (
-                iso.calc_embedding_microscopic_distortion_modes(
-                    parent_sg,
-                    subgroup,
-                    requested_letters,
-                )
-            )
-        else:
-            raw_microscopic_modes = iso.calc_parametric_microscopic_distortion_modes(
-                parent_sg,
-                subgroup,
-                requested_letters,
-                primary_k_parameters=primary_iso_parameters or (),
-            )
-        canonical = _canonicalize_rootless_supplement(
-            parent,
-            symmetry_info,
-            subgroup,
-            unresolved_result,
-            raw_microscopic_modes,
-            requested_letters,
-            [
-                orbit_id for orbit_id in site_by_orbit
-                if orbit_id in (
-                    requested_orbits if requested_orbits else allowed_orbits
-                )
-            ],
-        )
-    except (
-        AttributeError,
-        IsodistortError,
-        ValueError,
-        IndexError,
-        np.linalg.LinAlgError,
-    ) as exc:
-        reason = (
-            "parameter_k_microscopic_canonicalization_rejected; "
-            f"criterion={type(exc).__name__}: {exc}; {query_context}"
-        )
-        return _with_unresolved_identity_reason(
-            unresolved_result,
-            reason,
-        )
-    return replace(
-        canonical,
-        note=(
-            canonical.note
-            + (
-                "; complete exact-fixed-space ISO basis installed"
-                if exact_fixed_space
-                else "; complete commensurate parameter-k ISO basis installed"
-            )
-        ).strip("; "),
-    )
+        raw_micro = iso.calc_embedding_microscopic_distortion_modes(psg, subgroup, req_lets) if exact_fs else iso.calc_parametric_microscopic_distortion_modes(psg, subgroup, req_lets, primary_k_parameters=prim_iso_p or ())
+        canonical = _canonicalize_rootless_supplement(parent, symmetry_info, subgroup, unresolved, raw_micro, req_lets, [o for o in site_by_o if o in (req_orbits or allowed_o)])
+    except (AttributeError, IsodistortError, ValueError, IndexError, np.linalg.LinAlgError) as exc:
+        return _with_unresolved_identity_reason(unresolved, f"parameter_k_microscopic_canonicalization_rejected; criterion={type(exc).__name__}: {exc}; {qctx}")
+    return replace(canonical, note=(canonical.note + ("; complete exact-fixed-space ISO basis installed" if exact_fs else "; complete commensurate parameter-k ISO basis installed")).strip("; "))

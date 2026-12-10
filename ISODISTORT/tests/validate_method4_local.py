@@ -35,6 +35,7 @@ from tests.method4_provenance import (  # noqa: E402
     changed_provenance_surfaces,
     sha256_file,
 )
+from tests.validation.backend.paths import resolve_input_record, validation_output_path  # noqa: E402
 from tests.validation.backend.provenance import FileSnapshot  # noqa: E402
 
 MANIFEST_PATH = PACKAGE_ROOT / "docs" / "manifests" / "method4_download_manifest.json"
@@ -672,6 +673,9 @@ def main() -> int:
     parser.add_argument("--context", choices=("gamma", "parameter"))
     parser.add_argument("--case-id")
     args = parser.parse_args()
+    args.json_output = validation_output_path(args.json_output)
+    if args.update_manifest_status:
+        args.manifest = validation_output_path(args.manifest)
     if args.update_manifest_status and any(
         value is not None for value in (args.parent, args.context, args.case_id)
     ):
@@ -713,7 +717,7 @@ def main() -> int:
         if args.parent and parent_name != args.parent:
             continue
         iso = IsoDistort()
-        parent_path = WORKSPACE / parent_row["parent_cif"]
+        parent_path = resolve_input_record(parent_row["parent_cif"], WORKSPACE)
         with contextlib.redirect_stdout(io.StringIO()):
             iso.load_structure(parent_path)
         parent_report = {"contexts": {}, "cases": {}}
@@ -743,7 +747,7 @@ def main() -> int:
             for case_id, row in selected_rows.items():
                 if row["context"] != context:
                     continue
-                path = WORKSPACE / row["daughter_cif"]
+                path = resolve_input_record(row["daughter_cif"], WORKSPACE)
                 case_report: dict[str, Any] = {
                     "expect": row["expect"],
                     "daughter_cif": str(path.resolve()),
@@ -847,7 +851,7 @@ def main() -> int:
         probe = next(iter(selected_rows.values()))
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                unprepared.search_method_4(WORKSPACE / probe["daughter_cif"])
+                unprepared.search_method_4(resolve_input_record(probe["daughter_cif"], WORKSPACE))
         except RuntimeError as exc:
             parent_report["unprepared_modes"] = {
                 "status": "pass",

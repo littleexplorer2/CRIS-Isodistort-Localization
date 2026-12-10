@@ -6,7 +6,7 @@ existing ``output_compare`` tree and that already archived official files must
 be reused instead of downloaded again.  This tool keeps that decision
 auditable:
 
-* it only READS ``output_compare/`` (never writes there);
+* it reads ``output_compare/`` and verifies documented replacements in ``official_output/``;
 * it locates every archived Method 2 candidate directory by its
   ``subgroup.cif`` file and verifies the four core artifacts are present and
   non-empty;
@@ -14,8 +14,8 @@ auditable:
   each candidate (``# k point:`` header line and ``!numberOfModulations``);
 * it fingerprints every official method subtree and every archived Method 2
   candidate, so the reuse registry can later prove the archive did not change;
-* it writes one JSON registry OUTSIDE the archive (default:
-  ``ISODISTORT/docs/manifests/official_archive_reuse_known_method2.json``).
+* it writes the JSON registry outside either archive. With a registered
+  replacement, the default is ``output/validation/official_archive_reuse_current.json``.
 
 The script refuses to run if the observed candidate count, k point or nmod
 value disagrees with the registered contract: a changed archive must be
@@ -35,8 +35,14 @@ import sys
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = PACKAGE_ROOT.parent
-DEFAULT_ARCHIVE_ROOT = REPO_ROOT / 'output_compare'
+if str(PACKAGE_ROOT) not in sys.path:
+    sys.path.insert(0, str(PACKAGE_ROOT))
+
+from tests.validation.backend.paths import historical_archive_dir, validation_output_path  # noqa: E402
+
+DEFAULT_ARCHIVE_ROOT = historical_archive_dir()
 DEFAULT_OUTPUT = PACKAGE_ROOT / 'docs/manifests/official_archive_reuse_known_method2.json'
+CURRENT_OUTPUT = PACKAGE_ROOT / 'output/validation/official_archive_reuse_current.json'
 
 CORE_FILES = ('subgroup.cif', 'data.isoviz', 'topas.str')
 FINGERPRINT_ALGORITHM = (
@@ -216,18 +222,13 @@ def candidate_resource_dirs(candidate_dir: Path) -> list[dict]:
     return resources
 
 
-def _recorded_path(candidate_dir: Path, method2_root: Path) -> str:
-    """Prefer a repository-relative path; fall back for temporary test trees."""
-    for base in (REPO_ROOT, *(method2_root.parents[:3])):
-        try:
-            return _posix(candidate_dir, base)
-        except ValueError:
-            continue
-    return candidate_dir.as_posix()
+def _recorded_path(path: Path, archive_root: Path) -> str:
+    """Keep the logical output_compare/... identity when its mount moves."""
+    return (Path(archive_root.name) / path.relative_to(archive_root)).as_posix()
 
 
 def inventory_candidate(candidate_dir: Path, method2_root: Path,
-                        nmod: int | None = None) -> dict:
+                        nmod: int | None = None, *, archive_root: Path | None = None) -> dict:
     files = {}
     missing = []
     for name in CORE_FILES:
@@ -249,7 +250,7 @@ def inventory_candidate(candidate_dir: Path, method2_root: Path,
              and path.parent == candidate_dir]
     entry = {
         'id': candidate_id(candidate_dir, method2_root),
-        'path': _recorded_path(candidate_dir, method2_root),
+        'path': _recorded_path(candidate_dir, archive_root or method2_root),
         'missing_files': missing,
         'files': files,
         'resource_dirs': candidate_resource_dirs(candidate_dir),
@@ -280,7 +281,7 @@ def method2_registration(contract: dict, archive_root: Path) -> dict:
         raise RegistrationError(
             f'{parent}: found {len(candidate_dirs)} archived Method 2 candidates in '
             f'{archive_dir}, contract expects {contract["expected_candidates"]}')
-    candidates = [inventory_candidate(path, archive_dir, nmod=contract['nmod'])
+    candidates = [inventory_candidate(path, archive_dir, nmod=contract['nmod'], archive_root=archive_root)
                   for path in candidate_dirs]
     k_headers = {entry['k_header'] for entry in candidates}
     if k_headers != {contract['expected_k_header']}:
@@ -308,7 +309,7 @@ def method2_registration(contract: dict, archive_root: Path) -> dict:
             raise RegistrationError(
                 f'{parent}: registered submit-state capture {capture!r} is missing')
         entry['submit_state_capture'] = {
-            'path': _posix(capture_path, REPO_ROOT),
+            'path': _recorded_path(capture_path, archive_root),
             'bytes': capture_path.stat().st_size,
             'sha256': sha256_file(capture_path),
         }
@@ -334,14 +335,66 @@ def official_method_inventory(archive_root: Path, parents: list[str]) -> dict:
     return inventory
 
 
+def recaptured_method2_registration(contract: dict, archive_root: Path, relative: Path) -> dict:
+    """Verify a current replacement against the saved comparison of a retired query."""
+    workspace = archive_root.resolve().parent
+    old_scope = (Path(archive_root.name) / relative).as_posix()
+    records = []
+    for journal in (workspace / '.capture_runs').glob('*/旧档清理-*.json'):
+        evidence = json.loads(journal.read_text(encoding='utf-8-sig'))
+        if evidence.get('scope') == old_scope and evidence.get('state') == 'recycled':
+            records.append((journal, evidence))
+    if len(records) != 1:
+        raise RegistrationError(f'missing archive subtree or unique retirement evidence: {old_scope}')
+    journal, evidence = records[0]
+    report_name = evidence.get('comparison_report', '')
+    if not report_name or Path(report_name).name != report_name:
+        raise RegistrationError(f'invalid retirement comparison file: {journal}')
+    comparison_path = journal.parent / report_name
+    if not comparison_path.is_file() or sha256_file(comparison_path) != evidence.get('comparison_sha256'):
+        raise RegistrationError(f'retirement comparison fingerprint differs: {comparison_path}')
+    report = json.loads(comparison_path.read_text(encoding='utf-8-sig'))
+    current_root = workspace / 'official_output'
+    current_scope = current_root / relative
+    expected = contract['expected_candidates']
+    if (report['state'], report['old_archive'], report['archived'], len(report['pairs']), evidence.get('candidates')) != (
+        'matched', old_scope, expected, expected, expected,
+    ) or evidence.get('replacement') != current_scope.relative_to(workspace).as_posix():
+        raise RegistrationError(f'retirement comparison does not cover {old_scope}')
+    current = method2_registration({**contract, 'submit_state_capture': None,
+                                    'action': 'register_recaptured_replacement'}, current_root)
+    files_by_candidate = {pair['new']['path']: pair['new']['sha256'] for pair in report['pairs']}
+    if files_by_candidate.keys() != {entry['path'] for entry in current['candidates']}:
+        raise RegistrationError(f'replacement candidates differ from comparison: {current_scope}')
+    for candidate in current['candidates']:
+        destination = workspace / candidate['path']
+        actual = {path.relative_to(destination).as_posix(): sha256_file(path)
+                  for path in destination.rglob('*') if path.is_file()}
+        if actual != files_by_candidate[candidate['path']]:
+            raise RegistrationError(f'replacement files differ from comparison: {destination}')
+    current['retirement'] = {
+        'scope': old_scope, 'journal': journal.relative_to(workspace).as_posix(),
+        'comparison_report': comparison_path.relative_to(workspace).as_posix(),
+        'comparison_sha256': evidence['comparison_sha256'],
+    }
+    current['archive_root'] = current_root.name
+    return current
+
+
 def build_registry(archive_root: Path = DEFAULT_ARCHIVE_ROOT,
                    generated_at: str | None = None) -> dict:
     archive_root = Path(archive_root)
     if not archive_root.is_dir():
         raise RegistrationError(f'official archive root not found: {archive_root}')
     parents = sorted({contract['parent'] for contract in METHOD2_REUSE_CONTRACT})
-    method2_entries = [method2_registration(contract, archive_root)
-                       for contract in METHOD2_REUSE_CONTRACT]
+    method2_entries = []
+    replacements = []
+    for contract in METHOD2_REUSE_CONTRACT:
+        relative = Path(contract['parent']) / '官网' / 'Method2' / contract.get('archive_subdir', '')
+        if (archive_root / relative).is_dir():
+            method2_entries.append(method2_registration(contract, archive_root))
+        else:
+            replacements.append(recaptured_method2_registration(contract, archive_root, relative))
     registry = {
         'schema': 'official-archive-reuse/v1',
         'status': 'registered',
@@ -353,13 +406,12 @@ def build_registry(archive_root: Path = DEFAULT_ARCHIVE_ROOT,
                 '.venv/Scripts/python.exe ISODISTORT/tests/'
                 'register_official_archive_reuse.py'),
         },
-        'archive_root': _posix(archive_root, REPO_ROOT),
+        'archive_root': _recorded_path(archive_root, archive_root),
         'fingerprint_algorithm': FINGERPRINT_ALGORITHM,
         'write_policy': {
             'archive_read_only': (
-                'Existing official files under output_compare are verifiable '
-                'reference material: never overwrite, never delete, never rerun a '
-                'query to replace them, and never copy them into a computation input.'),
+                'This audit reads archived official files as references. It accepts a '
+                'user-approved replacement after checking the saved whole-query comparison.'),
             'new_downloads': (
                 'New official page downloads (result lists) go into the registered '
                 'webpage_info/<parent>/ page archive using the documented naming; new '
@@ -370,13 +422,14 @@ def build_registry(archive_root: Path = DEFAULT_ARCHIVE_ROOT,
             'reuse': (
                 'Before every download, look the query up in this registry and in the '
                 'webpage_info page index. A registered candidate set or already archived '
-                'official page is reused by reference; it is not downloaded again and not '
-                'copied into a computation input.'),
+                'official page is reused by reference unless the user requests recapture. '
+                'Archived files are excluded from computation inputs.'),
             'fingerprints': (
                 'An audit re-fingerprints the archive and fails closed if a '
                 'registered subtree or candidate aggregate changes.'),
         },
         'method2_registered_reuse': method2_entries,
+        'method2_recaptured_replacements': replacements,
         'method2_nmod1_status': [dict(entry) for entry in METHOD2_NMOD1_CONTRACT],
         'other_methods': official_method_inventory(archive_root, parents),
         'scope_notes': [
@@ -386,9 +439,8 @@ def build_registry(archive_root: Path = DEFAULT_ARCHIVE_ROOT,
             'Method2/X/nmod0 after verifying all 24 rows against the archived official '
             'result-list pages; EuAl4 LD and NdNiO2 Y files are now organized under '
             'their own K/nmod0 folders, with missing result lists tracked separately.',
-            'Method 1 (330 candidates in total) stays registered-only and is not '
-            'downloaded again; its complete official result lists live in the read-only '
-            'webpage_info page archive and are referenced, not copied.',
+            'The October 2026 registry recorded 330 Method 1 candidates. Its complete '
+            'official result lists remain available in the read-only webpage_info archive.',
             'Method 3/4 archive cases are historical evidence for the superseded '
             'scope. Previous Method 3/4 freezes are revoked; independent inputs remain '
             'unresolved. This helper checks only the three known Method 2 sets; '
@@ -398,7 +450,7 @@ def build_registry(archive_root: Path = DEFAULT_ARCHIVE_ROOT,
         ],
     }
     registry['official_archive_snapshot'] = {
-        'path': _posix(archive_root, REPO_ROOT) + '/<parent>/官网',
+        'path': _recorded_path(archive_root, archive_root) + '/<parent>/官网',
         'parents': parents,
         'subtree_count': len(registry['other_methods']),
         'file_count': sum(row['file_count'] for row in registry['other_methods'].values()),
@@ -435,12 +487,14 @@ def _ensure_outside_archive(output: Path, archive_root: Path) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive-root', type=Path, default=DEFAULT_ARCHIVE_ROOT)
-    parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument('--output', type=Path)
     args = parser.parse_args(argv)
     try:
-        _ensure_outside_archive(args.output, args.archive_root)
         registry = build_registry(args.archive_root)
-    except RegistrationError as error:
+        default_output = CURRENT_OUTPUT if registry['method2_recaptured_replacements'] else DEFAULT_OUTPUT
+        args.output = validation_output_path(args.output or default_output)
+        _ensure_outside_archive(args.output, args.archive_root)
+    except (RegistrationError, ValueError) as error:
         print(f'INVALID reuse registration: {error}', file=sys.stderr)
         return 2
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -452,9 +506,10 @@ def main(argv=None) -> int:
             {'query_id': row['query_id'], 'candidates': row['candidate_count'],
              'nmod': row['nmod'], 'action': row['action']}
             for row in registry['method2_registered_reuse']],
+        'recaptured_queries': [row['query_id'] for row in registry['method2_recaptured_replacements']],
         'archive_file_count': registry['official_archive_snapshot']['file_count'],
         'archive_total_bytes': registry['official_archive_snapshot']['total_bytes'],
-        'registry': _posix(args.output.resolve(), REPO_ROOT),
+        'registry': str(args.output.resolve()),
     }
     print(json.dumps(summary, ensure_ascii=False))
     return 0

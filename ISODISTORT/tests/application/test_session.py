@@ -64,7 +64,7 @@ from backend.wrappers import SubgroupInfo
 from backend.wrappers import SubgroupInfo as _formats_SubgroupInfo
 from backend.wrappers import SubgroupInfo as _search_methods_SubgroupInfo
 from copy import deepcopy
-from data_dir import experiment_data_dir
+from tests.validation.backend.paths import experiment_data_dir, historical_archive_dir, official_output_dir, webpage_archive_dir
 from dataclasses import FrozenInstanceError
 from dataclasses import asdict
 from dataclasses import replace
@@ -1889,7 +1889,6 @@ def test_unverified_shifted_parent_cannot_publish_a_cif_that_adds_inversion_imag
 
 # Original coverage: test_partial_microscopic_mapping.py.
 
-WORKSPACE = TESTS_ROOT.parent.parent
 
 def test_method1_candidate_method2_flow_forwards_active_arm_context():
     """The selected Method-1 candidate remains the mapping proof context."""
@@ -1967,7 +1966,7 @@ def _partial_microscopic_mapping_wsl_available() -> bool:
 
 @pytest.mark.skipif(not _partial_microscopic_mapping_wsl_available(), reason="WSL/ISO binary unavailable")
 def test_live_4310_secondary_e_modes_export_for_p_and_x_primary_routes():
-    parent_path = WORKSPACE / "experiment_data" / "4310_tetra.cif"
+    parent_path = experiment_data_dir() / "4310_tetra.cif"
     if not parent_path.is_file():
         pytest.skip("4310 parent input unavailable")
 
@@ -4072,8 +4071,7 @@ def test_method1_eual4_matches_official_opd_html():
     from backend.utils.affine_embeddings import affine_equivalence, embedding_from_identity, parent_affine_group
 
     official_root = (
-        TESTS_ROOT.parent.parent
-        / "webpage_info"
+        webpage_archive_dir()
         / "EuAl4 Parent.cif"
     )
     assert official_root.is_dir(), "official parent evidence directory not present"
@@ -4333,8 +4331,7 @@ def test_4310_n1plus_4d1_complete_modes_cover_the_child_cell():
     """A multi-arm special-k route must not lose part of a rooted orbit."""
     cif = _wsl_DATA_DIR / "4310_tetra.cif"
     official = (
-        TESTS_ROOT.parent.parent
-        / "output_compare"
+        official_output_dir()
         / "4310_tetra.cif"
         / "官网"
         / "Method1"
@@ -4343,11 +4340,6 @@ def test_4310_n1plus_4d1_complete_modes_cover_the_child_cell():
     )
     if not cif.is_file() or not official.is_file():
         pytest.skip("validated 4310 parent/official Method 1 reference unavailable")
-
-    official_text = official.read_text(encoding="utf-8-sig")
-    mode_block = official_text.split("!displacivemodelist", 1)[1]
-    expected = len(re.findall(r"(?m)^\s*\d+\s+\d+\s+[-+0-9.Ee]+\s+", mode_block))
-    assert expected > 0
 
     iso = _wsl_IsoDistort()
     iso.set_distortion_scope({
@@ -4370,15 +4362,19 @@ def test_4310_n1plus_4d1_complete_modes_cover_the_child_cell():
         candidates=candidates,
     )
 
-    assert len(iso.mode_displacements_sc) == expected
+    actual = len(iso.mode_displacements_sc)
+    official_text = official.read_text(encoding="utf-8-sig")
+    mode_block = official_text.split("!displacivemodelist", 1)[1]
+    expected = len(re.findall(r"(?m)^\s*\d+\s+\d+\s+[-+0-9.Ee]+\s+", mode_block))
+    assert expected > 0
+    assert actual == expected
 
 @_wsl_required
 def test_shifted_4310_parent_is_canonicalized_before_method1_and_modes():
     """An equivalent global origin shift must not change Method 1 completeness."""
     cif = _wsl_DATA_DIR / "4310_tetra.cif"
     official = (
-        TESTS_ROOT.parent.parent
-        / "output_compare"
+        official_output_dir()
         / "4310_tetra.cif"
         / "官网"
         / "Method1"
@@ -4451,7 +4447,7 @@ def test_primitive_centered_parent_is_canonicalized_as_a_complete_cell():
     } == {(4, "a", "Na"), (4, "b", "Cl")}
 
 def _gold_ld1_c1_labels() -> list[str]:
-    root = TESTS_ROOT.parent.parent / "output_compare"
+    root = historical_archive_dir() / "EuAl4 Parent.cif" / "官网" / "Method2" / "LD_g1-6" / "nmod0" / "LD1_C1"
     if not root.is_dir():
         return []
     hits = list(root.rglob("data.isoviz"))

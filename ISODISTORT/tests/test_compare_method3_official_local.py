@@ -18,6 +18,18 @@ from tests.compare_method3_official_local import run_comparison
 from tests.compare_method3_official_local import select_manifest_cases
 from tests.method3_affine_equivalence import compare_affine_embedding_sets
 from tests.support_backend_method3 import _i4mmm_parent
+
+
+def test_official_case_paths_keep_new_and_historical_records_distinct(tmp_path):
+    new = tmp_path / "official_output"
+    history = tmp_path / "output_compare"
+    tail = "Parent.cif/官网/Method3/M3-01"
+    template = "<parent>/官网/Method3/<readable-case-folder>"
+    case_root = comparison_module._case_root
+    assert case_root(f"official_output/{template}", new, "Parent.cif", "M3-01") == new / tail
+    assert case_root(f"output_compare/{template}", history, "Parent.cif", "M3-01") == history / tail
+    with pytest.raises(ValueError, match="manifest uses output_compare"):
+        case_root(f"output_compare/{template}", new, "Parent.cif", "M3-01")
 from types import SimpleNamespace
 import hashlib
 import json

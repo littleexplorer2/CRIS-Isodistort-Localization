@@ -70,7 +70,8 @@ CHECKPOINT_PATH = (
     / "validation"
     / "method3_stage_a_diagnostic_audit_checkpoint.json"
 )
-INPUT_ROOT = WORKSPACE / "experiment_data"
+from tests.validation.backend.paths import experiment_data_dir
+INPUT_ROOT = experiment_data_dir()
 SCHEMA = 2
 CHECKPOINT_SCHEMA = 1
 RUNTIME_DISTRIBUTIONS = ("numpy", "spglib", "pymatgen")

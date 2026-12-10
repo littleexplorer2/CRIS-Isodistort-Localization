@@ -1,4 +1,4 @@
-"""Make ``data_dir.py`` importable when pytest uses ISODISTORT as rootdir."""
+"""Expose the developer CLI scripts to their sibling test modules."""
 from __future__ import annotations
 
 import sys

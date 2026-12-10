@@ -13,11 +13,9 @@
 
 ## 当前顺序
 
-1. 按 [下载清单](DOWNLOAD_CHECKLIST.md) 先补第 3、4 项：重新上传并核对
-   4310/#139，再查询 B/k1(a,0,g)、a=1/6、g=1/3、nmod0/1。
-   第 1、2、5 项列表已齐全，继续核定完整候选身份和未下载四件套；
-   第 6 项只有“C not GP”错误响应，须核定提交上下文后再决定是否重试。
-   原有 94 个四件套继续引用，不恢复全 k 的 102 查询计划，不从结果反推新参数。
+1. 在 Edge 连续保存 Domains、Primary order parameters、Modes details、IR matrices 和
+   Subgroup tree，补齐五页自动另存验收。其余正式结果按 [下载清单](DOWNLOAD_CHECKLIST.md) 核定范围。
+   历史 Method 2 的 9 组查询和待补状态留作追溯。
 2. 核定 Method 3/4 的独立输入、有限界限、daughter 指纹、基矢/原点及匹配合同。
    不使用官网结果反推输入，不恢复已撤销的闭包种子或 checkpoint。
 3. 为满足前置条件的任务创建新运行签名，独立计算并冻结本地结果，再只读对照官网。

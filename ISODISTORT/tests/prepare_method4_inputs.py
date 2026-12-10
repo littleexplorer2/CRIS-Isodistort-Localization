@@ -72,6 +72,7 @@ PARENTS = {
 }
 
 
+from tests.validation.backend.paths import experiment_data_dir, input_record_path, resolve_input_record
 from tests.validation.backend.provenance import (  # noqa: E402
     production_source_paths,
     sha256_file,
@@ -87,10 +88,10 @@ def _signature() -> str:
         *validation_source_paths(PACKAGE_ROOT).values(),
         *production_source_paths(PACKAGE_ROOT).values(),
         PACKAGE_ROOT / "resources" / "config" / "settings.yaml",
-        WORKSPACE / "experiment_data" / "EuAl4 Parent.cif",
-        WORKSPACE / "experiment_data" / "NdNiO2 own.cif",
+        experiment_data_dir() / "EuAl4 Parent.cif",
+        experiment_data_dir() / "NdNiO2 own.cif",
     ]:
-        digest.update(path.relative_to(WORKSPACE).as_posix().encode())
+        digest.update(input_record_path(path, WORKSPACE).encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()
 
@@ -408,8 +409,8 @@ def main() -> int:
         "signature": signature,
         "method4_executed": False,
         "official_download_status": "not_downloaded",
-        "official_download_root": "output_compare/<parent>/官网/Method4/<readable-case-folder>/",
-        "local_download_root": "output_compare/<parent>/现有网页版交互/Method4/<readable-case-folder>/",
+        "official_download_root": "official_output/<parent>/官网/Method4/<readable-case-folder>/",
+        "local_download_root": "ISODISTORT/output/validation/saved_web_exports/<parent>/现有网页版交互/Method4/<readable-case-folder>/",
         "readable_case_folders": READABLE_CASE_FOLDERS,
         "per_case_downloads": [
             "the exact uploaded daughter.cif whose SHA-256 matches this manifest",
@@ -479,9 +480,7 @@ def main() -> int:
         parent_entry = manifest["parents"].setdefault(
             parent_name,
             {
-                "parent_cif": (
-                    WORKSPACE / "experiment_data" / parent_name
-                ).relative_to(WORKSPACE).as_posix(),
+                "parent_cif": input_record_path(experiment_data_dir() / parent_name, WORKSPACE),
                 "gamma_context": spec["gamma"],
                 "parameter_context": spec["parameter"],
                 "cases": {},
@@ -489,16 +488,16 @@ def main() -> int:
         )
         existing = parent_entry["cases"]
         if len(existing) == 12 and all(
-            (WORKSPACE / row["daughter_cif"]).is_file()
-            and sha256_file(WORKSPACE / row["daughter_cif"]) == row["sha256"]
+            path.is_file() and sha256_file(path) == row["sha256"]
             for row in existing.values()
+            for path in (resolve_input_record(row["daughter_cif"], WORKSPACE),)
         ):
             print(f"Method 4 inputs: {parent_name} already complete", flush=True)
             continue
 
         iso = IsoDistort()
         with contextlib.redirect_stdout(io.StringIO()):
-            iso.load_structure(WORKSPACE / "experiment_data" / parent_name)
+            iso.load_structure(experiment_data_dir() / parent_name)
         cases, resolved_contexts = _cases(iso, spec, 20260924 + parent_index)
         parent_entry["resolved_contexts"] = resolved_contexts
         for row in cases:

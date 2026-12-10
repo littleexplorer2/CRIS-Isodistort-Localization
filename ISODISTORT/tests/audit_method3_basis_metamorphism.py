@@ -34,6 +34,7 @@ from backend.utils.lattice import (  # noqa: E402
     same_lattice,
 )
 from backend.utils.opd_format import _centering_letter  # noqa: E402
+from tests.validation.backend.paths import experiment_data_dir
 from tests.validation.backend.provenance import (  # noqa: E402
     FileSnapshot,
     build_provenance_state,
@@ -55,7 +56,7 @@ def _provenance_state(manifest: dict[str, Any], snapshot: FileSnapshot) -> dict[
         ("input-manifest", snapshot.path),
     ]
     inputs.extend(
-        (f"parent:{parent['parent_cif']}", WORKSPACE / "experiment_data" / parent["parent_cif"])
+        (f"parent:{parent['parent_cif']}", experiment_data_dir() / parent["parent_cif"])
         for parent in manifest["parents"]
     )
     return build_provenance_state(
@@ -159,7 +160,7 @@ def main() -> int:
     variant_count = 0
     for parent in manifest["parents"]:
         iso = IsoDistort()
-        parent_path = WORKSPACE / "experiment_data" / parent["parent_cif"]
+        parent_path = experiment_data_dir() / parent["parent_cif"]
         with contextlib.redirect_stdout(io.StringIO()):
             iso.load_structure(parent_path)
         parent_report = {"parent_cif": parent["parent_cif"], "cases": []}

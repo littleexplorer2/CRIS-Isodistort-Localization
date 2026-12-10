@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from tests.validation.backend.paths import resolve_input_record
 from tests.validation.backend.provenance import (
     FileSnapshot,
     build_provenance_state,
@@ -41,7 +42,7 @@ def _input_paths(
         paths.append(
             (
                 f"parent:{parent_name}",
-                workspace / str(parent_cif or "<missing-parent-cif>"),
+                resolve_input_record(str(parent_cif or "<missing-parent-cif>"), workspace),
             )
         )
         cases = parent.get("cases")
@@ -58,7 +59,7 @@ def _input_paths(
             paths.append(
                 (
                     f"daughter:{parent_name}:{case_id}",
-                    workspace / str(daughter or "<missing-daughter-cif>"),
+                    resolve_input_record(str(daughter or "<missing-daughter-cif>"), workspace),
                 )
             )
     return paths

@@ -19,6 +19,66 @@ ITEM_DIR = _cfg.item_dir
 TRUE_DIR = _cfg.true_dir
 DEFAULT_PATTERN = _cfg.pattern
 
+
+def experiment_data_dir() -> Path:
+    """Original crystal inputs in the external download workspace."""
+    return _cfg.download_workspace / "experiment_data"
+
+
+def webpage_archive_dir() -> Path:
+    """Read-only official browser pages, for validation only."""
+    return _cfg.download_workspace / "webpage_info"
+
+
+def historical_archive_dir() -> Path:
+    """Prior official exports retained for explicit historical comparisons."""
+    return _cfg.download_workspace / "output_compare"
+
+
+def official_output_dir() -> Path:
+    """New official exports, read only by the comparison suite."""
+    return _cfg.download_workspace / "official_output"
+
+
+def validation_output_path(path: Path) -> Path:
+    """Prevent local validation products from landing in the reference workspace."""
+    resolved = path.expanduser().resolve()
+    if resolved.is_relative_to(_cfg.download_workspace.resolve()):
+        raise ValueError(f"Validation output must stay outside the download workspace: {resolved}")
+    return resolved
+
+
+def saved_web_exports_dir() -> Path:
+    """Local downloads explicitly saved for comparison."""
+    return _cfg.saved_web_exports
+
+
+def input_record_path(path: Path, workspace: Path) -> str:
+    """Keep the logical labels used when independent input bytes are signed."""
+    originals = experiment_data_dir()
+    base = originals.parent if path.is_relative_to(originals) else workspace
+    return path.relative_to(base).as_posix()
+
+
+def resolve_input_record(value: str, workspace: Path) -> Path:
+    """Resolve a recorded input without admitting official result files."""
+    path = Path(value)
+    originals = experiment_data_dir().resolve()
+    if path.parts[:1] == (originals.name,):
+        path = originals.joinpath(*path.parts[1:]).resolve()
+        if not path.is_relative_to(originals):
+            raise ValueError(f"Input path escapes experiment_data: {value}")
+    else:
+        path = (workspace / path).resolve()
+    if path.is_relative_to(originals.parent) and not path.is_relative_to(originals):
+        raise ValueError(f"Only experiment_data in the download workspace can provide calculation inputs: {value}")
+    if not (path.is_relative_to(originals) or path.is_relative_to(workspace.resolve())):
+        raise ValueError(f"Independent inputs must be recorded in experiment_data or CRIS: {value}")
+    if path in {(originals / name).resolve() for name in _cfg.legacy_reference_cifs}:
+        raise ValueError(f"Historical official reference cannot be a calculation input: {value}")
+    return path
+
+
 BATCH_PAIRING_HINT = (
     "批量比较按相对路径配对：compare/true/ 与 compare/item/ 中对应文件的相对路径须一致。"
     "原始参考文件保持只读；如名称不同，请使用 compare --local / --reference 显式配对。"

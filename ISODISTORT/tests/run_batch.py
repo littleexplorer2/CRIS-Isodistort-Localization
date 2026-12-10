@@ -23,7 +23,7 @@ ROOT = _TESTS_DEV.parent  # ISODISTORT
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(_TESTS_DEV))
 
-from data_dir import experiment_data_dir  # noqa: E402
+from tests.validation.backend.paths import experiment_data_dir  # noqa: E402
 
 from application.session import IsoDistort  # noqa: E402
 from backend.utils import run_self_checks  # noqa: E402

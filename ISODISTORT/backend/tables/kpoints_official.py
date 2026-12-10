@@ -22,6 +22,7 @@ from collections.abc import Sequence
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
+from backend.utils.lattice import rational_rref
 from backend.utils.text_parser import k_coordinate_parameters, parse_affine_coordinate
 
 if TYPE_CHECKING:
@@ -105,28 +106,12 @@ def official_kparams_to_iso(parent_sg: int,
             raise ValueError("Unsupported symbolic k-coordinate conversion")
         coefficients, offset = parsed
         rows.append([*coefficients, Fraction(target) - offset])
-    # Exact elimination solves A p = k_requested - b, including coupled
-    # parameters. Each row operation is invertible; check all residual rows
-    # and full column rank before accepting the unique coordinate solution.
-    pivot_rows = []
-    for column in range(len(iso_names)):
-        pivot = next((i for i in range(len(pivot_rows), len(rows)) if rows[i][column]), None)
-        if pivot is None:
-            raise ValueError("Non-unique affine k-coordinate parameter conversion")
-        row_index = len(pivot_rows)
-        rows[row_index], rows[pivot] = rows[pivot], rows[row_index]
-        divisor = rows[row_index][column]
-        rows[row_index] = [value / divisor for value in rows[row_index]]
-        for i in range(len(rows)):
-            if i == row_index:
-                continue
-            factor = rows[i][column]
-            rows[i] = [left - factor * right
-                       for left, right in zip(rows[i], rows[row_index], strict=True)]
-        pivot_rows.append(row_index)
-    if any(not any(row[:-1]) and row[-1] for row in rows):
+    reduced, pivot_cols = rational_rref(rows)
+    if any(not any(row[:-1]) and row[-1] for row in reduced):
         raise ValueError("Inconsistent affine k-coordinate parameter conversion")
-    converted = [str(rows[i][-1]) for i in pivot_rows]
+    if pivot_cols != list(range(len(iso_names))):
+        raise ValueError("Non-unique affine k-coordinate parameter conversion")
+    converted = [str(reduced[i][-1]) for i in range(len(iso_names))]
     expected = [_substitute_k_component(c, official_names, official_values) for c in official_coords]
     obtained = [_substitute_k_component(c, iso_names, converted) for c in iso_coords]
     try:

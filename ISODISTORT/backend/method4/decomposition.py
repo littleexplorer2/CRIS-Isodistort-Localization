@@ -1,8 +1,4 @@
-"""Method 4 decomposition: Cartesian least squares, atom matching and strain.
-
-Scientific implementation moved without changing formulas or conventions.
-Application sessions compose this solver alongside the independent Method 1-3 services.
-"""
+"""Method 4 decomposition: Cartesian least squares, atom matching and strain."""
 from __future__ import annotations
 
 import math
@@ -17,24 +13,14 @@ from scipy.optimize import linear_sum_assignment
 from backend.utils.config_loader import get_config
 from .strain import decompose_homogeneous_strain
 
+
 @dataclass
 class Method4Query:
-    """Method 4: mode decomposition of distorted structure."""
-
     atom_matching_method: str = "nearest-site"
-    # Cartesian distance in angstrom.  A fractional-coordinate cutoff would
-    # have a different physical meaning for every lattice and crystal axis.
     robust_distance_threshold: float = 0.25
     provided_origin_shift: Sequence[float] | None = None
-    # Number of primitive daughter cells represented by the comparison cell.
-    # Official As is normalized within one primitive supercell.
     primitive_cell_multiplicity: int = 1
-    # Primitive-supercell volume divided by primitive-parent volume.
     supercell_size: float = 1.0
-    # Conventional parent lattice and the exact Method-4 basis. Supplying both
-    # expresses the official symmetric multiplier in parent-lattice-basis
-    # coordinates. Direct low-level callers may omit them; the undistorted
-    # comparison cell and an identity basis are then used.
     reference_parent_lattice: Sequence[Sequence[float]] | None = None
     parent_to_child_basis: Sequence[Sequence[float]] | None = None
     strain_mode_labels: Sequence[str] | None = None
@@ -46,7 +32,6 @@ class Method4Query:
 
 @dataclass
 class Method4Result:
-    # Official-style primitive-supercell-normalized As amplitudes (angstrom).
     amplitudes: dict[str, float]
     parent_cell_amplitudes: dict[str, float]
     raw_coefficients: dict[str, float]
@@ -64,443 +49,205 @@ class Method4Result:
 
     @property
     def strain_voigt_engineering(self) -> dict[str, float]:
-        """Deprecated alias for the same applied parent-basis q object."""
-
         warnings.warn(
-            "strain_voigt_engineering is deprecated; use "
-            "strain_applied_engineering_q_parent_basis",
-            DeprecationWarning,
-            stacklevel=2,
+            "strain_voigt_engineering is deprecated; use strain_applied_engineering_q_parent_basis",
+            DeprecationWarning, stacklevel=2,
         )
         return self.strain_applied_engineering_q_parent_basis
 
     @property
     def strain_tensor(self) -> list[list[float]]:
-        """Deprecated alias for the same parent-basis tensor object."""
-
-        warnings.warn(
-            "strain_tensor is deprecated; use strain_tensor_parent_basis",
-            DeprecationWarning,
-            stacklevel=2,
-        )
+        warnings.warn("strain_tensor is deprecated; use strain_tensor_parent_basis", DeprecationWarning, stacklevel=2)
         return self.strain_tensor_parent_basis
-
 
 
 class ModeDecomposer:
     """Single owner of Method 4 decomposition and its coordinate conventions."""
 
-    def method_4_decompose(self,
-                           parent_structure: Structure,
-                           distorted_structure: Structure,
-                           mode_displacements: dict[str, np.ndarray],
-                           query: Method4Query) -> Method4Result:
+    def method_4_decompose(
+        self, parent_structure: Structure, distorted_structure: Structure,
+        mode_displacements: dict[str, np.ndarray], query: Method4Query,
+    ) -> Method4Result:
         if len(parent_structure) != len(distorted_structure):
-            raise ValueError(
-                "Mode decomposition currently requires parent and distorted structures "
-                "to have the same atom count"
-            )
+            raise ValueError("Mode decomposition currently requires parent and distorted structures to have the same atom count")
 
-        parent_metric = np.asarray(parent_structure.lattice.metric_tensor, dtype=float)
-        distorted_metric = np.asarray(
-            distorted_structure.lattice.metric_tensor, dtype=float,
-        )
-        metric_scale = max(float(np.linalg.norm(parent_metric)), 1.0)
-        lattice_residual = float(
-            np.linalg.norm(distorted_metric - parent_metric) / metric_scale
-        )
-        lattice_tolerance = float(get_config().lattice_tolerance)
-        reference_parent_lattice = np.asarray(
-            query.reference_parent_lattice
-            if query.reference_parent_lattice is not None
-            else parent_structure.lattice.matrix,
-            dtype=float,
-        )
-        parent_to_child_basis = np.asarray(
-            query.parent_to_child_basis
-            if query.parent_to_child_basis is not None
-            else np.eye(3),
-            dtype=float,
-        )
-        if (query.reference_parent_lattice is None) != (
-            query.parent_to_child_basis is None
-        ):
-            raise ValueError(
-                "reference_parent_lattice and parent_to_child_basis must be "
-                "provided together"
-            )
-        expected_reference_lattice = parent_to_child_basis @ reference_parent_lattice
-        expected_reference_metric = (
-            expected_reference_lattice @ expected_reference_lattice.T
-        )
-        reference_metric_scale = max(
-            float(np.linalg.norm(expected_reference_metric)), 1.0
-        )
-        reference_metric_residual = float(
-            np.linalg.norm(parent_metric - expected_reference_metric)
-            / reference_metric_scale
-        )
-        if reference_metric_residual > lattice_tolerance:
-            raise ValueError(
-                "Selected Method 4 basis is incompatible with the undistorted "
-                f"reference cell (relative metric residual "
-                f"{reference_metric_residual:.6g} > {lattice_tolerance:.6g})"
-            )
-        strain = decompose_homogeneous_strain(
-            reference_parent_lattice,
-            parent_to_child_basis,
-            distorted_structure.lattice.matrix,
-        )
+        p_metric = np.asarray(parent_structure.lattice.metric_tensor, dtype=float)
+        d_metric = np.asarray(distorted_structure.lattice.metric_tensor, dtype=float)
+        lat_res = float(np.linalg.norm(d_metric - p_metric) / max(float(np.linalg.norm(p_metric)), 1.0))
+        lat_tol = float(get_config().lattice_tolerance)
+        if (query.reference_parent_lattice is None) != (query.parent_to_child_basis is None):
+            raise ValueError("reference_parent_lattice and parent_to_child_basis must be provided together")
+        ref_parent = np.asarray(query.reference_parent_lattice if query.reference_parent_lattice is not None else parent_structure.lattice.matrix, dtype=float)
+        p2c = np.asarray(query.parent_to_child_basis if query.parent_to_child_basis is not None else np.eye(3), dtype=float)
+        exp_ref = p2c @ ref_parent
+        exp_metric = exp_ref @ exp_ref.T
+        ref_res = float(np.linalg.norm(p_metric - exp_metric) / max(float(np.linalg.norm(exp_metric)), 1.0))
+        if ref_res > lat_tol:
+            raise ValueError(f"Selected Method 4 basis is incompatible with the undistorted reference cell (relative metric residual {ref_res:.6g} > {lat_tol:.6g})")
+        strain = decompose_homogeneous_strain(ref_parent, p2c, distorted_structure.lattice.matrix)
 
         assignments = self._match_atoms(parent_structure, distorted_structure, query)
-        delta_fractional = self._build_delta_vector(
-            parent_structure,
-            distorted_structure,
-            assignments,
-            query,
-        ).reshape((-1, 3))
         lattice = np.asarray(parent_structure.lattice.matrix, dtype=float)
-        # Fit and report residuals in Cartesian angstroms.  This makes the
-        # least-squares metric invariant to the choice and scale of fractional
-        # axes, while retaining the exact generation coefficients.
-        delta = (delta_fractional @ lattice).reshape(-1)
+        delta = (self._build_delta_vector(parent_structure, distorted_structure, assignments, query).reshape((-1, 3)) @ lattice).reshape(-1)
 
-        mode_labels = list(mode_displacements.keys())
-        if not mode_labels:
+        labels = list(mode_displacements.keys())
+        if not labels:
             raise ValueError("No mode displacements are available for decomposition")
+        exp_shape = (len(parent_structure), 3)
+        cols = []
+        for lb in labels:
+            frac = np.asarray(mode_displacements[lb], dtype=float)
+            if frac.shape != exp_shape:
+                raise ValueError(f"Mode {lb} has incompatible shape {frac.shape}, expected {exp_shape}")
+            if not bool(np.all(np.isfinite(frac))):
+                raise ValueError(f"Mode {lb} contains non-finite displacements")
+            cols.append((frac @ lattice).reshape(-1))
+        a_mat = np.column_stack(cols)
 
-        columns = []
-        for label in mode_labels:
-            fractional = np.asarray(mode_displacements[label], dtype=float)
-            expected_shape = (len(parent_structure), 3)
-            if fractional.shape != expected_shape:
-                raise ValueError(
-                    f"Mode {label} has incompatible shape {fractional.shape}, "
-                    f"expected {expected_shape}"
-                )
-            if not bool(np.all(np.isfinite(fractional))):
-                raise ValueError(f"Mode {label} contains non-finite displacements")
-            vec = (fractional @ lattice).reshape(-1)
-            columns.append(vec)
-        a_matrix = np.column_stack(columns)
+        coeffs, _, rank, svals = np.linalg.lstsq(a_mat, delta, rcond=None)
+        if int(rank) < len(labels):
+            raise ValueError(f"Method 4 mode basis is linearly dependent: rank {rank} for {len(labels)} modes; amplitudes are not unique")
+        residual = delta - a_mat @ coeffs
 
-        coeffs, _, rank, singular_values = np.linalg.lstsq(
-            a_matrix,
-            delta,
-            rcond=None,
-        )
-        if int(rank) < len(mode_labels):
-            raise ValueError(
-                "Method 4 mode basis is linearly dependent: "
-                f"rank {rank} for {len(mode_labels)} modes; amplitudes are not unique"
-            )
-        reconstructed = a_matrix @ coeffs
-        residual = delta - reconstructed
-
-        primitive_multiplicity = int(query.primitive_cell_multiplicity)
-        if primitive_multiplicity <= 0:
+        prim_mult = int(query.primitive_cell_multiplicity)
+        if prim_mult <= 0:
             raise ValueError("primitive_cell_multiplicity must be a positive integer")
-        supercell_size = float(query.supercell_size)
-        if not math.isfinite(supercell_size) or supercell_size <= 0:
+        sc_size = float(query.supercell_size)
+        if not math.isfinite(sc_size) or sc_size <= 0:
             raise ValueError("supercell_size must be a positive finite value")
-        # The fitted columns retain the mapper's internal fractional scale so
-        # ``raw_coefficients`` reconstruct the input exactly.  Official
-        # complete-mode tables use a different presentation coordinate: every
-        # child-fractional column is first divided by its largest absolute
-        # component.  Keep those two coordinates explicit.  If
-        # ``q_canonical = q_internal / scale``, then
-        #
-        #   c_internal q_internal = (c_internal scale) q_canonical
-        #                         = As normfactor q_canonical.
-        #
-        # A conventional centered cell contains ``primitive_multiplicity``
-        # identical primitive cells, so its Cartesian RSS norm is divided by
-        # sqrt(multiplicity) before constructing the official normfactor.
-        conventional_norms = np.linalg.norm(a_matrix, axis=0)
-        primitive_norms = conventional_norms / math.sqrt(primitive_multiplicity)
-        if bool(np.any(primitive_norms <= 0)):
-            raise ValueError("Method 4 mode basis contains a zero-norm vector")
-        canonical_scales = np.asarray([
-            float(np.max(np.abs(np.asarray(mode_displacements[label], dtype=float))))
-            for label in mode_labels
-        ])
-        if bool(np.any(canonical_scales <= 0)):
-            raise ValueError("Method 4 mode basis contains a zero fractional column")
-        internal_normfactors = 1.0 / primitive_norms
-        normfactors_array = canonical_scales * internal_normfactors
-        raw_coefficients = {
-            mode_labels[i]: float(coeffs[i]) for i in range(len(mode_labels))
-        }
-        canonical_raw_coefficients = {
-            mode_labels[i]: float(coeffs[i] * canonical_scales[i])
-            for i in range(len(mode_labels))
-        }
-        amplitudes = {
-            mode_labels[i]: float(coeffs[i] / internal_normfactors[i])
-            for i in range(len(mode_labels))
-        }
-        parent_cell_amplitudes = {
-            label: float(value / math.sqrt(supercell_size))
-            for label, value in amplitudes.items()
-        }
-        mode_normfactors = {
-            mode_labels[i]: float(normfactors_array[i])
-            for i in range(len(mode_labels))
-        }
-        rms = float(np.sqrt(np.mean(residual ** 2)))
-        max_abs = float(np.max(np.abs(residual)))
-        condition_number = (
-            float(singular_values[0] / singular_values[-1])
-            if len(singular_values) and singular_values[-1] > 0
-            else float("inf")
-        )
 
-        strain_mode_labels = list(query.strain_mode_labels or [])
-        strain_irreps = list(query.strain_mode_irrep_labels or [])
-        strain_raw_rows = list(query.strain_mode_q_raw or [])
-        strain_unit_rows = list(query.strain_mode_q_unit or [])
-        strain_normfactors = list(query.strain_mode_normfactors or [])
-        strain_mode_amplitudes: dict[str, float] = {}
-        strain_mode_definitions: list[dict[str, object]] = []
-        strain_raw_coordinate_sum: dict[str, float] | None = None
-        strain_mode_status = "unresolved_missing_canonical_basis"
-        supplied_lengths = {
-            len(strain_mode_labels),
-            len(strain_irreps),
-            len(strain_raw_rows),
-            len(strain_unit_rows),
-            len(strain_normfactors),
-        }
-        if supplied_lengths != {0}:
-            if len(supplied_lengths) != 1 or not strain_mode_labels:
-                raise ValueError(
-                    "Method 4 canonical strain mode fields must be supplied "
-                    "together with equal nonzero lengths"
-                )
-            raw_matrix = np.column_stack(
-                [np.asarray(row, dtype=float) for row in strain_raw_rows]
-            )
-            unit_matrix = np.column_stack(
-                [np.asarray(row, dtype=float) for row in strain_unit_rows]
-            )
-            if raw_matrix.shape[0] != 6 or unit_matrix.shape != raw_matrix.shape:
-                raise ValueError(
-                    "Method 4 canonical strain modes must contain six-component rows"
-                )
-            if not np.all(np.isfinite(raw_matrix)) or not np.all(
-                np.isfinite(unit_matrix)
-            ):
+        prim_norms = np.linalg.norm(a_mat, axis=0) / math.sqrt(prim_mult)
+        if bool(np.any(prim_norms <= 0)):
+            raise ValueError("Method 4 mode basis contains a zero-norm vector")
+        canon_scales = np.asarray([float(np.max(np.abs(np.asarray(mode_displacements[lb], dtype=float)))) for lb in labels])
+        if bool(np.any(canon_scales <= 0)):
+            raise ValueError("Method 4 mode basis contains a zero fractional column")
+        int_nf = 1.0 / prim_norms
+        nf_arr = canon_scales * int_nf
+        amplitudes = {labels[i]: float(coeffs[i] / int_nf[i]) for i in range(len(labels))}
+        cond = float(svals[0] / svals[-1]) if len(svals) and svals[-1] > 0 else float("inf")
+
+        s_labels = list(query.strain_mode_labels or [])
+        s_irreps = list(query.strain_mode_irrep_labels or [])
+        s_raw = list(query.strain_mode_q_raw or [])
+        s_unit = list(query.strain_mode_q_unit or [])
+        s_nf = list(query.strain_mode_normfactors or [])
+        s_amps: dict[str, float] = {}
+        s_defs: list[dict[str, object]] = []
+        s_raw_sum: dict[str, float] | None = None
+        s_status = "unresolved_missing_canonical_basis"
+        lens = {len(s_labels), len(s_irreps), len(s_raw), len(s_unit), len(s_nf)}
+        if lens != {0}:
+            if len(lens) != 1 or not s_labels:
+                raise ValueError("Method 4 canonical strain mode fields must be supplied together with equal nonzero lengths")
+            raw_m = np.column_stack([np.asarray(r, dtype=float) for r in s_raw])
+            unit_m = np.column_stack([np.asarray(r, dtype=float) for r in s_unit])
+            if raw_m.shape[0] != 6 or unit_m.shape != raw_m.shape:
+                raise ValueError("Method 4 canonical strain modes must contain six-component rows")
+            if not np.all(np.isfinite(raw_m)) or not np.all(np.isfinite(unit_m)):
                 raise ValueError("Method 4 canonical strain modes must be finite")
-            for column, normfactor in enumerate(strain_normfactors):
-                if not math.isfinite(float(normfactor)) or float(normfactor) <= 0:
+            for ci, nf in enumerate(s_nf):
+                if not math.isfinite(float(nf)) or float(nf) <= 0:
                     raise ValueError("Method 4 strain normfactors must be positive")
-                if not np.allclose(
-                    unit_matrix[:, column],
-                    float(normfactor) * raw_matrix[:, column],
-                    rtol=5.0e-5,
-                    atol=5.0e-5,
-                ):
-                    raise ValueError(
-                        "Method 4 q_unit must equal normfactor*q_raw"
-                    )
-            strain_coefficients, _, strain_rank, _ = np.linalg.lstsq(
-                unit_matrix,
-                strain.applied_engineering_q_parent_basis,
-                rcond=None,
-            )
-            if int(strain_rank) < len(strain_mode_labels):
+                if not np.allclose(unit_m[:, ci], float(nf) * raw_m[:, ci], rtol=5.0e-5, atol=5.0e-5):
+                    raise ValueError("Method 4 q_unit must equal normfactor*q_raw")
+            s_coeffs, _, s_rank, _ = np.linalg.lstsq(unit_m, strain.applied_engineering_q_parent_basis, rcond=None)
+            if int(s_rank) < len(s_labels):
                 raise ValueError("Method 4 canonical strain basis is dependent")
-            strain_fit_residual = float(
-                np.linalg.norm(
-                    unit_matrix @ strain_coefficients
-                    - strain.applied_engineering_q_parent_basis
-                )
-            )
-            if strain_fit_residual > max(5.0e-7, lattice_tolerance * 10.0):
-                raise ValueError(
-                    "Method 4 applied strain is outside the selected subgroup's "
-                    "canonical strain fixed space"
-                )
-            strain_mode_amplitudes = {
-                label: float(strain_coefficients[index])
-                for index, label in enumerate(strain_mode_labels)
-            }
-            raw_sum = raw_matrix @ strain_coefficients
-            strain_raw_coordinate_sum = {
-                label: float(value)
-                for label, value in zip(strain.voigt_order, raw_sum, strict=True)
-            }
-            strain_mode_definitions = [
-                {
-                    "label": label,
-                    "irrep_label": strain_irreps[index],
-                    "q_raw": [float(value) for value in raw_matrix[:, index]],
-                    "q_unit": [float(value) for value in unit_matrix[:, index]],
-                    "normfactor": float(strain_normfactors[index]),
-                }
-                for index, label in enumerate(strain_mode_labels)
+            if float(np.linalg.norm(unit_m @ s_coeffs - strain.applied_engineering_q_parent_basis)) > max(5.0e-7, lat_tol * 10.0):
+                raise ValueError("Method 4 applied strain is outside the selected subgroup's canonical strain fixed space")
+            s_amps = {lb: float(s_coeffs[i]) for i, lb in enumerate(s_labels)}
+            s_raw_sum = {lb: float(v) for lb, v in zip(strain.voigt_order, raw_m @ s_coeffs, strict=True)}
+            s_defs = [
+                {"label": lb, "irrep_label": s_irreps[i], "q_raw": [float(v) for v in raw_m[:, i]], "q_unit": [float(v) for v in unit_m[:, i]], "normfactor": float(s_nf[i])}
+                for i, lb in enumerate(s_labels)
             ]
-            strain_mode_status = "canonical_iso_rank_12"
+            s_status = "canonical_iso_rank_12"
 
         return Method4Result(
             amplitudes=amplitudes,
-            parent_cell_amplitudes=parent_cell_amplitudes,
-            raw_coefficients=raw_coefficients,
-            mode_normfactors=mode_normfactors,
-            rms_residual=rms,
-            max_abs_residual=max_abs,
+            parent_cell_amplitudes={lb: float(v / math.sqrt(sc_size)) for lb, v in amplitudes.items()},
+            raw_coefficients={labels[i]: float(coeffs[i]) for i in range(len(labels))},
+            mode_normfactors={labels[i]: float(nf_arr[i]) for i in range(len(labels))},
+            rms_residual=float(np.sqrt(np.mean(residual ** 2))),
+            max_abs_residual=float(np.max(np.abs(residual))),
             assignments=assignments,
-            strain_mode_amplitudes=strain_mode_amplitudes,
-            strain_modes=strain_mode_definitions,
-            strain_raw_coordinate_sum_parent_basis=strain_raw_coordinate_sum,
-            strain_applied_engineering_q_parent_basis={
-                label: float(value)
-                for label, value in zip(
-                    strain.voigt_order,
-                    strain.applied_engineering_q_parent_basis,
-                    strict=True,
-                )
-            },
-            strain_tensor_parent_basis=[
-                [float(value) for value in row]
-                for row in strain.strain_tensor_parent_basis
-            ],
-            strain_multiplier_parent_basis=[
-                [float(value) for value in row]
-                for row in strain.multiplier_parent_basis
-            ],
+            strain_mode_amplitudes=s_amps,
+            strain_modes=s_defs,
+            strain_raw_coordinate_sum_parent_basis=s_raw_sum,
+            strain_applied_engineering_q_parent_basis={lb: float(v) for lb, v in zip(strain.voigt_order, strain.applied_engineering_q_parent_basis, strict=True)},
+            strain_tensor_parent_basis=[[float(v) for v in r] for r in strain.strain_tensor_parent_basis],
+            strain_multiplier_parent_basis=[[float(v) for v in r] for r in strain.multiplier_parent_basis],
             metadata={
                 "atom_matching_method": query.atom_matching_method,
-                "provided_origin_shift": list(query.provided_origin_shift)
-                if query.provided_origin_shift is not None else None,
+                "provided_origin_shift": list(query.provided_origin_shift) if query.provided_origin_shift is not None else None,
                 "residual_unit": "angstrom",
-                "lattice_metric_relative_residual": lattice_residual,
-                "reference_lattice_metric_relative_residual": (
-                    reference_metric_residual
-                ),
-                "strain_reconstruction_relative_metric_residual": (
-                    strain.relative_metric_residual
-                ),
+                "lattice_metric_relative_residual": lat_res,
+                "reference_lattice_metric_relative_residual": ref_res,
+                "strain_reconstruction_relative_metric_residual": strain.relative_metric_residual,
                 "strain_coordinate_frame": strain.coordinate_frame,
                 "strain_voigt_order": list(strain.voigt_order),
                 "strain_column_lattice_action": strain.column_lattice_action,
                 "strain_row_lattice_action": strain.row_lattice_action,
                 "strain_child_lattice_action": strain.child_lattice_action,
                 "strain_metric_equation": strain.metric_equation,
-                "strain_convention": (
-                    "parent-lattice-basis engineering q order "
-                    "(E11,E22,E33,2E23,2E13,2E12); M=I+E; "
-                    "child row lattice B@M@P"
-                ),
-                "strain_mode_status": strain_mode_status,
-                "deprecated_result_aliases": {
-                    "strain_voigt_engineering": (
-                        "strain_applied_engineering_q_parent_basis"
-                    ),
-                    "strain_tensor": "strain_tensor_parent_basis",
-                },
+                "strain_convention": "parent-lattice-basis engineering q order (E11,E22,E33,2E23,2E13,2E12); M=I+E; child row lattice B@M@P",
+                "strain_mode_status": s_status,
+                "deprecated_result_aliases": {"strain_voigt_engineering": "strain_applied_engineering_q_parent_basis", "strain_tensor": "strain_tensor_parent_basis"},
                 "mode_matrix_rank": int(rank),
-                "mode_matrix_columns": len(mode_labels),
-                "mode_matrix_condition_number": condition_number,
-                "raw_coefficient_convention": (
-                    "coefficient of the installed internal child-fractional column"
-                ),
-                "canonical_mode_fractional_scale": {
-                    mode_labels[i]: float(canonical_scales[i])
-                    for i in range(len(mode_labels))
-                },
-                "canonical_raw_coefficients": canonical_raw_coefficients,
-                "canonical_mode_convention": (
-                    "q_canonical = q_internal / max(abs(q_internal))"
-                ),
-                "mode_normfactor_convention": (
-                    "inverse Cartesian RSS of q_canonical over one primitive child cell"
-                ),
+                "mode_matrix_columns": len(labels),
+                "mode_matrix_condition_number": cond,
+                "raw_coefficient_convention": "coefficient of the installed internal child-fractional column",
+                "canonical_mode_fractional_scale": {labels[i]: float(canon_scales[i]) for i in range(len(labels))},
+                "canonical_raw_coefficients": {labels[i]: float(coeffs[i] * canon_scales[i]) for i in range(len(labels))},
+                "canonical_mode_convention": "q_canonical = q_internal / max(abs(q_internal))",
+                "mode_normfactor_convention": "inverse Cartesian RSS of q_canonical over one primitive child cell",
                 "amplitude_unit": "angstrom",
                 "amplitude_convention": "As primitive-supercell normalized",
                 "parent_cell_amplitude_convention": "Ap = As / sqrt(s)",
-                "primitive_cell_multiplicity": primitive_multiplicity,
-                "supercell_size": supercell_size,
+                "primitive_cell_multiplicity": prim_mult,
+                "supercell_size": sc_size,
             },
         )
 
-
     @staticmethod
-    def _fractional_delta(a: np.ndarray, b: np.ndarray,
-                          lattice: Lattice) -> np.ndarray:
-        """Return the shortest displacement in the reference cell's metric.
-
-        For row lattice L this minimizes ||(b + n - a) @ L|| over integer
-        lattice images n. Componentwise rounding only solves that problem
-        for orthogonal axes. The image translates b, as in pymatgen's atom
-        assignment distances.
-        """
-        distance, image = lattice.get_distance_and_image(a, b)
+    def _fractional_delta(a: np.ndarray, b: np.ndarray, lattice: Lattice) -> np.ndarray:
+        dist, image = lattice.get_distance_and_image(a, b)
         delta = b - a
         rounded = delta - np.round(delta)
-        # At equal-distance boundaries, retain the previous signed branch
-        # (including round-to-even half-cell ties). Only permit differences
-        # at the scale of floating-point error in a three-component norm.
-        rounded_distance = float(np.linalg.norm(rounded @ lattice.matrix))
-        if math.isclose(
-            rounded_distance, float(distance),
-            rel_tol=16.0 * np.finfo(float).eps, abs_tol=0.0,
-        ):
+        if math.isclose(float(np.linalg.norm(rounded @ lattice.matrix)), float(dist), rel_tol=16.0 * np.finfo(float).eps, abs_tol=0.0):
             return rounded
         return delta + image
 
-
-    def _match_atoms(self,
-                     parent_structure: Structure,
-                     distorted_structure: Structure,
-                     query: Method4Query) -> list[int]:
+    def _match_atoms(self, parent_structure: Structure, distorted_structure: Structure, query: Method4Query) -> list[int]:
         if query.atom_matching_method not in {"nearest-site", "robust"}:
             raise ValueError("atom_matching_method must be 'nearest-site' or 'robust'")
-
-        threshold = float(query.robust_distance_threshold)
-        if not math.isfinite(threshold) or threshold <= 0:
+        thresh = float(query.robust_distance_threshold)
+        if not math.isfinite(thresh) or thresh <= 0:
             raise ValueError("robust_distance_threshold must be a positive finite angstrom value")
         shift = self._origin_shift(query)
-        distorted_coords = np.asarray(distorted_structure.frac_coords, dtype=float) - shift
-        parent_coords = np.asarray(parent_structure.frac_coords, dtype=float)
+        d_coords = np.asarray(distorted_structure.frac_coords, dtype=float) - shift
+        p_coords = np.asarray(parent_structure.frac_coords, dtype=float)
         assignments = [-1] * len(parent_structure)
-        parent_species = [site.species_string for site in parent_structure]
-        distorted_species = [site.species_string for site in distorted_structure]
-
-        for species in sorted(set(parent_species) | set(distorted_species)):
-            parent_indices = [
-                index for index, value in enumerate(parent_species) if value == species
-            ]
-            distorted_indices = [
-                index for index, value in enumerate(distorted_species) if value == species
-            ]
-            if len(parent_indices) != len(distorted_indices):
-                raise ValueError(
-                    f"Cannot match species {species}: parent has {len(parent_indices)} "
-                    f"site(s), distorted structure has {len(distorted_indices)}"
-                )
-            if not parent_indices:
+        p_sp = [s.species_string for s in parent_structure]
+        d_sp = [s.species_string for s in distorted_structure]
+        for sp in sorted(set(p_sp) | set(d_sp)):
+            p_idx = [i for i, v in enumerate(p_sp) if v == sp]
+            d_idx = [i for i, v in enumerate(d_sp) if v == sp]
+            if len(p_idx) != len(d_idx):
+                raise ValueError(f"Cannot match species {sp}: parent has {len(p_idx)} site(s), distorted structure has {len(d_idx)}")
+            if not p_idx:
                 continue
-            distances = parent_structure.lattice.get_all_distances(
-                parent_coords[parent_indices],
-                distorted_coords[distorted_indices],
-            )
-            rows, columns = linear_sum_assignment(distances)
-            for row, column in zip(rows, columns, strict=True):
-                distance = float(distances[row, column])
-                parent_index = parent_indices[int(row)]
-                if query.atom_matching_method == "robust" and distance > threshold:
-                    raise ValueError(
-                        f"Cannot match parent atom index {parent_index} ({species}): "
-                        f"best global assignment distance {distance:.6g} angstrom exceeds "
-                        f"threshold {threshold:.6g} angstrom"
-                    )
-                assignments[parent_index] = distorted_indices[int(column)]
-
-        if any(index < 0 for index in assignments):
+            dists = parent_structure.lattice.get_all_distances(p_coords[p_idx], d_coords[d_idx])
+            rows, cols = linear_sum_assignment(dists)
+            for r, c in zip(rows, cols, strict=True):
+                dist, pi = float(dists[r, c]), p_idx[int(r)]
+                if query.atom_matching_method == "robust" and dist > thresh:
+                    raise ValueError(f"Cannot match parent atom index {pi} ({sp}): best global assignment distance {dist:.6g} angstrom exceeds threshold {thresh:.6g} angstrom")
+                assignments[pi] = d_idx[int(c)]
+        if any(i < 0 for i in assignments):
             raise ValueError("Cannot construct a complete species-preserving atom assignment")
         return assignments
-
 
     @staticmethod
     def _origin_shift(query: Method4Query) -> np.ndarray:
@@ -511,19 +258,10 @@ class ModeDecomposer:
             raise ValueError("provided_origin_shift must contain three finite fractional values")
         return shift
 
-
-    def _build_delta_vector(self,
-                            parent_structure: Structure,
-                            distorted_structure: Structure,
-                            assignments: Sequence[int],
-                            query: Method4Query) -> np.ndarray:
+    def _build_delta_vector(self, parent_structure: Structure, distorted_structure: Structure, assignments: Sequence[int], query: Method4Query) -> np.ndarray:
         shift = self._origin_shift(query)
-        delta_rows = []
-        for i, j in enumerate(assignments):
-            p = np.asarray(parent_structure[i].frac_coords)
-            d = np.asarray(distorted_structure[j].frac_coords) - shift
-            # The daughter fractional axes refer to the undistorted comparison
-            # cell. Homogeneous strain is decomposed separately; its final
-            # metric must not change the displacement branch or mode norm.
-            delta_rows.append(self._fractional_delta(p, d, parent_structure.lattice))
-        return np.asarray(delta_rows, dtype=float).reshape(-1)
+        rows = [
+            self._fractional_delta(np.asarray(parent_structure[i].frac_coords), np.asarray(distorted_structure[j].frac_coords) - shift, parent_structure.lattice)
+            for i, j in enumerate(assignments)
+        ]
+        return np.asarray(rows, dtype=float).reshape(-1)

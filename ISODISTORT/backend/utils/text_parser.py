@@ -1,39 +1,60 @@
-"""
-文本解析工具 - 用于解析 iso / findsym 的非结构化文本输出
-
-包含两类解析器：
-1. findsym 输出解析：空间群号、Wyckoff 位置、晶格参数
-2. iso 输出解析（实测自 iso 9.6.1）：
-   - k 点列表（DISPLAY KPOINT）
-   - 不可约表示列表（DISPLAY IRREP）
-   - 各向同性子群表（DISPLAY ISOTROPY）
-   - 畴表（DISPLAY ISOTROPY + SHOW DOMAIN）
-   - 模式基矢表（DISPLAY BUSH + SHOW MODES）
-
-注意：解析前应通过 ``SCREEN 200`` 避免 80 列折行，本模块假设输入为
-单行完整表格。
-"""
+"""Text parsers for ISOTROPY ``iso`` (v9.6.1, ``SCREEN 200``) and ``findsym`` outputs."""
 import re
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from typing import Any
 
-
 _RATIONAL_LITERAL = r"(?:\d+(?:/\d+)?|(?:\d+\.\d*|\.\d+))"
+_CONST_TERM_RE = re.compile(_RATIONAL_LITERAL)
+_KOORD_COMPONENT_RE = re.compile(r"^[+-]?[0-9a-zA-Z/+-]+$")
+_IRREP_LABEL_RE = re.compile(r"^m?[A-Z]{1,3}\d{1,2}[+-]?(?:[A-Z]{1,3}\d{1,2}[+-]?)?$")
+_SUBGROUP_ROW_RE = re.compile(
+    r"^\s*(?P<sg>\d+)\s+(?P<symbol>\S+)\s+(?:(?P<max>yes|no)\s+)?"
+    r"(?P<index>\d+)\s+(?P<size>\d+)\s+(?P<dir>\S+)\s+"
+    r"(?P<dirvec>\([^()]*\))\s+(?P<basis>\([^()]*\)(?:,\([^()]*\)){2})\s+"
+    r"(?P<origin>\([^()]*\))\s*$"
+)
+_DOMAIN_ROW_RE = re.compile(
+    r"^\s*(?P<domain>\d+)\s+(?P<gen>\([^()]*\))\s+(?P<sg>\d+)\s+(?P<symbol>\S+)"
+    r"(?:\s+(?P<index>\d+))?\s+(?:(?P<dir>\S+)\s+)?"
+    r"(?P<dirvec>\([^()]*\))\s+(?P<basis>\([^()]*\)(?:,\([^()]*\)){2})\s+"
+    r"(?P<origin>\([^()]*\))\s*$"
+)
+_BUSH_HEADER_RE = re.compile(r"^\s*(?P<irrep>\S+)\s+(?P<dir>\S+)\s+(?P<wyckoff>[a-z])\s+\((?P<point>[^()]*)\)\s+(?P<disp>.*)$")
+_BUSH_CONT_RE = re.compile(r"^\s+\((?P<point>[^()]*)\)\s+(?P<disp>.*)$")
+_INVARIANT_DIRECTION_WITH_K_RE = re.compile(
+    r"^\s*(?P<irrep>\S+)\s+(?:(?P<k_parameters>(?!\()[^\s]+)\s+)?"
+    r"(?P<k_coordinates>\([^()]*\))\s+(?P<direction>\([^()]*\))\s+"
+    r"(?P<sg>\d+)\s+(?P<symbol>\S+)\s+(?P<size>\d+)\s*$"
+)
+_INVARIANT_DIRECTION_RE = re.compile(
+    r"^\s*(?P<irrep>\S+)\s+(?P<direction>\([^()]*\))\s+(?P<sg>\d+)\s+(?P<symbol>\S+)\s+(?P<size>\d+)\s*$"
+)
+_ENGINEERING_STRAIN_BASIS = ("xx", "yy", "zz", "yz", "xz", "xy")
+_MACROSCOPIC_ROW_RE = re.compile(r"^\s*(?P<irrep>\S+)\s{2,}(?P<expressions>\S.*)\s*$")
+_MICRO_HEADER_WITH_DIRECTION_RE = re.compile(
+    r"^\s*(?P<irrep>\S+)\s+(?P<direction>\S+)\s+(?P<wyckoff>[a-z])\s+"
+    r"(?P<site_irrep>\S+)\s+\((?P<point>[^()]*)\)\s+(?P<disp>.*)$"
+)
+_MICRO_HEADER_RE = re.compile(
+    r"^\s*(?P<irrep>\S+)\s+(?P<wyckoff>[a-z])\s+(?P<site_irrep>\S+)\s+"
+    r"\((?P<point>[^()]*)\)\s+(?P<disp>.*)$"
+)
+_MICRO_CONT_RE = re.compile(r"^\s+\((?P<point>[^()]*)\)\s+(?P<disp>.*)$")
+_SITE_CHARACTER_ROW_RE = re.compile(r"^(?P<wyckoff>[a-z]+)\s+(?P<point_group>\S+)\s+(?P<body>\(.*)$")
+_SITE_OPERATION_RE = re.compile(r"\((?P<label>[^|()]+)\|(?P<translation>[^()]*)\)")
+_SITE_CHARACTER_VALUE_RE = re.compile(r"(?P<label>[^,\s]+)\s+(?P<value>[+-]?\d+(?:/\d+)?)\s*(?:,|$)")
 
 
 def k_coordinate_parameters(coordinates) -> list[str]:
     """Distinct independent variable names, not coordinate expressions."""
-    return sorted({name for component in coordinates
-                   for name in re.findall(r"[A-Za-z][A-Za-z0-9_]*", str(component))})
+    return sorted({n for c in coordinates for n in re.findall(r"[A-Za-z][A-Za-z0-9_]*", str(c))})
 
 
 def parse_affine_coordinate(component: str, parameter_names) -> tuple[tuple[Fraction, ...], Fraction] | None:
     """Parse a rational affine coordinate, rejecting products and unknown names."""
-    names = tuple(str(name).strip() for name in parameter_names)
-    if len(set(names)) != len(names) or any(
-        not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name) for name in names
-    ):
+    names = tuple(str(n).strip() for n in parameter_names)
+    if len(set(names)) != len(names) or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", n) for n in names):
         return None
     text = re.sub(r"\s+", "", str(component))
     if not text:
@@ -42,168 +63,86 @@ def parse_affine_coordinate(component: str, parameter_names) -> tuple[tuple[Frac
     terms = re.findall(r"[+-][^+-]+", signed)
     if not terms or "".join(terms) != signed:
         return None
-    coefficients = [Fraction(0) for _ in names]
-    offset = Fraction(0)
-    constant_term = re.compile(_RATIONAL_LITERAL)
-    parameter_terms = [re.compile(
-        rf"(?:(?P<coefficient>{_RATIONAL_LITERAL})\*?)?{re.escape(name)}"
-    ) for name in names]
+    coeffs, offset = [Fraction(0)] * len(names), Fraction(0)
+    param_res = [re.compile(rf"(?:(?P<coefficient>{_RATIONAL_LITERAL})\*?)?{re.escape(n)}") for n in names]
     for term in terms:
-        sign = -1 if term[0] == "-" else 1
-        body = term[1:]
-        if constant_term.fullmatch(body):
+        sign, body = (-1 if term[0] == "-" else 1), term[1:]
+        if _CONST_TERM_RE.fullmatch(body):
             offset += sign * Fraction(body)
             continue
-        for index, pattern in enumerate(parameter_terms):
-            match = pattern.fullmatch(body)
-            if match:
-                raw = match.group("coefficient")
-                coefficients[index] += sign * (Fraction(raw) if raw else 1)
+        for idx, pat in enumerate(param_res):
+            if m := pat.fullmatch(body):
+                raw = m.group("coefficient")
+                coeffs[idx] += sign * (Fraction(raw) if raw else 1)
                 break
         else:
             return None
-    return tuple(coefficients), offset
+    return tuple(coeffs), offset
 
 
 def parse_affine_k_component(component: str, param_name: str) -> tuple[Fraction, Fraction] | None:
     """One-variable view of the shared exact affine-coordinate parser."""
-    result = parse_affine_coordinate(component, (param_name,))
-    return None if result is None else (result[0][0], result[1])
+    res = parse_affine_coordinate(component, (param_name,))
+    return None if res is None else (res[0][0], res[1])
 
 
 def extract_section(text: str, start_marker: str, end_marker: str | None = None) -> str:
-    """
-    从文本中提取两个标记之间的内容段
-
-    Args:
-        text: 原始文本
-        start_marker: 起始标记（包含该行）
-        end_marker: 结束标记（不包含该行），为 None 则提取到末尾
-    """
+    """Extract text between start_marker (inclusive) and end_marker (exclusive)."""
     lines = text.splitlines()
-    start_idx = None
-    for i, line in enumerate(lines):
-        if start_marker in line:
-            start_idx = i
-            break
+    start_idx = next((i for i, l in enumerate(lines) if start_marker in l), None)
     if start_idx is None:
         return ""
-
     if end_marker is None:
         return "\n".join(lines[start_idx:])
-
-    for j in range(start_idx + 1, len(lines)):
-        if end_marker in lines[j]:
-            return "\n".join(lines[start_idx:j])
-    return "\n".join(lines[start_idx:])
+    end_idx = next((j for j in range(start_idx + 1, len(lines)) if end_marker in lines[j]), len(lines))
+    return "\n".join(lines[start_idx:end_idx])
 
 
 def parse_floats(line: str) -> list[float]:
-    """从一行文本中提取所有浮点数"""
     return [float(x) for x in re.findall(r"-?\d+\.?\d*(?:[eE][+-]?\d+)?", line)]
 
 
-# ================================================================
-# findsym 输出解析
-# ================================================================
-
 def parse_space_group_number(text: str) -> int | None:
-    """从 findsym 输出中提取空间群号（兼容 v6 与 v7 格式）。"""
     m = re.search(r"Space Group:?\s+(\d+)", text)
-    if m:
-        return int(m.group(1))
-    return None
+    return int(m.group(1)) if m else None
 
 
 def parse_wyckoff_sites(text: str) -> list[dict]:
-    """
-    从 findsym 输出中解析 Wyckoff 位置信息。
-
-    v6 格式：``Wyckoff position a``
-    v7 格式：``Wyckoff position e (Na1), z = 0.12345``
-
-    Returns:
-        list of dict: 每个位点包含 wyckoff_letter, output_label,
-        parameters, atoms
-    """
-    sites = []
-    lines = text.splitlines()
-    in_section = False
-    current: dict | None = None
-    for line in lines:
-        stripped = line.strip()
-        m = re.match(
-            r"^Wyckoff position\s+([a-z])"
-            r"(?:\s+\(([^)]*)\))?(.*)$",
-            stripped,
-        )
-        if m:
+    """Parse findsym Wyckoff positions (compatible with v6 and v7 output)."""
+    sites: list[dict] = []
+    in_section, current = False, None
+    for line in text.splitlines():
+        s = line.strip()
+        if m := re.match(r"^Wyckoff position\s+([a-z])(?:\s+\(([^)]*)\))?(.*)$", s):
             in_section = True
-            parameters = {
-                name: float(value)
-                for name, value in re.findall(
-                    r"\b([xyz])\s*=\s*"
-                    r"([-+]?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)",
-                    m.group(3),
-                )
-            }
-            current = {
-                "wyckoff_letter": m.group(1),
-                "output_label": (m.group(2) or "").strip(),
-                "parameters": parameters,
-                "atoms": [],
-            }
+            params = {k: float(v) for k, v in re.findall(r"\b([xyz])\s*=\s*([-+]?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)", m.group(3))}
+            current = {"wyckoff_letter": m.group(1), "output_label": (m.group(2) or "").strip(), "parameters": params, "atoms": []}
             sites.append(current)
             continue
-        if in_section and current is not None and re.match(r"^\s*\d+\s+\w", stripped):
-            # 格式: 1   0.00000   0.00000   0.00000     1.00000
-            parts = stripped.split()
+        if in_section and current is not None and re.match(r"^\s*\d+\s+\w", s):
+            parts = s.split()
             if len(parts) >= 5:
-                atom_idx = int(parts[0])
-                pos = [float(parts[1]), float(parts[2]), float(parts[3])]
-                occ = float(parts[4])
-                current["atoms"].append({
-                    "index": atom_idx,
-                    "position": pos,
-                    "occupancy": occ,
-                })
-        if in_section and stripped.startswith("---"):
+                current["atoms"].append({"index": int(parts[0]), "position": [float(parts[1]), float(parts[2]), float(parts[3])], "occupancy": float(parts[4])})
+        if in_section and s.startswith("---"):
             break
     return sites
 
 
 def parse_subgroup_list(text: str) -> list[dict]:
-    """
-    从 iso 输出中解析子群列表（兼容旧启发式，保留用于历史数据）。
-
-    Returns:
-        list of dict: 每个子群包含 index, space_group_number, space_group_symbol
-    """
-    subgroups = []
-    lines = text.splitlines()
-    in_table = False
-    for line in lines:
-        stripped = line.strip()
-        if re.match(r"^\s*\d+\s+\d+\s+[A-Z]", stripped):
+    subgroups, in_table = [], False
+    for line in text.splitlines():
+        s = line.strip()
+        if re.match(r"^\s*\d+\s+\d+\s+[A-Z]", s):
             in_table = True
-            parts = stripped.split()
+            parts = s.split()
             if len(parts) >= 3:
-                subgroups.append({
-                    "index": int(parts[0]),
-                    "space_group_number": int(parts[1]),
-                    "space_group_symbol": parts[2],
-                })
-        elif in_table and stripped == "":
+                subgroups.append({"index": int(parts[0]), "space_group_number": int(parts[1]), "space_group_symbol": parts[2]})
+        elif in_table and s == "":
             break
     return subgroups
 
 
-# ================================================================
-# iso 输出解析（实测格式）
-# ================================================================
-
 def parse_fraction(token: str) -> float:
-    """解析单个数值 token，支持分数（如 '1/2'）与负分数。"""
     token = token.strip()
     if not token:
         raise ValueError("empty numeric token")
@@ -214,195 +153,76 @@ def parse_fraction(token: str) -> float:
 
 
 def parse_vector_token(token: str, letter_value: float = 1.0) -> list[float]:
-    """
-    解析形如 ``(a,0,0)``、``(1/2,-1/2,0)``、``(a,0.577a)`` 的向量 token。
-
-    参数中出现的字母（a/b/c/g 等 k 参数占位）按 ``letter_value`` 处理，
-    系数支持整数、分数与小数（如 0.577a → 0.577×letter_value）。
-    """
-    token = token.strip()
-    inner = token.strip("()").strip().replace(";", ",")
+    inner = token.strip().strip("()").strip().replace(";", ",")
     if not inner:
         return []
-    out = []
-    for raw_part in inner.split(","):
-        part = raw_part.strip()
+    out: list[float] = []
+    for raw in inner.split(","):
+        part = raw.strip()
         if not part:
             continue
-        # 支持: 1/2, -1/2, 0.577, a, -a, 2a, -1/2a, 0.577a
         m = re.fullmatch(r"([+-]?(?:\d+(?:\.\d+)?(?:/\d+)?)?)([a-zA-Z]*)", part)
         if m and (m.group(1) or m.group(2)):
             sign = -1.0 if m.group(1).startswith("-") else 1.0
-            coeff_text = m.group(1).lstrip("+-")
-            if coeff_text:
-                out.append(sign * parse_fraction(coeff_text) * letter_value)
-            else:
-                out.append(sign * letter_value)
+            coeff = m.group(1).lstrip("+-")
+            out.append(sign * (parse_fraction(coeff) if coeff else 1.0) * letter_value)
     return out
 
 
 def parse_coords_token(token: str) -> list[float]:
-    """解析形如 ``(0,1/2,-1/2)`` 的坐标 token（仅数字与分数）。
-
-    BUSH 输出中带自由参数的位点（如 ``(0,0,z)``）按参数=0 处理，
-    保证解析不中断（该行仅用于代表位点匹配，参数值不影响方向模式）。
-    """
-    token = token.strip()
-    inner = token.strip("()").strip()
+    inner = token.strip().strip("()").strip()
     if not inner:
         return []
-    out = []
-    for raw_part in inner.split(","):
-        part = raw_part.strip()
-        if not part:
-            continue
-        if re.search(r"[a-zA-Z]", part):
-            out.append(0.0)  # 自由参数（如 x/y/z）按 0 处理
-        else:
-            out.append(parse_fraction(part))
-    return out
+    return [0.0 if re.search(r"[a-zA-Z]", p) else parse_fraction(p) for raw in inner.split(",") if (p := raw.strip())]
 
 
 def parse_basis_token(token: str) -> list[list[float]]:
-    """解析形如 ``(1,0,0),(0,1,0),(0,0,1)`` 的 3x3 基矢 token。"""
-    rows: list[list[float]] = []
-    for m in re.finditer(r"\(([^()]*)\)", token):
-        row = parse_coords_token(m.group(0))
-        if row:
-            rows.append(row)
-    return rows
-
-
-# k 点标签：1-3 个字母（GM/DT/LD/SM/L/X/W/Q/V/C/A/GP/Z/M/R/N/Y/T/S/H/U 等）
-# k 矢量分量可含分数、字母参数与线性组合，如 "1/2"、"2a"、"-2a+1"、"a"
-_KOORD_COMPONENT_RE = re.compile(r"^[+-]?[0-9a-zA-Z/+-]+$")
+    return [row for m in re.finditer(r"\(([^()]*)\)", token) if (row := parse_coords_token(m.group(0)))]
 
 
 def _is_kpoint_label(token: str) -> bool:
-    """判断 token 是否像 k 点标签（1-3 个字母）。"""
     return bool(re.fullmatch(r"[A-Za-z]{1,3}", token))
 
 
 def parse_kpoint_table(text: str) -> list[dict[str, Any]]:
-    """
-    解析 DISPLAY KPOINT 输出。
-
-    格式::
-
-        GM  (0,0,0)
-        DT  (0,2a,0)
-        LD  (a,a,a)
-
-    Returns:
-        list of dict: 每个 k 点包含 label, coordinates(字符串列表), parameters(字母列表)
-    """
     kpoints: list[dict[str, Any]] = []
     for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or not _is_kpoint_label(stripped.split()[0]):
+        parts = line.strip().split()
+        if len(parts) < 2 or not _is_kpoint_label(parts[0]):
             continue
-        parts = stripped.split()
-        if len(parts) < 2:
-            continue
-        label = parts[0]
-        coords_raw = "".join(parts[1:]).strip("()")
-        coords = [c for c in coords_raw.split(",") if c]
-        # 严格校验：恰好 3 个坐标分量，且每个分量符合 k 矢量格式
+        coords = [c for c in "".join(parts[1:]).strip("()").split(",") if c]
         if len(coords) != 3 or not all(_KOORD_COMPONENT_RE.match(c) for c in coords):
             continue
-        parameters = k_coordinate_parameters(coords)
-        kpoints.append({
-            "label": label,
-            "coordinates": coords,
-            "parameters": parameters,
-            "is_special": not parameters,
-        })
+        params = k_coordinate_parameters(coords)
+        kpoints.append({"label": parts[0], "coordinates": coords, "parameters": params, "is_special": not params})
     return kpoints
 
 
-# Miller-Love 不可约表示标签，如 GM1+ / DT1 / Z5- / mGM1+ / A2A3（配对标签）
-_IRREP_LABEL_RE = re.compile(
-    r"^m?[A-Z]{1,3}\d{1,2}[+-]?(?:[A-Z]{1,3}\d{1,2}[+-]?)?$"
-)
-
-
 def parse_irrep_table(text: str) -> list[dict[str, Any]]:
-    """
-    解析 DISPLAY IRREP 输出。
-
-    两种格式（取决于是否显示 k 矢量列）::
-
-        GM1+       1    no
-        DT1        (0,2a,0) 6
-
-    Returns:
-        list of dict: 每个 IR 包含 label, dimension, active
-    """
     irreps: list[dict[str, Any]] = []
     for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped:
+        parts = line.strip().split()
+        if len(parts) < 2 or not _IRREP_LABEL_RE.match(parts[0]):
             continue
-        parts = stripped.split()
-        if len(parts) < 2:
-            continue
-        label = parts[0]
-        if not _IRREP_LABEL_RE.match(label):
-            continue
-        dim = None
-        active = True
-        # 从右侧解析维度与 active 标记（数值或 yes/no）
+        dim, active = None, True
         for tok in reversed(parts[1:]):
             if re.fullmatch(r"\d+", tok):
                 dim = int(tok)
                 break
             if tok.lower() in {"yes", "no"}:
                 active = tok.lower() == "yes"
-        if dim is None or not (1 <= dim <= 12):
-            continue
-        irreps.append({"label": label, "dimension": dim, "active": active})
+        # 3D crystallographic point groups |P| <= 48; physical irreps up to 96 with Kramers doubling.
+        if dim is not None and 1 <= dim <= 96:
+            irreps.append({"label": parts[0], "dimension": dim, "active": active})
     return irreps
 
 
-# 子群表（DISPLAY ISOTROPY，SCREEN 200 单行格式）
-# 注意：数据库查询的子群表带 Max 列（yes/no）；
-# 在线生成（非特殊 k 点）的子群表不带 Max 数据，故 Max 列可选
-_SUBGROUP_ROW_RE = re.compile(
-    r"^\s*(?P<sg>\d+)\s+(?P<symbol>\S+)\s+(?:(?P<max>yes|no)\s+)?"
-    r"(?P<index>\d+)\s+(?P<size>\d+)\s+(?P<dir>\S+)\s+"
-    r"(?P<dirvec>\([^()]*\))\s+(?P<basis>\([^()]*\)(?:,\([^()]*\)){2})\s+"
-    r"(?P<origin>\([^()]*\))\s*$"
-)
-
-
 def parse_subgroup_table(text: str) -> list[dict[str, Any]]:
-    """
-    解析 DISPLAY ISOTROPY 的子群表（SHOW SUBGROUP/INDEX/SIZE/DIRECTION/BASIS/ORIGIN/MAXIMAL）。
-
-    两种格式（取决于数据来源）::
-
-        # 特殊 k 点（数据库查询，带 Max 列）
-        Subgroup  Max Index Size Dir         Basis Vectors                Origin
-        121 I-42m yes 6     1    P1  (a,0,0) (-1/2,1/2,0),(-1/2,-1/2,0),(0,0,1) (0,0,0)
-
-        # 非特殊 k 点（在线生成，无 Max 数据）
-        Subgroup   Max Index Size Dir            Basis Vectors           Origin
-        123 P4/mmm     6     6    P1  (a,0)      (1,0,0),(0,1,0),(0,0,3) (0,0,0)
-
-    Returns:
-        list of dict，每项含:
-        space_group_number, space_group_symbol, is_maximal,
-        subgroup_index, size, opd_symbol, opd_vector, opd_dir_raw,
-        basis_vectors, basis_raw, origin, origin_raw
-    """
     rows: list[dict[str, Any]] = []
     for line in text.splitlines():
-        m = _SUBGROUP_ROW_RE.match(line)
-        if not m:
+        if not (m := _SUBGROUP_ROW_RE.match(line)):
             continue
-        dirvec_raw = m.group("dirvec")
-        basis_raw = m.group("basis")
-        origin_raw = m.group("origin")
+        dirvec, basis, origin = m.group("dirvec"), m.group("basis"), m.group("origin")
         rows.append({
             "space_group_number": int(m.group("sg")),
             "space_group_symbol": m.group("symbol"),
@@ -410,60 +230,36 @@ def parse_subgroup_table(text: str) -> list[dict[str, Any]]:
             "subgroup_index": int(m.group("index")),
             "size": int(m.group("size")),
             "opd_symbol": m.group("dir"),
-            "opd_vector": parse_vector_token(dirvec_raw.replace(";", ",")),
-            "opd_dir_raw": dirvec_raw,
-            "basis_vectors": parse_basis_token(basis_raw),
-            "basis_raw": basis_raw,
-            "origin": parse_coords_token(origin_raw),
-            "origin_raw": origin_raw,
+            "opd_vector": parse_vector_token(dirvec.replace(";", ",")),
+            "opd_dir_raw": dirvec,
+            "basis_vectors": parse_basis_token(basis),
+            "basis_raw": basis,
+            "origin": parse_coords_token(origin),
+            "origin_raw": origin,
         })
     return rows
 
 
-# 畴表（DISPLAY ISOTROPY + SHOW DOMAIN）
-# 第一行携带 index 与 dir 列，后续行这两列为空
-_DOMAIN_ROW_RE = re.compile(
-    r"^\s*(?P<domain>\d+)\s+(?P<gen>\([^()]*\))\s+(?P<sg>\d+)\s+(?P<symbol>\S+)"
-    r"(?:\s+(?P<index>\d+))?\s+(?:(?P<dir>\S+)\s+)?"
-    r"(?P<dirvec>\([^()]*\))\s+"
-    r"(?P<basis>\([^()]*\)(?:,\([^()]*\)){2})\s+(?P<origin>\([^()]*\))\s*$"
-)
-
-
 def parse_domain_table(text: str) -> list[dict[str, Any]]:
-    """
-    解析畴表（DISPLAY ISOTROPY + SHOW DOMAIN + SHOW DOMAIN GENERATORS）。
-
-    格式::
-
-        Domain Gen          Subgroup Index Dir          Basis Vectors       Origin
-        1      (E|0,0,0)    107 I4mm 6     P1  (a,0,0) (0,1/2,-1/2),...     (0,0,0)
-        2      (C2y|0,0,0)  107 I4mm           (-a,0,0) ...                 (0,0,0)
-
-    第一行携带 index 与 dir，后续行两者为空。
-    """
     rows: list[dict[str, Any]] = []
-    fallback_index: int | None = None
-    fallback_dir: str | None = None
-    fallback_dirvec: list[float] = []
+    fb_index: int | None = None
+    fb_dir: str | None = None
+    fb_dirvec: list[float] = []
     for line in text.splitlines():
-        m = _DOMAIN_ROW_RE.match(line)
-        if not m:
+        if not (m := _DOMAIN_ROW_RE.match(line)):
             continue
-        index = int(m.group("index")) if m.group("index") else fallback_index
-        dir_symbol = m.group("dir") or fallback_dir or ""
-        dirvec = parse_vector_token(m.group("dirvec")) if m.group("dirvec") else fallback_dirvec
+        index = int(m.group("index")) if m.group("index") else fb_index
+        dir_sym = m.group("dir") or fb_dir or ""
+        dirvec = parse_vector_token(m.group("dirvec")) if m.group("dirvec") else fb_dirvec
         if m.group("index"):
-            fallback_index = index
-            fallback_dir = dir_symbol
-            fallback_dirvec = dirvec
+            fb_index, fb_dir, fb_dirvec = index, dir_sym, dirvec
         rows.append({
             "domain_number": int(m.group("domain")),
             "generator": m.group("gen"),
             "space_group_number": int(m.group("sg")),
             "space_group_symbol": m.group("symbol"),
             "subgroup_index": index,
-            "opd_symbol": dir_symbol,
+            "opd_symbol": dir_sym,
             "opd_dir_raw": m.group("dirvec"),
             "opd_vector": dirvec,
             "basis_vectors": parse_basis_token(m.group("basis")),
@@ -472,433 +268,211 @@ def parse_domain_table(text: str) -> list[dict[str, Any]]:
     return rows
 
 
-# 模式基矢表（DISPLAY BUSH + SHOW MODES）
-# 首行带 irrep/dir/wyckoff 列，后续行为续行（仅 Point + Displacement），
-# Displacement 列可含多个向量（高维模式），如 "(0,1,-1), (0,1,1)"
-_BUSH_HEADER_RE = re.compile(
-    r"^\s*(?P<irrep>\S+)\s+(?P<dir>\S+)\s+(?P<wyckoff>[a-z])\s+"
-    r"\((?P<point>[^()]*)\)\s+(?P<disp>.*)$"
-)
-_BUSH_CONT_RE = re.compile(
-    r"^\s+\((?P<point>[^()]*)\)\s+(?P<disp>.*)$"
-)
-
-
 def _parse_disp_tokens(disp_text: str) -> list[list[float]]:
-    """解析位移列中的一组向量，如 "(0,1,-1), (0,1,1)"。"""
-    vectors: list[list[float]] = []
-    for m in re.finditer(r"\(([^()]*)\)", disp_text):
-        vec = parse_coords_token(m.group(0))
-        if vec:
-            vectors.append(vec)
-    return vectors
+    return [v for m in re.finditer(r"\(([^()]*)\)", disp_text) if (v := parse_coords_token(m.group(0)))]
 
 
 def parse_bush_table(text: str) -> list[dict[str, Any]]:
-    """
-    解析 DISPLAY BUSH + SHOW MODES 的模式基矢表。
-
-    格式::
-
-        Irrep (ML) Dir(dom) Wyckoff Point            Displacement
-        GM4-       P1(1)    c       (1/4,1/4,1/4)    (1,0,0)
-                                   (-1/4,-1/4,-1/4) (1,0,0)
-        GM5-       P1(1)    d       (0,1/4,1/4)      (0,1,-1), (0,1,1)
-
-    带自由参数的位点（如 ``(0,0,z)``）会同时保存原始 token（point_raw），
-    供模式映射器用结构真实坐标解析；数值版 point 中参数按 0 处理。
-
-    Returns:
-        list of dict，每项（一个 Wyckoff 位置的一个代表原子）含:
-        irrep_label, opd_symbol, wyckoff_letter, point, point_raw,
-        displacements（可能含多个向量）
-    """
     rows: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("Irrep"):
+        s = line.strip()
+        if not s or s.startswith("Irrep"):
             continue
-        m = _BUSH_HEADER_RE.match(line)
-        if m:
+        if m := _BUSH_HEADER_RE.match(line):
             current = {
-                "irrep_label": m.group("irrep"),
-                "opd_symbol": m.group("dir"),
-                "wyckoff_letter": m.group("wyckoff"),
-                "point": parse_coords_token(m.group("point")),
+                "irrep_label": m.group("irrep"), "opd_symbol": m.group("dir"),
+                "wyckoff_letter": m.group("wyckoff"), "point": parse_coords_token(m.group("point")),
                 "point_raw": m.group("point").strip("()").split(","),
                 "displacements": _parse_disp_tokens(m.group("disp")),
             }
             rows.append(current)
-            continue
-        m = _BUSH_CONT_RE.match(line)
-        if m and current is not None:
+        elif (m := _BUSH_CONT_RE.match(line)) and current is not None:
             rows.append({
-                "irrep_label": current["irrep_label"],
-                "opd_symbol": current["opd_symbol"],
-                "wyckoff_letter": current["wyckoff_letter"],
-                "point": parse_coords_token(m.group("point")),
+                "irrep_label": current["irrep_label"], "opd_symbol": current["opd_symbol"],
+                "wyckoff_letter": current["wyckoff_letter"], "point": parse_coords_token(m.group("point")),
                 "point_raw": m.group("point").strip("()").split(","),
                 "displacements": _parse_disp_tokens(m.group("disp")),
             })
     return rows
 
 
-# Exact child-embedding direction table (DISPLAY DIRECTION).
-_INVARIANT_DIRECTION_WITH_K_RE = re.compile(
-    r"^\s*(?P<irrep>\S+)\s+"
-    r"(?:(?P<k_parameters>(?!\()[^\s]+)\s+)?"
-    r"(?P<k_coordinates>\([^()]*\))\s+"
-    r"(?P<direction>\([^()]*\))\s+"
-    r"(?P<sg>\d+)\s+(?P<symbol>\S+)\s+(?P<size>\d+)\s*$"
-)
-_INVARIANT_DIRECTION_RE = re.compile(
-    r"^\s*(?P<irrep>\S+)\s+(?P<direction>\([^()]*\))\s+"
-    r"(?P<sg>\d+)\s+(?P<symbol>\S+)\s+(?P<size>\d+)\s*$"
-)
-
-
 def parse_invariant_direction_table(text: str) -> list[dict[str, Any]]:
-    """Parse the parent irreps fixed by an exact child embedding.
-
-    The command sequence is ``VALUE SUBGROUP/BASIS/ORIGIN`` followed by
-    ``SHOW IRREP``, ``SHOW DIRECTION VEC``, ``DISPLAY DIRECTION``.  Direction
-    coordinates are retained as text because semicolons distinguish star-arm
-    groupings in ISO notation.
-    """
-
     rows: list[dict[str, Any]] = []
     for line in text.splitlines():
-        match = _INVARIANT_DIRECTION_WITH_K_RE.match(line)
-        if match is None:
-            match = _INVARIANT_DIRECTION_RE.match(line)
-        if match is None:
+        m = _INVARIANT_DIRECTION_WITH_K_RE.match(line) or _INVARIANT_DIRECTION_RE.match(line)
+        if m is None:
             continue
-        groups = match.groupdict()
-        k_parameters = tuple(
-            value.strip()
-            for value in str(groups.get("k_parameters") or "").split(",")
-            if value.strip()
-        )
-        k_coordinates = tuple(
-            value.strip()
-            for value in str(groups.get("k_coordinates") or "").strip("()").split(",")
-            if value.strip()
-        )
-        row = {
-            "irrep_label": match.group("irrep"),
-            "direction_raw": match.group("direction"),
-            "subgroup_number": int(match.group("sg")),
-            "subgroup_symbol": match.group("symbol"),
-            "size": int(match.group("size")),
+        g = m.groupdict()
+        k_params = tuple(v for p in str(g.get("k_parameters") or "").split(",") if (v := p.strip()))
+        k_coords = tuple(v for p in str(g.get("k_coordinates") or "").strip("()").split(",") if (v := p.strip()))
+        row: dict[str, Any] = {
+            "irrep_label": m.group("irrep"), "direction_raw": m.group("direction"),
+            "subgroup_number": int(m.group("sg")), "subgroup_symbol": m.group("symbol"),
+            "size": int(m.group("size")),
         }
-        if k_parameters or k_coordinates:
-            row["k_parameters"] = k_parameters
-            row["k_coordinates"] = k_coordinates
+        if k_params or k_coords:
+            row["k_parameters"], row["k_coordinates"] = k_params, k_coords
         rows.append(row)
     return rows
-
-
-# Macroscopic tensor basis (VALUE RANK ... + SHOW MACROSCOPIC).
-_ENGINEERING_STRAIN_BASIS = ("xx", "yy", "zz", "yz", "xz", "xy")
 
 
 def parse_symbolic_tensor_expression(
     expression: str,
     coefficient_basis: tuple[str, ...] = _ENGINEERING_STRAIN_BASIS,
 ) -> dict[str, Any]:
-    """Resolve one ISO tensor expression without inventing exact radicals.
-
-    Integer and rational coefficients are retained as :class:`Fraction`.
-    A finite decimal such as ISO's printed ``1.732`` is retained as
-    :class:`Decimal` and marked ``printed_decimal``; it is deliberately not
-    treated as an exact representation of ``sqrt(3)``.  Unsupported symbolic
-    functions are preserved verbatim and marked ``unresolved``.
-    """
-
+    """Resolve one ISO tensor expression without inventing exact radicals."""
     raw = str(expression).strip()
     compact = re.sub(r"\s+", "", raw)
+    basis = tuple(coefficient_basis)
+
+    def _unresolved(reason: str) -> dict[str, Any]:
+        return {"expression_raw": raw, "coefficient_basis": basis, "coefficients": None, "quality": "unresolved", "reason": reason}
+
     if not compact:
-        return {
-            "expression_raw": raw,
-            "coefficient_basis": tuple(coefficient_basis),
-            "coefficients": None,
-            "quality": "unresolved",
-            "reason": "empty_tensor_expression",
-        }
-    symbols = sorted(set(coefficient_basis), key=len, reverse=True)
-    symbol_pattern = "|".join(re.escape(symbol) for symbol in symbols)
-    number = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?"
-    term_re = re.compile(
-        rf"(?P<sign>[+-]?)(?P<number>{number}(?:/{number})?)?"
-        rf"(?P<symbol>{symbol_pattern})"
-    )
+        return _unresolved("empty_tensor_expression")
+    sym_pat = "|".join(re.escape(s) for s in sorted(set(basis), key=len, reverse=True))
+    num = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?"
+    term_re = re.compile(rf"(?P<sign>[+-]?)(?P<number>{num}(?:/{num})?)?(?P<symbol>{sym_pat})")
 
-    values: dict[str, Fraction | Decimal] = {
-        symbol: Fraction(0) for symbol in coefficient_basis
-    }
-    saw_decimal = False
-    offset = 0
+    values: dict[str, Fraction | Decimal] = {s: Fraction(0) for s in basis}
+    saw_dec, offset = False, 0
     while offset < len(compact):
-        match = term_re.match(compact, offset)
-        if match is None:
-            return {
-                "expression_raw": raw,
-                "coefficient_basis": tuple(coefficient_basis),
-                "coefficients": None,
-                "quality": "unresolved",
-                "reason": "unsupported_tensor_expression",
-            }
-        token = match.group("number") or "1"
-        sign = -1 if match.group("sign") == "-" else 1
+        m = term_re.match(compact, offset)
+        if m is None:
+            return _unresolved("unsupported_tensor_expression")
+        tok, sign = m.group("number") or "1", (-1 if m.group("sign") == "-" else 1)
         try:
-            if "." in token or "e" in token.lower():
-                if "/" in token:
-                    numerator, denominator = token.split("/", 1)
-                    coefficient: Fraction | Decimal = (
-                        Decimal(numerator) / Decimal(denominator)
-                    )
-                else:
-                    coefficient = Decimal(token)
-                saw_decimal = True
-            else:
-                coefficient = Fraction(token)
-        except (InvalidOperation, ValueError, ZeroDivisionError):
-            return {
-                "expression_raw": raw,
-                "coefficient_basis": tuple(coefficient_basis),
-                "coefficients": None,
-                "quality": "unresolved",
-                "reason": "invalid_tensor_coefficient",
-            }
-        coefficient *= sign
-        symbol = match.group("symbol")
-        previous = values[symbol]
-        if isinstance(previous, Decimal) or isinstance(coefficient, Decimal):
-            if not isinstance(previous, Decimal):
-                previous = Decimal(previous.numerator) / Decimal(previous.denominator)
-            if not isinstance(coefficient, Decimal):
-                coefficient = (
-                    Decimal(coefficient.numerator) / Decimal(coefficient.denominator)
+            if "." in tok or "e" in tok.lower():
+                coeff: Fraction | Decimal = (
+                    Decimal(tok.split("/", 1)[0]) / Decimal(tok.split("/", 1)[1]) if "/" in tok else Decimal(tok)
                 )
-            values[symbol] = previous + coefficient
-            saw_decimal = True
+                saw_dec = True
+            else:
+                coeff = Fraction(tok)
+        except (InvalidOperation, ValueError, ZeroDivisionError):
+            return _unresolved("invalid_tensor_coefficient")
+        coeff *= sign
+        sym = m.group("symbol")
+        prev = values[sym]
+        if isinstance(prev, Decimal) or isinstance(coeff, Decimal):
+            p_dec = prev if isinstance(prev, Decimal) else Decimal(prev.numerator) / Decimal(prev.denominator)
+            c_dec = coeff if isinstance(coeff, Decimal) else Decimal(coeff.numerator) / Decimal(coeff.denominator)
+            values[sym], saw_dec = p_dec + c_dec, True
         else:
-            values[symbol] = previous + coefficient
-        offset = match.end()
+            values[sym] = prev + coeff
+        offset = m.end()
 
-    if saw_decimal:
-        coefficients = tuple(
-            value
-            if isinstance(value, Decimal)
-            else Decimal(value.numerator) / Decimal(value.denominator)
-            for value in (values[symbol] for symbol in coefficient_basis)
-        )
+    if saw_dec:
+        coeffs = tuple(v if isinstance(v, Decimal) else Decimal(v.numerator) / Decimal(v.denominator) for v in (values[s] for s in basis))
         quality = "printed_decimal"
     else:
-        coefficients = tuple(values[symbol] for symbol in coefficient_basis)
-        quality = "exact_rational"
-    return {
-        "expression_raw": raw,
-        "coefficient_basis": tuple(coefficient_basis),
-        "coefficients": coefficients,
-        "quality": quality,
-        "reason": None,
-    }
-
-
-_MACROSCOPIC_ROW_RE = re.compile(
-    r"^\s*(?P<irrep>\S+)\s{2,}(?P<expressions>\S.*)\s*$"
-)
+        coeffs, quality = tuple(values[s] for s in basis), "exact_rational"
+    return {"expression_raw": raw, "coefficient_basis": basis, "coefficients": coeffs, "quality": quality, "reason": None}
 
 
 def parse_macroscopic_tensor_blocks(
     text: str,
     coefficient_basis: tuple[str, ...] = _ENGINEERING_STRAIN_BASIS,
 ) -> list[dict[str, Any]]:
-    """Parse ordered irrep-copy rows from ``SHOW MACROSCOPIC`` output.
-
-    Comma-separated expressions on one printed row are components of one
-    physically irreducible real representation.  An indented continuation is
-    a new copy of the preceding irrep.  Combined physical labels such as
-    ``GM2GM3`` are kept intact.
-    """
-
     blocks: list[dict[str, Any]] = []
-    active = False
-    current_irrep: str | None = None
+    active, current_irrep = False, None
     for line in text.splitlines():
         if "Irrep (ML) Basis Functions" in line:
-            active = True
-            current_irrep = None
+            active, current_irrep = True, None
             continue
         if not active:
             continue
-        stripped = line.strip()
-        if stripped == "*":
-            active = False
-            current_irrep = None
+        s = line.strip()
+        if s == "*":
+            active, current_irrep = False, None
             continue
-        if not stripped:
+        if not s:
             continue
-
-        match = _MACROSCOPIC_ROW_RE.match(line)
-        if match is not None:
-            current_irrep = match.group("irrep")
-            payload = match.group("expressions")
+        if m := _MACROSCOPIC_ROW_RE.match(line):
+            current_irrep, payload = m.group("irrep"), m.group("expressions")
         elif line[:1].isspace() and current_irrep is not None:
-            payload = stripped
+            payload = s
         else:
             raise ValueError(f"malformed macroscopic tensor row {line!r}")
-        expressions = [item.strip() for item in payload.split(",")]
-        if not expressions or any(not item for item in expressions):
+        exprs = [item.strip() for item in payload.split(",")]
+        if not exprs or any(not item for item in exprs):
             raise ValueError("macroscopic tensor row contains an empty component")
         blocks.append({
             "global_irrep": current_irrep,
             "source_order": len(blocks),
-            "components": [
-                parse_symbolic_tensor_expression(item, coefficient_basis)
-                for item in expressions
-            ],
+            "components": [parse_symbolic_tensor_expression(item, coefficient_basis) for item in exprs],
         })
     return blocks
 
 
-_MICRO_HEADER_WITH_DIRECTION_RE = re.compile(
-    r"^\s*(?P<irrep>\S+)\s+(?P<direction>\S+)\s+"
-    r"(?P<wyckoff>[a-z])\s+(?P<site_irrep>\S+)\s+"
-    r"\((?P<point>[^()]*)\)\s+(?P<disp>.*)$"
-)
-_MICRO_HEADER_RE = re.compile(
-    r"^\s*(?P<irrep>\S+)\s+(?P<wyckoff>[a-z])\s+"
-    r"(?P<site_irrep>\S+)\s+\((?P<point>[^()]*)\)\s+(?P<disp>.*)$"
-)
-_MICRO_CONT_RE = re.compile(
-    r"^\s+\((?P<point>[^()]*)\)\s+(?P<disp>.*)$"
-)
-
-
 def _printed_half_step(token: str) -> Fraction:
-    """Return the rounding half-width encoded by one numeric source token."""
-
-    value = token.strip()
-    if "/" in value or ("." not in value and "e" not in value.lower()):
+    v = token.strip()
+    if "/" in v or ("." not in v and "e" not in v.lower()):
         return Fraction(0)
-    decimal = Decimal(value)
-    return Fraction(Decimal("0.5").scaleb(decimal.as_tuple().exponent))
+    return Fraction(Decimal("0.5").scaleb(Decimal(v).as_tuple().exponent))
 
 
-def _exact_vector_tokens(
-    text: str,
-) -> tuple[
-    tuple[tuple[Fraction, Fraction, Fraction], ...],
-    tuple[tuple[Fraction, Fraction, Fraction], ...],
-]:
+def _exact_vector_tokens(text: str) -> tuple[tuple[tuple[Fraction, Fraction, Fraction], ...], tuple[tuple[Fraction, Fraction, Fraction], ...]]:
     vectors: list[tuple[Fraction, Fraction, Fraction]] = []
     half_steps: list[tuple[Fraction, Fraction, Fraction]] = []
-    for match in re.finditer(r"\(([^()]*)\)", text):
-        tokens = tuple(part.strip() for part in match.group(1).split(","))
+    for m in re.finditer(r"\(([^()]*)\)", text):
+        tokens = tuple(p.strip() for p in m.group(1).split(","))
         if len(tokens) != 3:
             raise ValueError("microscopic displacement vector must have three components")
         try:
-            vector = tuple(Fraction(token) for token in tokens)
+            vec = tuple(Fraction(t) for t in tokens)
         except (ValueError, ZeroDivisionError) as exc:
-            raise ValueError(
-                f"non-rational microscopic displacement vector {match.group(0)!r}"
-            ) from exc
-        vectors.append(vector)  # type: ignore[arg-type]
-        half_steps.append(tuple(_printed_half_step(token) for token in tokens))
-    return tuple(vectors), tuple(half_steps)  # type: ignore[return-value]
+            raise ValueError(f"non-rational microscopic displacement vector {m.group(0)!r}") from exc
+        vectors.append(vec)  # type: ignore[arg-type]
+        half_steps.append(tuple(_printed_half_step(t) for t in tokens))  # type: ignore[arg-type]
+    return tuple(vectors), tuple(half_steps)
 
 
 def parse_microscopic_vector_blocks(text: str) -> list[dict[str, Any]]:
-    """Parse ordered local-irrep blocks from ``DISPLAY DISTORTION``.
-
-    ISO omits the ``Dir`` column when the calculation is conditioned directly
-    on ``VALUE SUBGROUP/BASIS/ORIGIN``.  Both that form and the older explicit
-    ``VALUE DIRECTION`` form are accepted.  Every rational vector component is
-    retained as :class:`Fraction`; point expressions such as ``-x+1/2`` stay
-    as tokens for later substitution against a concrete physical orbit.
-    """
-
     blocks: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("Irrep") or stripped == "*":
+        s = line.strip()
+        if not s or s.startswith("Irrep") or s == "*":
             continue
-        match = _MICRO_HEADER_WITH_DIRECTION_RE.match(line)
-        if match is None:
-            match = _MICRO_HEADER_RE.match(line)
-        if match is not None:
-            groups = match.groupdict()
-            point = tuple(part.strip() for part in groups["point"].split(","))
-            if len(point) != 3:
+        if m := (_MICRO_HEADER_WITH_DIRECTION_RE.match(line) or _MICRO_HEADER_RE.match(line)):
+            g = m.groupdict()
+            pt = tuple(p.strip() for p in g["point"].split(","))
+            if len(pt) != 3:
                 raise ValueError("microscopic representative point must have three components")
-            vectors, half_steps = _exact_vector_tokens(groups["disp"])
-            if not vectors:
+            vecs, steps = _exact_vector_tokens(g["disp"])
+            if not vecs:
                 raise ValueError("microscopic-vector block contains no displacement columns")
             current = {
-                "global_irrep": groups["irrep"],
-                "direction_symbol": groups.get("direction") or "",
-                "wyckoff_letter": groups["wyckoff"],
-                "site_irrep": groups["site_irrep"],
+                "global_irrep": g["irrep"], "direction_symbol": g.get("direction") or "",
+                "wyckoff_letter": g["wyckoff"], "site_irrep": g["site_irrep"],
                 "source_order": len(blocks),
-                "rows": [{
-                    "point_raw": point,
-                    "displacements": vectors,
-                    "displacement_half_steps": half_steps,
-                }],
+                "rows": [{"point_raw": pt, "displacements": vecs, "displacement_half_steps": steps}],
             }
             blocks.append(current)
-            continue
-        match = _MICRO_CONT_RE.match(line)
-        if match is not None and current is not None:
-            point = tuple(part.strip() for part in match.group("point").split(","))
-            if len(point) != 3:
+        elif (m := _MICRO_CONT_RE.match(line)) and current is not None:
+            pt = tuple(p.strip() for p in m.group("point").split(","))
+            if len(pt) != 3:
                 raise ValueError("microscopic continuation point must have three components")
-            vectors, half_steps = _exact_vector_tokens(match.group("disp"))
-            expected = len(current["rows"][0]["displacements"])
-            if len(vectors) != expected:
-                raise ValueError(
-                    "microscopic-vector continuation row has inconsistent column count"
-                )
-            current["rows"].append({
-                "point_raw": point,
-                "displacements": vectors,
-                "displacement_half_steps": half_steps,
-            })
+            vecs, steps = _exact_vector_tokens(m.group("disp"))
+            if len(vecs) != len(current["rows"][0]["displacements"]):
+                raise ValueError("microscopic-vector continuation row has inconsistent column count")
+            current["rows"].append({"point_raw": pt, "displacements": vecs, "displacement_half_steps": steps})
     return blocks
 
 
-_SITE_CHARACTER_ROW_RE = re.compile(
-    r"^(?P<wyckoff>[a-z]+)\s+(?P<point_group>\S+)\s+(?P<body>\(.*)$"
-)
-_SITE_OPERATION_RE = re.compile(
-    r"\((?P<label>[^|()]+)\|(?P<translation>[^()]*)\)"
-)
-_SITE_CHARACTER_VALUE_RE = re.compile(
-    r"(?P<label>[^,\s]+)\s+(?P<value>[+-]?\d+(?:/\d+)?)\s*(?:,|$)"
-)
-
-
 def parse_wyckoff_character_tables(text: str) -> list[dict[str, Any]]:
-    """Parse orientation-resolved ``SHOW WYCKOFF CHARACTER`` output."""
-
     logical_rows: list[str] = []
     current: str | None = None
     for line in text.splitlines():
-        stripped = line.strip()
-        if _SITE_CHARACTER_ROW_RE.match(stripped):
+        s = line.strip()
+        if _SITE_CHARACTER_ROW_RE.match(s):
             if current is not None:
                 logical_rows.append(current)
-            current = stripped
-            continue
-        # Long C6/D6 tables wrap at SCREEN 200.  A continuation begins with
-        # indentation and belongs to the current Wyckoff row.  Embedded stars
-        # in labels such as E1* are data, not truncation sentinels.
-        if current is not None and line[:1].isspace() and stripped and stripped != "*":
-            current += " " + stripped
+            current = s
+        elif current is not None and line[:1].isspace() and s and s != "*":
+            current += " " + s
     if current is not None:
         logical_rows.append(current)
 
@@ -908,57 +482,38 @@ def parse_wyckoff_character_tables(text: str) -> list[dict[str, Any]]:
         if header is None:
             continue
         body = header.group("body")
-        operations = list(_SITE_OPERATION_RE.finditer(body))
-        if not operations:
+        ops = list(_SITE_OPERATION_RE.finditer(body))
+        if not ops:
             raise ValueError("Wyckoff character row contains no site operations")
-        operation_rows: list[dict[str, Any]] = []
+        op_rows: list[dict[str, Any]] = []
         irrep_order: list[str] = []
-        characters: dict[str, list[Fraction]] = {}
-        for index, operation in enumerate(operations):
-            translation_tokens = tuple(
-                part.strip() for part in operation.group("translation").split(",")
-            )
-            if len(translation_tokens) != 3:
+        chars: dict[str, list[Fraction]] = {}
+        for idx, op in enumerate(ops):
+            tr_toks = tuple(p.strip() for p in op.group("translation").split(","))
+            if len(tr_toks) != 3:
                 raise ValueError("site-operation translation must have three components")
-            translation = tuple(Fraction(token) for token in translation_tokens)
-            operation_rows.append({
-                "point_operation": operation.group("label").strip(),
-                "translation": translation,
-            })
-            end = operations[index + 1].start() if index + 1 < len(operations) else len(body)
-            payload = body[operation.end():end].strip(" ,")
-            values = list(_SITE_CHARACTER_VALUE_RE.finditer(payload))
-            if not values:
+            op_rows.append({"point_operation": op.group("label").strip(), "translation": tuple(Fraction(t) for t in tr_toks)})
+            end = ops[idx + 1].start() if idx + 1 < len(ops) else len(body)
+            vals = list(_SITE_CHARACTER_VALUE_RE.finditer(body[op.end():end].strip(" ,")))
+            if not vals:
                 raise ValueError("site operation contains no character values")
-            labels = [value.group("label") for value in values]
-            if index == 0:
-                irrep_order = labels
-                characters = {label: [] for label in labels}
+            labels = [v.group("label") for v in vals]
+            if idx == 0:
+                irrep_order, chars = labels, {lb: [] for lb in labels}
             elif labels != irrep_order:
                 raise ValueError("site character columns change order between operations")
-            for value in values:
-                characters[value.group("label")].append(Fraction(value.group("value")))
+            for v in vals:
+                chars[v.group("label")].append(Fraction(v.group("value")))
         tables.append({
-            "wyckoff_letter": header.group("wyckoff"),
-            "point_group": header.group("point_group"),
-            "operations": operation_rows,
-            "irreps": [
-                {"label": label, "characters": tuple(characters[label])}
-                for label in irrep_order
-            ],
+            "wyckoff_letter": header.group("wyckoff"), "point_group": header.group("point_group"),
+            "operations": op_rows, "irreps": [{"label": lb, "characters": tuple(chars[lb])} for lb in irrep_order],
         })
     return tables
 
 
 def detect_missing_subgroup_db(text: str) -> bool:
-    """判断输出中是否出现“子群数据库缺失、需要生成”的提示。
-
-    对应 iso 在非特殊 k 点/超胞下询问是否在线生成子群数据库的行为，
-    与官网“Generate isotropy subgroups”的等待场景一致。
-    """
     return "Should the data base be added?" in text
 
 
 def detect_blocked_generation(text: str) -> bool:
-    """判断输出是否表明“参数未选择/不可计算”等阻塞状态。"""
     return "parameters not selected for k vector" in text

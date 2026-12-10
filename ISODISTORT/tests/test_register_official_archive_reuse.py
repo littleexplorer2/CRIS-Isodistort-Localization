@@ -105,6 +105,39 @@ def test_registration_enforces_count_layout_and_k_header(tmp_path):
     with pytest.raises(registrar.RegistrationError, match='disagree'):
         registrar.method2_registration(dict(contract, expected_k_header='other'), archive)
 
+def test_recaptured_query_requires_matching_retirement_and_replacement_bytes(tmp_path):
+    historical = tmp_path / 'output_compare'
+    historical.mkdir()
+    relative = Path('Parent.cif') / '官网' / 'Method2' / 'X' / 'nmod0'
+    candidate = _candidate(tmp_path / 'official_output' / relative, 'X1+_P1', k_header='X, k13 (1/2,1/2,0)')
+    contract = {
+        'parent': 'Parent.cif', 'archive_subdir': 'X/nmod0', 'nmod': 0,
+        'expected_candidates': 1, 'expected_k_header': 'X, k13 (1/2,1/2,0)',
+    }
+    with pytest.raises(registrar.RegistrationError, match='unique retirement evidence'):
+        registrar.recaptured_method2_registration(contract, historical, relative)
+
+    session = tmp_path / '.capture_runs' / 'capture'
+    comparison = session / 'comparison.json'
+    old = (historical / relative).relative_to(tmp_path).as_posix()
+    files = {item.relative_to(candidate).as_posix(): registrar.sha256_file(item)
+             for item in candidate.rglob('*') if item.is_file()}
+    _write(comparison, registrar.json.dumps({
+        'state': 'matched', 'old_archive': old, 'archived': 1,
+        'pairs': [{'new': {'path': candidate.relative_to(tmp_path).as_posix(), 'sha256': files}}],
+    }))
+    _write(session / '旧档清理-X.json', registrar.json.dumps({
+        'scope': old, 'replacement': candidate.parent.relative_to(tmp_path).as_posix(), 'state': 'recycled',
+        'candidates': 1,
+        'comparison_report': comparison.name, 'comparison_sha256': registrar.sha256_file(comparison),
+    }))
+    replaced = registrar.recaptured_method2_registration(contract, historical, relative)
+    assert replaced['action'] == 'register_recaptured_replacement'
+    _write(candidate / 'topas.str', 'changed\n')
+    with pytest.raises(registrar.RegistrationError, match='replacement files differ'):
+        registrar.recaptured_method2_registration(contract, historical, relative)
+
+
 def test_registry_must_stay_outside_archive(tmp_path):
     archive, _method2 = _archive(tmp_path)
     registrar._ensure_outside_archive(tmp_path / 'registry.json', archive)
@@ -119,7 +152,12 @@ def test_local_archive_matches_registered_reuse_contract():
     registered = registrar.json.loads(committed.read_text(encoding='utf-8'))
     rebuilt = registrar.build_registry()
     assert rebuilt['verdict'] == registered['verdict'] == 'pass'
-    # Only the immutable reuse entries are compared: the Method 2/3/4 subtrees may
-    # grow later through the pre-registered new download directories.
-    for key in ('method2_registered_reuse', 'method2_nmod1_status'):
-        assert rebuilt[key] == registered[key], key
+    replacements = {row['query_id']: row for row in rebuilt['method2_recaptured_replacements']}
+    old_entries = {row['query_id']: row for row in registered['method2_registered_reuse']}
+    assert replacements.keys() <= old_entries.keys()
+    assert rebuilt['method2_registered_reuse'] == [row for key, row in old_entries.items() if key not in replacements]
+    for key, row in replacements.items():
+        assert row['candidate_count'] == old_entries[key]['candidate_count']
+        assert row['k_headers'] == old_entries[key]['k_headers']
+        assert row['candidate_nmod_values'] == old_entries[key]['candidate_nmod_values']
+    assert rebuilt['method2_nmod1_status'] == registered['method2_nmod1_status']

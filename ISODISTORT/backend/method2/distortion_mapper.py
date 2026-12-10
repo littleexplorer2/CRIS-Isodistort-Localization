@@ -1,24 +1,6 @@
-"""
-畸变模式映射器 - 将 iso（DISPLAY BUSH）输出的模式基矢映射到每个原子的位移向量
+"""畸变模式映射器 - 将 iso（DISPLAY BUSH）输出的模式基矢映射到每个原子的位移向量。"""
 
-对应阶段四，步骤8：畸变基矢到原子坐标的映射
-
-映射规则（基于实测 DISPLAY BUSH 输出）：
-- BUSH 每个位移列是子群固定子空间的一条独立基矢。
-  ``IsoWrapper`` 已按列拆分，因此这里的每个 ``BushMode`` 恰含一个向量。
-- 若某位点只有一个代表原子行（常见于 Gamma 点均匀模式），则将该位移
-  均匀作用于该位点的全部等效原子。
-- 若某位点有多个代表原子行，每个代表对应模式分裂出的一个子轨道：
-  - 先按**结构真实坐标**解析代表点中的自由参数（如 ``(0,0,z)`` 中的 z
-    取该位点原子的实际坐标，否则两个相反代表点会被解析成同一点）；
-  - 再按“模母相格点等价”（格点平移副本取同一位移，如带心平移）把位点
-    原子分配到各代表；无法匹配的原子按周期最近邻回退。
-
-下游 Method 4 会把这里保留的内部列尺度与官网 complete-mode 的
-child-fractional max-component-one 展示尺度显式区分，并按 primitive-cell
-Cartesian RSS 定义换算 normfactor、As 与 Ap。
-"""
-
+import math
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -29,6 +11,7 @@ import numpy as np
 from pymatgen.core import Lattice, Structure
 from pymatgen.symmetry.groups import SpaceGroup
 
+from backend.input_cif import build_supercell
 from backend.models.iso_mode_models import (
     MicroscopicColumnProvenance,
     ModeIdentity,
@@ -37,16 +20,8 @@ from backend.models.iso_mode_models import (
     validate_signed_cartesian_columns,
 )
 from backend.utils.lattice import as_fraction, centering_primitive_matrix
-from backend.utils.opd_format import (
-    k_star_fraction_vectors,
-    resolve_active_k_star_coordinates,
-)
-from backend.wrappers import (
-    BushMode,
-    DistortionMode,
-    MicroscopicDomainExtensionEvidence,
-    SubgroupInfo,
-)
+from backend.utils.opd_format import k_star_fraction_vectors, resolve_active_k_star_coordinates
+from backend.wrappers import BushMode, DistortionMode, MicroscopicDomainExtensionEvidence, SubgroupInfo
 from backend.wrappers.iso_wrapper import (
     microscopic_bush_column_digest,
     microscopic_bush_row_digest,
@@ -55,13 +30,10 @@ from backend.wrappers.iso_wrapper import (
     validate_microscopic_distortion_mode_source,
     validate_microscopic_domain_extension_bindings,
 )
-from backend.input_cif import build_supercell
 
-MappedColumnRelationStatus = Literal[
-    "canonical",
-    "unverified",
-    "scalar_verified",
-]
+MappedColumnRelationStatus = Literal["canonical", "unverified", "scalar_verified"]
+_LETTER_AXIS = {"x": 0, "y": 1, "z": 2, "a": 0, "b": 1, "g": 2}
+_TERM_RE = re.compile(r"(?P<sign>[+-]?)(?:(?P<coeff>(?:\d+(?:\.\d*)?|\.\d+)(?:/[1-9]\d*)?)(?P<alpha>[a-zA-Z]+)?|(?P<bare_alpha>[a-zA-Z]+))")
 
 
 @dataclass(frozen=True)
@@ -82,64 +54,38 @@ class MappedMicroscopicColumn:
     domain_extension_evidence: MicroscopicDomainExtensionEvidence | None = None
 
     def __post_init__(self) -> None:
-        if not self.mode_id.strip() or not self.amplitude_key.strip():
-            raise ValueError("mapped microscopic columns require stable mode and amplitude IDs")
-        if not self.frame_id.strip():
-            raise ValueError("mapped microscopic column frame ID cannot be empty")
-        if not self.atom_order_id.strip():
-            raise ValueError("mapped microscopic column atom-order ID cannot be empty")
-        atom_ids = tuple(str(value).strip() for value in self.atom_ids)
-        if not atom_ids or any(not value for value in atom_ids):
-            raise ValueError("mapped microscopic column atom IDs cannot be empty")
-        if len(set(atom_ids)) != len(atom_ids):
-            raise ValueError("mapped microscopic column atom IDs must be unique")
-        if self.atom_order_id != microscopic_atom_order_id(atom_ids):
+        if not (self.mode_id.strip() and self.amplitude_key.strip() and self.frame_id.strip() and self.atom_order_id.strip()):
+            raise ValueError("mapped microscopic columns require nonempty mode, amplitude, frame, and atom-order IDs")
+        aids = tuple(str(v).strip() for v in self.atom_ids)
+        if not aids or any(not v for v in aids) or len(set(aids)) != len(aids):
+            raise ValueError("mapped microscopic column atom IDs must be nonempty and unique")
+        if self.atom_order_id != microscopic_atom_order_id(aids):
             raise ValueError("mapped microscopic atom-order ID does not match its atom IDs")
-        identity = self.mode_identity
-        if identity is None:
+        if self.mode_identity is None:
             raise ValueError("mapped microscopic column requires a ModeIdentity")
-        validate_microscopic_mode_source(
-            identity,
-            self.provenance,
-            mode_id=self.mode_id,
-            require_resolved_provenance=True,
-        )
-        if self.provenance.source_frame_id != self.frame_id:
-            raise ValueError("mapped microscopic provenance frame mismatch")
-        if self.provenance.source_atom_order_id != self.atom_order_id:
-            raise ValueError("mapped microscopic provenance atom-order mismatch")
-        extension = self.domain_extension_evidence
-        if extension is not None and (
-            extension.canonical_source_column_token
-            != self.provenance.exact_source_token
-        ):
-            raise ValueError("mapped domain extension is bound to another source column")
-        if extension is not None and (
-            extension.canonical_source_order_key != self.provenance.source_order_key
-        ):
-            raise ValueError("mapped domain extension is bound to another source index")
-        array = np.asarray(self.displacements, dtype=float)
-        if array.ndim != 2 or array.shape[1] != 3 or not np.all(np.isfinite(array)):
-            raise ValueError("mapped microscopic displacement must be finite (n_atoms, 3)")
-        if array.shape[0] != len(atom_ids):
-            raise ValueError("mapped microscopic atom IDs must match displacement rows")
-        immutable = np.array(array, dtype=float, copy=True)
-        immutable.setflags(write=False)
-        object.__setattr__(self, "atom_ids", atom_ids)
-        object.__setattr__(self, "displacements", immutable)
-        scale = self.current_over_canonical_signed_scale
-        residual = self.cartesian_residual_angstrom
+        validate_microscopic_mode_source(self.mode_identity, self.provenance, mode_id=self.mode_id, require_resolved_provenance=True)
+        if self.provenance.source_frame_id != self.frame_id or self.provenance.source_atom_order_id != self.atom_order_id:
+            raise ValueError("mapped microscopic provenance frame or atom-order mismatch")
+        ext = self.domain_extension_evidence
+        if ext is not None and (ext.canonical_source_column_token != self.provenance.exact_source_token or ext.canonical_source_order_key != self.provenance.source_order_key):
+            raise ValueError("mapped domain extension is bound to another source column or index")
+        arr = np.asarray(self.displacements, dtype=float)
+        if arr.ndim != 2 or arr.shape != (len(aids), 3) or not np.all(np.isfinite(arr)):
+            raise ValueError("mapped microscopic displacement must be finite (n_atoms, 3) matching atom IDs")
+        imm = np.array(arr, dtype=float, copy=True)
+        imm.setflags(write=False)
+        object.__setattr__(self, "atom_ids", aids)
+        object.__setattr__(self, "displacements", imm)
+        sc, res = self.current_over_canonical_signed_scale, self.cartesian_residual_angstrom
         if self.relation_status == "unverified":
-            if scale is not None or residual is not None:
+            if sc is not None or res is not None:
                 raise ValueError("unverified mapped columns cannot expose scalar diagnostics")
         elif self.relation_status == "canonical":
-            if scale != 1.0 or residual != 0.0:
+            if sc != 1.0 or res != 0.0:
                 raise ValueError("canonical mapped columns require unit scale and zero residual")
         elif self.relation_status == "scalar_verified":
-            if scale is None or not np.isfinite(scale) or scale == 0.0:
-                raise ValueError("verified mapped columns require one finite nonzero scale")
-            if residual is None or not np.isfinite(residual) or residual < 0:
-                raise ValueError("verified mapped columns require a finite residual")
+            if sc is None or not np.isfinite(sc) or sc == 0.0 or res is None or not np.isfinite(res) or res < 0:
+                raise ValueError("verified mapped columns require finite nonzero scale and non-negative residual")
         else:
             raise ValueError("unknown mapped microscopic column relation status")
 
@@ -151,172 +97,83 @@ class _ExactTranslationLattice:
     metric: Lattice
 
 
-def _make_exact_translation_lattice(
-    basis: Sequence[Sequence[Fraction | int]],
-    parent_lattice: np.ndarray,
-) -> _ExactTranslationLattice:
-    exact_basis = tuple(
-        tuple(Fraction(value) for value in row) for row in basis
-    )
-    float_basis = np.asarray(exact_basis, dtype=float)
-    if float_basis.shape != (3, 3) or abs(float(np.linalg.det(float_basis))) < 1e-12:
+def _make_exact_translation_lattice(basis: Sequence[Sequence[Fraction | int]], parent_lattice: np.ndarray) -> _ExactTranslationLattice:
+    eb = tuple(tuple(Fraction(v) for v in row) for row in basis)
+    fb, lat = np.asarray(eb, dtype=float), np.asarray(parent_lattice, dtype=float)
+    if fb.shape != (3, 3) or abs(float(np.linalg.det(fb))) < 1e-12:
         raise ValueError("exact translation lattice must be nonsingular 3x3")
-    lattice = np.asarray(parent_lattice, dtype=float)
-    if lattice.shape != (3, 3) or not np.all(np.isfinite(lattice)):
+    if lat.shape != (3, 3) or not np.all(np.isfinite(lat)):
         raise ValueError("parent lattice must be finite 3x3")
-    return _ExactTranslationLattice(
-        basis=exact_basis,
-        inverse=np.linalg.inv(float_basis),
-        metric=Lattice(float_basis @ lattice),
-    )
+    return _ExactTranslationLattice(eb, np.linalg.inv(fb), Lattice(fb @ lat))
 
 
-def _snap_to_exact_translation(
-    parent_delta: np.ndarray,
-    lattice: _ExactTranslationLattice,
-    cartesian_tolerance: float,
-) -> tuple[Fraction, Fraction, Fraction] | None:
-    """Return the nearest proven lattice translation, or ``None``.
-
-    Floating coordinates are used only to choose and tolerance-check the
-    nearest lattice image in the physical metric.  The returned translation
-    is rebuilt from the integer image and exact rational basis, so downstream
-    phase authorization never rounds a floating ``k dot t`` value.
-    """
-
+def _snap_to_exact_translation(parent_delta: np.ndarray, lattice: _ExactTranslationLattice, cartesian_tolerance: float) -> tuple[Fraction, Fraction, Fraction] | None:
     delta = np.asarray(parent_delta, dtype=float)
     if delta.shape != (3,) or not np.all(np.isfinite(delta)):
         return None
-    fractional = delta @ lattice.inverse
-    distance, image = lattice.metric.get_distance_and_image(
-        fractional,
-        np.zeros(3),
-    )
-    if float(distance) > cartesian_tolerance:
+    dist, image = lattice.metric.get_distance_and_image(delta @ lattice.inverse, np.zeros(3))
+    if float(dist) > cartesian_tolerance:
         return None
-    coefficients = tuple(int(value) for value in image)
-    return tuple(
-        sum(
-            Fraction(coefficients[row]) * lattice.basis[row][column]
-            for row in range(3)
-        )
-        for column in range(3)
-    )
+    coeffs = tuple(int(v) for v in image)
+    return tuple(sum(Fraction(coeffs[r]) * lattice.basis[r][c] for r in range(3)) for c in range(3))  # type: ignore[return-value]
 
 
-def _has_exact_unit_phase(
-    k_arms: Sequence[Sequence[Fraction]],
-    translation: Sequence[Fraction],
-) -> bool:
-    return all(
-        sum(
-            Fraction(arm[index]) * Fraction(translation[index])
-            for index in range(3)
-        ).denominator == 1
-        for arm in k_arms
-    )
+def _has_exact_unit_phase(k_arms: Sequence[Sequence[Fraction]], translation: Sequence[Fraction]) -> bool:
+    return all(sum(Fraction(arm[i]) * Fraction(translation[i]) for i in range(3)).denominator == 1 for arm in k_arms)
 
 
 def verify_mapped_microscopic_columns(
-    canonical: Sequence[MappedMicroscopicColumn],
-    current: Sequence[MappedMicroscopicColumn],
-    reference_lattice: Sequence[Sequence[float]],
-    *,
-    rtol: float = 1e-8,
-    atol_angstrom: float = 1e-10,
+    canonical: Sequence[MappedMicroscopicColumn], current: Sequence[MappedMicroscopicColumn],
+    reference_lattice: Sequence[Sequence[float]], *, rtol: float = 1e-8, atol_angstrom: float = 1e-10,
 ) -> tuple[MappedMicroscopicColumn, ...]:
-    """Bind current columns to canonical sources and reject column mixing."""
-
-    if len(canonical) == 0 or len(current) == 0:
+    if not canonical or not current:
         raise ValueError("mapped microscopic column sets cannot be empty")
-    canonical_by_id = {column.mode_id: column for column in canonical}
-    current_by_id = {column.mode_id: column for column in current}
-    if len(canonical_by_id) != len(canonical):
-        raise ValueError("canonical mapped microscopic mode IDs are not unique")
-    if len(current_by_id) != len(current):
-        raise ValueError("current mapped microscopic mode IDs are not unique")
-    if set(canonical_by_id) != set(current_by_id):
+    c_by_id, cur_by_id = {c.mode_id: c for c in canonical}, {c.mode_id: c for c in current}
+    if len(c_by_id) != len(canonical) or len(cur_by_id) != len(current):
+        raise ValueError("mapped microscopic mode IDs are not unique")
+    if set(c_by_id) != set(cur_by_id):
         raise ValueError("mapped microscopic source columns are missing or unexpected")
-    if len({column.frame_id for column in canonical}) != 1:
-        raise ValueError("canonical mapped microscopic columns use multiple frames")
-    if len({column.atom_order_id for column in canonical}) != 1:
-        raise ValueError("canonical mapped microscopic columns use multiple atom orders")
-    if len({column.atom_ids for column in canonical}) != 1:
-        raise ValueError("canonical mapped microscopic columns use inconsistent atom ID orders")
+    if len({(c.frame_id, c.atom_order_id, c.atom_ids) for c in canonical}) != 1:
+        raise ValueError("canonical mapped microscopic columns use inconsistent frame or atom order")
 
-    ordered_canonical = list(canonical)
-    ordered_current = [current_by_id[column.mode_id] for column in ordered_canonical]
-    for source, candidate in zip(ordered_canonical, ordered_current, strict=True):
-        if source.relation_status != "canonical":
+    ord_c = list(canonical)
+    ord_cur = [cur_by_id[c.mode_id] for c in ord_c]
+    for src, cand in zip(ord_c, ord_cur, strict=True):
+        if src.relation_status != "canonical":
             raise ValueError("canonical mapped source column is not marked canonical")
-        if source.mode_identity != candidate.mode_identity:
-            raise ValueError("mapped microscopic mode identity mismatch")
-        if source.amplitude_key != candidate.amplitude_key:
-            raise ValueError("mapped microscopic amplitude-key mismatch")
-        if source.frame_id != candidate.frame_id:
-            raise ValueError("mapped microscopic mode frame mismatch")
-        if source.atom_order_id != candidate.atom_order_id:
-            raise ValueError("mapped microscopic atom-order mismatch")
-        if source.atom_ids != candidate.atom_ids:
-            raise ValueError("mapped microscopic atom ID order mismatch")
-        if source.provenance != candidate.provenance:
-            raise ValueError("mapped microscopic exact source provenance mismatch")
-        if source.domain_extension_evidence != candidate.domain_extension_evidence:
-            raise ValueError("mapped microscopic domain-extension evidence mismatch")
+        for attr, lbl in (
+            ("mode_identity", "mode identity"), ("amplitude_key", "amplitude-key"), ("frame_id", "mode frame"),
+            ("atom_order_id", "atom-order"), ("atom_ids", "atom ID order"), ("provenance", "exact source provenance"),
+            ("domain_extension_evidence", "domain-extension evidence"),
+        ):
+            if getattr(src, attr) != getattr(cand, attr):
+                raise ValueError(f"mapped microscopic {lbl} mismatch")
 
-    alignment = validate_signed_cartesian_columns(
-        [column.displacements for column in ordered_canonical],
-        [column.displacements for column in ordered_current],
-        np.asarray(reference_lattice, dtype=float),
-        rtol=rtol,
-        atol=atol_angstrom,
-    )
-    if not alignment.matched:
-        raise ValueError(
-            "mapped microscopic columns are not uniquely signed-scaled sources: "
-            + alignment.reason
-        )
-    if alignment.canonical_to_current != tuple(range(len(ordered_canonical))):
+    al = validate_signed_cartesian_columns([c.displacements for c in ord_c], [c.displacements for c in ord_cur], np.asarray(reference_lattice, dtype=float), rtol=rtol, atol=atol_angstrom)
+    if not al.matched:
+        raise ValueError("mapped microscopic columns are not uniquely signed-scaled sources: " + al.reason)
+    if al.canonical_to_current != tuple(range(len(ord_c))):
         raise ValueError("mapped microscopic column data are attached to the wrong source IDs")
     return tuple(
-        replace(
-            candidate,
-            relation_status="scalar_verified",
-            current_over_canonical_signed_scale=scale,
-            cartesian_residual_angstrom=residual,
-        )
-        for candidate, scale, residual in zip(
-            ordered_current,
-            alignment.current_over_canonical_scales,
-            alignment.cartesian_residuals,
-            strict=True,
-        )
+        replace(cand, relation_status="scalar_verified", current_over_canonical_signed_scale=sc, cartesian_residual_angstrom=res)
+        for cand, sc, res in zip(ord_cur, al.current_over_canonical_scales, al.cartesian_residuals, strict=True)
     )
+
+
+def _check_direct_bush_digests(mode: DistortionMode, provenance: MicroscopicColumnProvenance, prefix: str, vec_word: str = "vectors") -> None:
+    if microscopic_bush_row_digest(mode.bush_modes) != provenance.exact_row_digest:
+        raise ValueError(f"{prefix} rows differ from exact source provenance")
+    if microscopic_bush_source_float_column_digest(mode.bush_modes) != provenance.source_float_column_digest:
+        raise ValueError(f"{prefix} {vec_word} differ from exact source provenance")
 
 
 class DistortionMapper:
-    """
-    畸变模式 -> 原子位移 映射器
+    """畸变模式 -> 原子位移 映射器。"""
 
-    负责将 iso 计算出的抽象模式基矢，转化为每个原子的实际位移向量。
-    """
-
-
-    def map_modes_to_atoms(self, structure: Structure,
-                           wyckoff_sites: list[dict],
-                           modes: list[DistortionMode], *,
-                           subgroup_context: SubgroupInfo | None = None) -> dict:
-        """Compatibility adapter for complete BUSH columns on the parent cell.
-
-        The requested cell is explicitly the identity cell. Use the child-cell
-        API for general k/subgroups. Missing representatives, conflicting arrows
-        and incomplete provenance follow that API's strict checks; a single row
-        does not authorize uniform copying, nearest-site filling or orbit mixing.
-        """
-        mapped = self.map_bush_modes_to_supercell(
-            structure, wyckoff_sites, modes, np.eye(3).tolist(),
-            subgroup_context=subgroup_context,
-        )
+    def map_modes_to_atoms(
+        self, structure: Structure, wyckoff_sites: list[dict], modes: list[DistortionMode], *, subgroup_context: SubgroupInfo | None = None,
+    ) -> dict:
+        mapped = self.map_bush_modes_to_supercell(structure, wyckoff_sites, modes, np.eye(3).tolist(), subgroup_context=subgroup_context)
         result = {}
         for mode in modes:
             key = str(mode.amplitude_key or mode.irrep_label)
@@ -324,162 +181,72 @@ class DistortionMapper:
                 raise ValueError("BUSH modes require unique amplitude keys")
             letter = mode.wyckoff_site or ""
             if not letter:
-                nonzero_letters = {
-                    bush.wyckoff_letter for bush in mode.bush_modes
-                    if any(np.any(np.asarray(vector, dtype=float))
-                           for vector in bush.displacements)
-                }
-                if len(nonzero_letters) == 1:
-                    letter = next(iter(nonzero_letters))
-            result[key] = {"mode": mode, "displacements": mapped[key],
-                           "wyckoff_letter": letter}
+                nz = {b.wyckoff_letter for b in mode.bush_modes if any(np.any(np.asarray(v, dtype=float)) for v in b.displacements)}
+                if len(nz) == 1:
+                    letter = next(iter(nz))
+            result[key] = {"mode": mode, "displacements": mapped[key], "wyckoff_letter": letter}
         return result
 
     def map_bush_modes_to_supercell(
-        self,
-        structure: Structure,
-        wyckoff_sites: list[dict],
-        modes: list[DistortionMode],
-        basis_vectors: list[list[float]],
-        *,
-        cartesian_tolerance: float = 1e-4,
-        subgroup_operations: Sequence[object] | None = None,
-        subgroup_translation_lattice: Sequence[Sequence[float]] | None = None,
-        subgroup_context: SubgroupInfo | None = None,
+        self, structure: Structure, wyckoff_sites: list[dict], modes: list[DistortionMode], basis_vectors: list[list[float]], *,
+        cartesian_tolerance: float = 1e-4, subgroup_operations: Sequence[object] | None = None,
+        subgroup_translation_lattice: Sequence[Sequence[float]] | None = None, subgroup_context: SubgroupInfo | None = None,
     ) -> dict[str, np.ndarray]:
-        """Map complete DISPLAY BUSH basis vectors directly to the child cell.
-
-        BUSH continuation rows already contain the relative signs/phases on
-        every representative atom of the selected isotropy subgroup.  For a
-        child basis ``B`` (rows in parent fractional coordinates), a child
-        atom at parent coordinate ``x`` belongs to a BUSH representative
-        ``p`` precisely when ``x-p`` belongs to the subgroup's *primitive*
-        translation lattice ``T_H``.  Its arrow is transformed to the printed
-        conventional child basis as ``du_child = du_parent @ inv(B)``.  The
-        distinction matters for A/B/C/I/F/R centered child groups.
-
-        This is deliberately different from reconstructing every mode with a
-        cosine of the *primary* k vector: a single BUSH table can also contain
-        secondary irreps at GM/X/N/etc., each with its own phase pattern.
-        Missing or conflicting representatives are treated as invalid output
-        rather than silently replaced by a guessed Bloch phase.
-        """
         if not modes:
             return {}
         basis = np.asarray(basis_vectors, dtype=float)
-        if basis.shape != (3, 3) or not np.all(np.isfinite(basis)):
-            raise ValueError("subgroup basis must be a finite 3x3 matrix")
-        det = float(np.linalg.det(basis))
-        if abs(det) < 1e-12:
-            raise ValueError("subgroup basis vectors must be linearly independent")
+        if basis.shape != (3, 3) or not np.all(np.isfinite(basis)) or abs(float(np.linalg.det(basis))) < 1e-12:
+            raise ValueError("subgroup basis must be a finite nonsingular 3x3 matrix")
         if cartesian_tolerance <= 0 or not np.isfinite(cartesian_tolerance):
             raise ValueError("cartesian_tolerance must be finite and positive")
 
         child = build_supercell(structure, basis)
-        inverse = np.linalg.inv(basis)
-        translation_basis = np.asarray(
-            subgroup_translation_lattice
-            if subgroup_translation_lattice is not None
-            else basis,
-            dtype=float,
-        )
-        if (
-            translation_basis.shape != (3, 3)
-            or not np.all(np.isfinite(translation_basis))
-            or abs(float(np.linalg.det(translation_basis))) < 1e-12
-        ):
-            raise ValueError(
-                "subgroup primitive translation lattice must be a finite "
-                "nonsingular 3x3 matrix"
-            )
-        translation_inverse = np.linalg.inv(translation_basis)
-        parent_lattice = np.asarray(structure.lattice.matrix, dtype=float)
-        translation_metric = Lattice(translation_basis @ parent_lattice)
-        parent_translation_lattices: dict[int, _ExactTranslationLattice] = {}
+        inv_basis = np.linalg.inv(basis)
+        t_basis = np.asarray(subgroup_translation_lattice if subgroup_translation_lattice is not None else basis, dtype=float)
+        if t_basis.shape != (3, 3) or not np.all(np.isfinite(t_basis)) or abs(float(np.linalg.det(t_basis))) < 1e-12:
+            raise ValueError("subgroup primitive translation lattice must be a finite nonsingular 3x3 matrix")
+        t_inv = np.linalg.inv(t_basis)
+        parent_lat = np.asarray(structure.lattice.matrix, dtype=float)
+        t_metric = Lattice(t_basis @ parent_lat)
+        sub_t_cart = np.asarray(t_metric.matrix, dtype=float)
+        sub_fast = cartesian_tolerance * float(np.linalg.norm(np.linalg.inv(sub_t_cart), ord=2)) < 0.45
+
+        parent_t_lats: dict[int, _ExactTranslationLattice] = {}
         parent_coords = np.asarray(structure.frac_coords, dtype=float)
         child_as_parent = np.asarray(child.frac_coords, dtype=float) @ basis
 
-        # A canonical microscopic column may have been extended from ISO's
-        # sparse row domain onto the complete BUSH domain.  In that case the
-        # working rows are intentionally different from the direct-query rows;
-        # the immutable extension evidence, rather than the direct row digest,
-        # is the scientific binding.  Validate complete extension groups once
-        # up front and bind every current full-domain column to its recorded
-        # digest.  Direct columns continue to use the stricter source-row and
-        # source-vector checks below.
-        extension_bindings = []
+        ext_bindings = []
         for mode in modes:
-            extension = mode.microscopic_domain_extension
-            if extension is None:
+            if (ext := mode.microscopic_domain_extension) is None:
                 continue
-            identity = mode.mode_identity
-            provenance = mode.microscopic_provenance
-            if identity is None or provenance is None:
-                raise ValueError(
-                    "domain-extended microscopic mode lacks source evidence"
-                )
-            if (
-                microscopic_bush_column_digest(mode.bush_modes)
-                != extension.extended_column_digest
-            ):
-                raise ValueError(
-                    "domain-extended microscopic mode differs from its "
-                    "verified full-domain column"
-                )
-            extension_bindings.append((identity, provenance, extension))
-        validate_microscopic_domain_extension_bindings(extension_bindings)
+            if mode.mode_identity is None or mode.microscopic_provenance is None:
+                raise ValueError("domain-extended microscopic mode lacks source evidence")
+            if microscopic_bush_column_digest(mode.bush_modes) != ext.extended_column_digest:
+                raise ValueError("domain-extended microscopic mode differs from its verified full-domain column")
+            ext_bindings.append((mode.mode_identity, mode.microscopic_provenance, ext))
+        validate_microscopic_domain_extension_bindings(ext_bindings)
 
-        # Map each generated child atom back to one actual parent-cell site.
-        # The species check prevents coincident special positions belonging to
-        # different chemical orbits from being conflated.
-        child_parent_index: list[int] = []
-        for child_index, coord in enumerate(child_as_parent):
-            best_index = -1
-            best_distance = float("inf")
-            for parent_index, parent_coord in enumerate(parent_coords):
-                if child[child_index].species != structure[parent_index].species:
-                    continue
-                # Component-wise wrapping of fractional coordinates is not a
-                # nearest-image construction in a skew cell.  The direct-
-                # lattice metric must choose the integer image that minimizes
-                # ``||(coord-parent_coord-n) B||``.
-                distance = float(
-                    structure.lattice.get_distance_and_image(
-                        parent_coord, coord,
-                    )[0]
-                )
-                if distance < best_distance:
-                    best_index = parent_index
-                    best_distance = distance
-            if best_index < 0 or best_distance > cartesian_tolerance:
-                raise ValueError(
-                    "cannot map child atom to a chemically matching parent site: "
-                    f"child index {child_index}, residual {best_distance:.6g} Å"
-                )
-            child_parent_index.append(best_index)
+        child_parent_idx: list[int] = []
+        for ci, coord in enumerate(child_as_parent):
+            best_i, best_d = -1, float("inf")
+            for pi, pcoord in enumerate(parent_coords):
+                if child[ci].species == structure[pi].species:
+                    d = float(structure.lattice.get_distance_and_image(pcoord, coord)[0])
+                    if d < best_d:
+                        best_i, best_d = pi, d
+            if best_i < 0 or best_d > cartesian_tolerance:
+                raise ValueError(f"cannot map child atom to a chemically matching parent site: child index {ci}, residual {best_d:.6g} Å")
+            child_parent_idx.append(best_i)
 
-        parent_groups: list[tuple[str, str, set[int], list[int], dict]] = []
-        for site_info in wyckoff_sites:
-            indices = [int(value) for value in site_info["equivalent_indices"]]
-            parent_groups.append((
-                str(site_info["wyckoff_letter"]),
-                str(site_info.get("orbit_id") or ""),
-                set(indices),
-                indices,
-                site_info,
-            ))
-
-        operation_data: list[tuple[np.ndarray, np.ndarray]] = []
-        for operation in subgroup_operations or ():
-            rotation = np.asarray(operation.rotation, dtype=float)
-            translation = np.asarray(
-                operation.translation, dtype=float,
-            )
-            if rotation.shape != (3, 3) or translation.shape != (3,):
+        parent_groups = [(str(s["wyckoff_letter"]), str(s.get("orbit_id") or ""), {int(v) for v in s["equivalent_indices"]}, [int(v) for v in s["equivalent_indices"]], s) for s in wyckoff_sites]
+        op_data: list[tuple[np.ndarray, np.ndarray]] = []
+        for op in subgroup_operations or ():
+            rot, tr = np.asarray(op.rotation, dtype=float), np.asarray(op.translation, dtype=float)
+            if rot.shape != (3, 3) or tr.shape != (3,):
                 raise ValueError("subgroup Seitz operations must contain R(3x3), t(3)")
-            operation_data.append((rotation, translation))
-        if not operation_data:
-            operation_data.append((np.eye(3), np.zeros(3)))
+            op_data.append((rot, tr))
+        if not op_data:
+            op_data.append((np.eye(3), np.zeros(3)))
 
         result: dict[str, np.ndarray] = {}
         for mode in modes:
@@ -488,553 +255,243 @@ class DistortionMapper:
                 raise ValueError("DISPLAY BUSH mode has no stable amplitude key")
             parent_arrows = np.zeros((len(child), 3), dtype=float)
             assigned = np.zeros(len(child), dtype=bool)
-            target_letter = str(mode.wyckoff_site or "")
-            target_orbit = str(getattr(mode, "wyckoff_orbit_id", "") or "")
-
-            # ISO can print a microscopic column over fewer cells than the
-            # selected subgroup basis. It may be repeated only by parent
-            # translations with unit phase on every *active* arm proven by
-            # that exact VECTOR source column. Without immutable active-arm
-            # provenance, retain the conservative full-star rule.
-            identity = mode.mode_identity
-            provenance = mode.microscopic_provenance
-            exact_k_coordinates: tuple[str, ...] = ()
-            source_evidence_validated = False
-            if (
-                identity is not None
-                and identity.status == "verified"
-                and identity.source == "iso_microscopic"
-                and len(identity.k_coordinates) == 3
-            ):
-                exact_k_coordinates = identity.k_coordinates
-            elif identity is not None and identity.status == "partial":
-                # A direction-resolved ISO column is intentionally ``partial``
-                # until its whole Cartesian space has been compared with the
-                # child-fixed reference space.  That comparison can itself
-                # require repeating a sparse microscopic table over parent
-                # translations, so requiring final ``verified`` status here
-                # creates a circular dependency.  Authorize only the exact k
-                # fact needed for that repetition, after validating every
-                # immutable query/context field and the untouched source rows.
-                if provenance is None or subgroup_context is None:
-                    raise ValueError(
-                        "partial microscopic mode requires source provenance "
-                        "and subgroup context before child-cell mapping"
-                    )
-                provisional_identity = replace(
-                    identity,
-                    status="verified",
-                    reason=None,
-                )
-                provisional_mode = replace(
-                    mode,
-                    mode_identity=provisional_identity,
-                )
+            t_letter, t_orbit = str(mode.wyckoff_site or ""), str(getattr(mode, "wyckoff_orbit_id", "") or "")
+            ident, prov = mode.mode_identity, mode.microscopic_provenance
+            exact_k: tuple[str, ...] = ()
+            validated = False
+            if ident is not None and ident.status == "verified" and ident.source == "iso_microscopic" and len(ident.k_coordinates) == 3:
+                exact_k = ident.k_coordinates
+            elif ident is not None and ident.status == "partial":
+                if prov is None or subgroup_context is None:
+                    raise ValueError("partial microscopic mode requires source provenance and subgroup context before child-cell mapping")
                 try:
-                    validate_microscopic_distortion_mode_source(
-                        provisional_mode,
-                        subgroup_context,
-                    )
+                    validate_microscopic_distortion_mode_source(replace(mode, mode_identity=replace(ident, status="verified", reason=None)), subgroup_context)
                 except ValueError as exc:
-                    raise ValueError(
-                        "partial microscopic mode source evidence is inconsistent"
-                    ) from exc
-                if provenance.query_order is None:
-                    raise ValueError(
-                        "partial microscopic mode query assignment is unresolved"
-                    )
-                if microscopic_bush_row_digest(mode.bush_modes) != (
-                    provenance.exact_row_digest
-                ):
-                    raise ValueError(
-                        "partial microscopic mode rows differ from exact source provenance"
-                    )
-                if microscopic_bush_source_float_column_digest(mode.bush_modes) != (
-                    provenance.source_float_column_digest
-                ):
-                    raise ValueError(
-                        "partial microscopic mode vectors differ from exact source provenance"
-                    )
-                exact_k_coordinates = identity.k_coordinates
-                source_evidence_validated = True
+                    raise ValueError("partial microscopic mode source evidence is inconsistent") from exc
+                if prov.query_order is None:
+                    raise ValueError("partial microscopic mode query assignment is unresolved")
+                _check_direct_bush_digests(mode, prov, "partial microscopic mode")
+                exact_k, validated = ident.k_coordinates, True
 
-            active_k_coordinates: tuple[tuple[str, ...], ...] = ()
-            if provenance is not None and provenance.source_active_k_coordinates:
+            active_k: tuple[tuple[str, ...], ...] = ()
+            if prov is not None and prov.source_active_k_coordinates:
                 if subgroup_context is None:
-                    raise ValueError(
-                        "active-arm microscopic provenance requires subgroup context"
-                    )
-                if not source_evidence_validated:
+                    raise ValueError("active-arm microscopic provenance requires subgroup context")
+                if not validated:
                     try:
-                        validate_microscopic_distortion_mode_source(
-                            mode,
-                            subgroup_context,
-                        )
+                        validate_microscopic_distortion_mode_source(mode, subgroup_context)
                     except ValueError as exc:
-                        raise ValueError(
-                            "active-arm microscopic source evidence is inconsistent"
-                        ) from exc
-                    if provenance.query_order is None:
-                        raise ValueError(
-                            "active-arm microscopic query assignment is unresolved"
-                        )
+                        raise ValueError("active-arm microscopic source evidence is inconsistent") from exc
+                    if prov.query_order is None:
+                        raise ValueError("active-arm microscopic query assignment is unresolved")
                     if mode.microscopic_domain_extension is None:
-                        if microscopic_bush_row_digest(mode.bush_modes) != (
-                            provenance.exact_row_digest
-                        ):
-                            raise ValueError(
-                                "active-arm microscopic rows differ from exact "
-                                "source provenance"
-                            )
-                        if (
-                            microscopic_bush_source_float_column_digest(
-                                mode.bush_modes
-                            )
-                            != provenance.source_float_column_digest
-                        ):
-                            raise ValueError(
-                                "active-arm microscopic vectors differ from exact "
-                                "source provenance"
-                            )
-                recomputed_active = resolve_active_k_star_coordinates(
-                    provenance.source_k_coordinates,
-                    provenance.source_parent_sg,
-                    provenance.source_direction_symbol,
-                    provenance.source_column_index,
-                    subgroup_translation_lattice=(
-                        microscopic_subgroup_translation_lattice(subgroup_context)
-                    ),
+                        _check_direct_bush_digests(mode, prov, "active-arm microscopic")
+                recomp = resolve_active_k_star_coordinates(
+                    prov.source_k_coordinates, prov.source_parent_sg, prov.source_direction_symbol, prov.source_column_index,
+                    subgroup_translation_lattice=microscopic_subgroup_translation_lattice(subgroup_context),
                 )
-                if (
-                    recomputed_active.coordinates
-                    != provenance.source_active_k_coordinates
-                    or recomputed_active.resolution_kind
-                    != provenance.source_active_k_resolution_kind
-                ):
-                    raise ValueError(
-                        "active-arm microscopic provenance disagrees with its exact VECTOR"
-                    )
-                # For a compatible envelope this intentionally makes the
-                # downstream unit-phase repetition gate stricter: repetition
-                # is permitted only when every compatible arm has phase one.
-                active_k_coordinates = provenance.source_active_k_coordinates
+                if recomp.coordinates != prov.source_active_k_coordinates or recomp.resolution_kind != prov.source_active_k_resolution_kind:
+                    raise ValueError("active-arm microscopic provenance disagrees with its exact VECTOR")
+                active_k = prov.source_active_k_coordinates
 
             phase_arms: tuple[tuple[Fraction, Fraction, Fraction], ...] = ()
-            parent_translation_lattice: _ExactTranslationLattice | None = None
-            if exact_k_coordinates:
-                k_coords = exact_k_coordinates
-                if active_k_coordinates:
-                    phase_arms = tuple(
-                        tuple(Fraction(value) for value in arm)
-                        for arm in active_k_coordinates
-                    )
-                else:
-                    # Legacy or hand-built sparse modes have no per-column
-                    # arm proof and therefore retain the full exact star.
-                    phase_arms = tuple(
-                        k_star_fraction_vectors(
-                            k_coords,
-                            identity.parent_sg if identity is not None else 0,
-                        )
-                    )
-                source_parent_sg = (
-                    provenance.source_parent_sg
-                    if provenance is not None
-                    else identity.parent_sg
-                )
-                parent_translation_lattice = parent_translation_lattices.get(
-                    source_parent_sg
-                )
-                if parent_translation_lattice is None:
-                    centering = SpaceGroup.from_int_number(
-                        source_parent_sg
-                    ).symbol[0]
-                    parent_translation_lattice = _make_exact_translation_lattice(
-                        centering_primitive_matrix(centering),
-                        parent_lattice,
-                    )
-                    parent_translation_lattices[source_parent_sg] = (
-                        parent_translation_lattice
-                    )
+            p_tlat: _ExactTranslationLattice | None = None
+            if exact_k:
+                phase_arms = tuple(tuple(Fraction(v) for v in arm) for arm in active_k) if active_k else tuple(k_star_fraction_vectors(exact_k, ident.parent_sg if ident is not None else 0))  # type: ignore[assignment]
+                psg = prov.source_parent_sg if prov is not None else ident.parent_sg  # type: ignore[union-attr]
+                if (p_tlat := parent_t_lats.get(psg)) is None:
+                    p_tlat = parent_t_lats[psg] = _make_exact_translation_lattice(centering_primitive_matrix(SpaceGroup.from_int_number(psg).symbol[0]), parent_lat)
 
-            for (
-                letter,
-                orbit_id,
-                parent_index_set,
-                parent_indices,
-                site_info,
-            ) in parent_groups:
-                if target_letter and letter != target_letter:
+            for letter, orbit_id, p_set, p_indices, sinfo in parent_groups:
+                if (t_letter and letter != t_letter) or (t_orbit and orbit_id != t_orbit):
                     continue
-                if target_orbit and orbit_id != target_orbit:
-                    continue
-                bushes = [
-                    bush for bush in mode.bush_modes
-                    if str(bush.wyckoff_letter) == letter
-                ]
+                bushes = [b for b in mode.bush_modes if str(b.wyckoff_letter) == letter]
                 if not bushes:
                     continue
                 reps: list[tuple[np.ndarray, np.ndarray]] = []
-                for bush in bushes:
-                    if len(bush.displacements) != 1:
-                        raise ValueError(
-                            "DISPLAY BUSH displacement columns must be split "
-                            "before child-cell mapping"
-                        )
-                    point = self._resolve_rep_point(
-                        bush, structure, parent_indices, site_info=site_info,
-                    )
-                    arrow = np.asarray(bush.displacements[0], dtype=float)
-                    if point.shape != (3,) or arrow.shape != (3,):
+                for b in bushes:
+                    if len(b.displacements) != 1:
+                        raise ValueError("DISPLAY BUSH displacement columns must be split before child-cell mapping")
+                    pt, arrow = self._resolve_rep_point(b, structure, p_indices, site_info=sinfo), np.asarray(b.displacements[0], dtype=float)
+                    if pt.shape != (3,) or arrow.shape != (3,):
                         raise ValueError("BUSH point and displacement must be 3-vectors")
-                    for rotation, translation in operation_data:
-                        # Seitz convention is x' = R x + t for column
-                        # coordinates.  Points/arrows here are row vectors.
-                        reps.append((
-                            point @ rotation.T + translation,
-                            arrow @ rotation.T,
-                        ))
+                    reps.extend((pt @ rot.T + tr, arrow @ rot.T) for rot, tr in op_data)
 
-                group_children = [
-                    index for index, parent_index in enumerate(child_parent_index)
-                    if parent_index in parent_index_set
-                ]
-                for child_index in group_children:
-                    coord = child_as_parent[child_index]
-                    matches: list[np.ndarray] = []
-                    for point, arrow in reps:
-                        translation_delta = (coord - point) @ translation_inverse
-                        # ``translation_delta`` is fractional in an arbitrary
-                        # primitive basis of the subgroup translation lattice.
-                        # Rounding its components is not a nearest-image
-                        # construction when that basis is skew or unreduced;
-                        # it would make BUSH coverage depend on the chosen
-                        # (GL(3,Z)-equivalent) lattice basis.  Minimize in the
-                        # actual direct-lattice metric instead.
-                        distance = float(
-                            translation_metric.get_distance_and_image(
-                                translation_delta, np.zeros(3),
-                            )[0]
-                        )
-                        if distance <= cartesian_tolerance:
-                            matches.append(arrow)
-                            continue
-                        if not phase_arms or parent_translation_lattice is None:
-                            continue
-                        parent_delta = coord - point
-                        exact_parent_translation = _snap_to_exact_translation(
-                            parent_delta,
-                            parent_translation_lattice,
-                            cartesian_tolerance,
-                        )
-                        if exact_parent_translation is None:
-                            continue
-                        if _has_exact_unit_phase(
-                            phase_arms,
-                            exact_parent_translation,
-                        ):
-                            matches.append(arrow)
-                    if not matches:
-                        raise ValueError(
-                            "DISPLAY BUSH table does not cover child atom "
-                            f"{child_index} in Wyckoff orbit {letter!r}"
-                        )
-                    reference = matches[0]
-                    if any(
-                        float(np.linalg.norm((other - reference) @ parent_lattice))
-                        > cartesian_tolerance
-                        for other in matches[1:]
-                    ):
-                        raise ValueError(
-                            "DISPLAY BUSH representatives assign conflicting arrows "
-                            f"to child atom {child_index}"
-                        )
-                    parent_arrows[child_index] = reference
-                    assigned[child_index] = True
+                g_children = [i for i, pi in enumerate(child_parent_idx) if pi in p_set]
+                if not g_children:
+                    continue
+                rep_pts, rep_arrows = np.asarray([p for p, _ in reps], dtype=float), np.asarray([a for _, a in reps], dtype=float)
+                diff = child_as_parent[g_children][:, None, :] - rep_pts[None, :, :]
+                t_delta = diff @ t_inv
+                if sub_fast:
+                    hit_sub = np.linalg.norm((t_delta - np.rint(t_delta)) @ sub_t_cart, axis=2) <= cartesian_tolerance
+                else:
+                    hit_sub = np.array([[float(t_metric.get_distance_and_image(t_delta[ci, ri], np.zeros(3))[0]) <= cartesian_tolerance for ri in range(len(reps))] for ci in range(len(g_children))], dtype=bool)
+
+                hit_phase = np.zeros_like(hit_sub)
+                if phase_arms and p_tlat is not None:
+                    p_cart = np.asarray(p_tlat.metric.matrix, dtype=float)
+                    p_delta = diff @ p_tlat.inverse
+                    if cartesian_tolerance * float(np.linalg.norm(np.linalg.inv(p_cart), ord=2)) < 0.45:
+                        p_int = np.rint(p_delta)
+                        pr, pc = np.nonzero((~hit_sub) & (np.linalg.norm((p_delta - p_int) @ p_cart, axis=2) <= cartesian_tolerance))
+                        if pr.size > 0:
+                            num_rows, dens = [], []
+                            for arm in phase_arms:
+                                ab = [sum(p_tlat.basis[r][c] * arm[c] for c in range(3)) for r in range(3)]
+                                dlcm = math.lcm(ab[0].denominator, ab[1].denominator, ab[2].denominator)
+                                num_rows.append([int(x * dlcm) for x in ab])
+                                dens.append(dlcm)
+                            ok = np.all((p_int[pr, pc].astype(np.int64) @ np.asarray(num_rows, dtype=np.int64).T) % np.asarray(dens, dtype=np.int64) == 0, axis=1)
+                            hit_phase[pr[ok], pc[ok]] = True
+                    else:
+                        rr, rc = np.nonzero(~hit_sub)
+                        for ci, ri in zip(rr.tolist(), rc.tolist(), strict=True):
+                            if (et := _snap_to_exact_translation(diff[ci, ri], p_tlat, cartesian_tolerance)) is not None and _has_exact_unit_phase(phase_arms, et):
+                                hit_phase[ci, ri] = True
+
+                matched = hit_sub | hit_phase
+                for ci, cidx in enumerate(g_children):
+                    cols = np.flatnonzero(matched[ci])
+                    if cols.size == 0:
+                        raise ValueError(f"DISPLAY BUSH table does not cover child atom {cidx} in Wyckoff orbit {letter!r}")
+                    m_arrows = rep_arrows[cols]
+                    ref = m_arrows[0]
+                    if cols.size > 1 and float(np.max(np.linalg.norm((m_arrows[1:] - ref) @ parent_lat, axis=1))) > cartesian_tolerance:
+                        raise ValueError(f"DISPLAY BUSH representatives assign conflicting arrows to child atom {cidx}")
+                    parent_arrows[cidx], assigned[cidx] = ref, True
 
             if not np.any(assigned):
-                raise ValueError(
-                    f"DISPLAY BUSH mode {key!r} did not map to any child atom"
-                )
-            # Preserve the established UI amplitude convention: the largest
-            # parent-fractional arrow norm is one.  The physically essential
-            # direction/phase is exact before the child-coordinate transform.
+                raise ValueError(f"DISPLAY BUSH mode {key!r} did not map to any child atom")
             scale = float(np.max(np.linalg.norm(parent_arrows, axis=1)))
             if scale <= 1e-12:
                 raise ValueError(f"DISPLAY BUSH mode {key!r} is identically zero")
-            result[key] = (parent_arrows / scale) @ inverse
+            result[key] = (parent_arrows / scale) @ inv_basis
         return result
 
     def map_microscopic_columns_to_supercell(
-        self,
-        structure: Structure,
-        wyckoff_sites: list[dict],
-        modes: Sequence[DistortionMode],
-        basis_vectors: list[list[float]],
-        *,
-        subgroup_context: SubgroupInfo,
-        frame_id: str,
-        atom_ids: Sequence[str],
-        atom_order_id: str | None = None,
-        cartesian_tolerance: float = 1e-4,
-        subgroup_operations: Sequence[object] | None = None,
+        self, structure: Structure, wyckoff_sites: list[dict], modes: Sequence[DistortionMode], basis_vectors: list[list[float]], *,
+        subgroup_context: SubgroupInfo, frame_id: str, atom_ids: Sequence[str], atom_order_id: str | None = None,
+        cartesian_tolerance: float = 1e-4, subgroup_operations: Sequence[object] | None = None,
         subgroup_translation_lattice: Sequence[Sequence[float]] | None = None,
     ) -> tuple[MappedMicroscopicColumn, ...]:
-        """Map verified ISO columns while retaining their exact source evidence.
-
-        The target frame and atom-order IDs are mandatory integration inputs.
-        This method does not derive either identity from array position.
-        """
-
         if not str(frame_id).strip():
             raise ValueError("mapped microscopic target frame ID is required")
-        target_atom_ids = tuple(str(value).strip() for value in atom_ids)
-        if not target_atom_ids or any(not value for value in target_atom_ids):
-            raise ValueError("mapped microscopic target atom IDs are required")
-        if len(set(target_atom_ids)) != len(target_atom_ids):
-            raise ValueError("mapped microscopic target atom IDs must be unique")
-        target_atom_order_id = microscopic_atom_order_id(target_atom_ids)
-        if atom_order_id is not None and str(atom_order_id) != target_atom_order_id:
+        t_aids = tuple(str(v).strip() for v in atom_ids)
+        if not t_aids or any(not v for v in t_aids) or len(set(t_aids)) != len(t_aids):
+            raise ValueError("mapped microscopic target atom IDs must be nonempty and unique")
+        t_aoid = microscopic_atom_order_id(t_aids)
+        if atom_order_id is not None and str(atom_order_id) != t_aoid:
             raise ValueError("mapped microscopic target atom-order ID does not match its atom IDs")
-        ordered_modes = list(modes)
-        if not ordered_modes:
+        ord_modes = list(modes)
+        if not ord_modes:
             return ()
-        keys = [str(mode.amplitude_key or mode.irrep_label) for mode in ordered_modes]
-        if any(not key for key in keys) or len(keys) != len(set(keys)):
+        keys = [str(m.amplitude_key or m.irrep_label) for m in ord_modes]
+        if any(not k for k in keys) or len(keys) != len(set(keys)):
             raise ValueError("mapped microscopic amplitude keys must be nonempty and unique")
-        for mode in ordered_modes:
-            identity = mode.mode_identity
-            provenance = mode.microscopic_provenance
-            if identity is None or provenance is None:
+        mapped_basis = tuple(tuple(str(as_fraction(v)) for v in row) for row in basis_vectors)
+        ext_bindings = []
+        for mode in ord_modes:
+            ident, prov = mode.mode_identity, mode.microscopic_provenance
+            if ident is None or prov is None:
                 raise ValueError("microscopic mode lacks verified source-column identity")
             validate_microscopic_distortion_mode_source(mode, subgroup_context)
-            mapped_basis = tuple(
-                tuple(str(as_fraction(value)) for value in row)
-                for row in basis_vectors
-            )
-            if mapped_basis != provenance.source_subgroup_basis:
-                raise ValueError(
-                    "mapped child basis differs from microscopic query context"
-                )
-        extension_bindings = []
-        for mode in ordered_modes:
-            extension = mode.microscopic_domain_extension
-            identity = mode.mode_identity
-            provenance = mode.microscopic_provenance
-            if identity is None or provenance is None:  # guarded above; narrows types
-                raise ValueError("microscopic source evidence unexpectedly disappeared")
-            if extension is None:
-                if microscopic_bush_row_digest(mode.bush_modes) != provenance.exact_row_digest:
-                    raise ValueError(
-                        "direct microscopic mode rows differ from exact source provenance"
-                    )
-                if (
-                    microscopic_bush_source_float_column_digest(mode.bush_modes)
-                    != provenance.source_float_column_digest
-                ):
-                    raise ValueError(
-                        "direct microscopic displacements differ from exact source provenance"
-                    )
-            elif (
-                extension.extended_column_digest
-                != microscopic_bush_column_digest(mode.bush_modes)
-            ):
+            if mapped_basis != prov.source_subgroup_basis:
+                raise ValueError("mapped child basis differs from microscopic query context")
+            if (ext := mode.microscopic_domain_extension) is None:
+                _check_direct_bush_digests(mode, prov, "direct microscopic", "displacements")
+            elif ext.extended_column_digest != microscopic_bush_column_digest(mode.bush_modes):
                 raise ValueError("domain extension does not match the current full column")
-            extension_bindings.append((identity, provenance, extension))
-        validate_microscopic_domain_extension_bindings(extension_bindings)
+            ext_bindings.append((ident, prov, ext))
+        validate_microscopic_domain_extension_bindings(ext_bindings)
 
         mapped = self.map_bush_modes_to_supercell(
-            structure,
-            wyckoff_sites,
-            ordered_modes,
-            basis_vectors,
-            cartesian_tolerance=cartesian_tolerance,
-            subgroup_operations=subgroup_operations,
-            subgroup_translation_lattice=subgroup_translation_lattice,
-            subgroup_context=subgroup_context,
+            structure, wyckoff_sites, ord_modes, basis_vectors, cartesian_tolerance=cartesian_tolerance,
+            subgroup_operations=subgroup_operations, subgroup_translation_lattice=subgroup_translation_lattice, subgroup_context=subgroup_context,
         )
         if set(mapped) != set(keys):
             raise ValueError("mapped microscopic output does not cover every source column")
-        result: list[MappedMicroscopicColumn] = []
-        for mode, key in zip(ordered_modes, keys, strict=True):
-            identity = mode.mode_identity
-            provenance = mode.microscopic_provenance
-            if identity is None or provenance is None:  # guarded above; narrows types
-                raise ValueError("microscopic source evidence unexpectedly disappeared")
-            bound_provenance = provenance.bind_mapping(
-                frame_id=str(frame_id),
-                atom_ids=target_atom_ids,
+        out = tuple(
+            MappedMicroscopicColumn(
+                mode_id=m.mode_identity.stable_token, amplitude_key=k, frame_id=str(frame_id), atom_order_id=t_aoid, atom_ids=t_aids,  # type: ignore[union-attr]
+                displacements=mapped[k], mode_identity=m.mode_identity,
+                provenance=m.microscopic_provenance.bind_mapping(frame_id=str(frame_id), atom_ids=t_aids),  # type: ignore[union-attr]
+                domain_extension_evidence=m.microscopic_domain_extension, relation_status="canonical",
+                current_over_canonical_signed_scale=1.0, cartesian_residual_angstrom=0.0,
             )
-            result.append(MappedMicroscopicColumn(
-                mode_id=identity.stable_token,
-                amplitude_key=key,
-                frame_id=str(frame_id),
-                atom_order_id=target_atom_order_id,
-                atom_ids=target_atom_ids,
-                displacements=mapped[key],
-                mode_identity=identity,
-                provenance=bound_provenance,
-                domain_extension_evidence=mode.microscopic_domain_extension,
-                relation_status="canonical",
-                current_over_canonical_signed_scale=1.0,
-                cartesian_residual_angstrom=0.0,
-            ))
-        if len({column.mode_id for column in result}) != len(result):
+            for m, k in zip(ord_modes, keys, strict=True)
+        )
+        if len({c.mode_id for c in out}) != len(out):
             raise ValueError("mapped microscopic mode identities are not unique")
-        return tuple(result)
+        return out
 
-    # ----------------------------------------------------------------
-    # 代表点解析 / 格点等价
-    # ----------------------------------------------------------------
-
-
-    def _resolve_rep_point(
-        self,
-        bush: BushMode,
-        structure: Structure,
-        indices: list[int],
-        *,
-        site_info: dict | None = None,
-    ) -> np.ndarray:
-        """把 BUSH 代表点解析为具体分数坐标。
-
-        带自由参数的代表点（如 ``(0,0,z)``、``(x,2x,z)``、``(x+1/2,-y+1,-z)``）
-        中，字母参数按其表示的坐标分量取值：x/y/z（或 a/b/g）分别取位点
-        第一个原子的第 0/1/2 个分数坐标分量。否则相反符号的代表点
-        （``(0,0,z)`` 与 ``(0,0,-z)``）会解析成同一点，导致相反位移的
-        代表无法区分。
-        """
-        _LETTER_AXIS = {"x": 0, "y": 1, "z": 2, "a": 0, "b": 1, "g": 2}
+    def _resolve_rep_point(self, bush: BushMode, structure: Structure, indices: list[int], *, site_info: dict | None = None) -> np.ndarray:
         tokens = [str(t).strip() for t in (bush.point_raw or [])]
         if not tokens:
-            # Legacy BUSH objects predate the exact printed coordinate tokens.
-            # Verified microscopic columns always carry ``point_raw`` because
-            # their immutable source digest is defined on those rows.
             return np.asarray(bush.point, dtype=float)
-        if len(tokens) != 3 or any(not token for token in tokens):
+        if len(tokens) != 3 or any(not t for t in tokens):
             raise ValueError("BUSH point_raw must be one complete coordinate 3-vector")
         if not any(_has_letter(t) for t in tokens):
-            exact_point = self._eval_tokens(tokens, {})
-            printed_point = np.asarray(bush.point, dtype=float)
-            if (
-                printed_point.shape != (3,)
-                or not np.all(np.isfinite(printed_point))
-                or not np.allclose(
-                    printed_point,
-                    exact_point,
-                    rtol=0.0,
-                    atol=1e-12,
-                )
-            ):
-                raise ValueError(
-                    "numeric constant BUSH point differs from authoritative point_raw"
-                )
-            return exact_point
-        atom0 = np.asarray(structure[indices[0]].frac_coords, dtype=float)
-        standard = None
-        parameters: dict[str, float] = {}
+            exact_pt, printed_pt = self._eval_tokens(tokens, {}), np.asarray(bush.point, dtype=float)
+            if printed_pt.shape != (3,) or not np.all(np.isfinite(printed_pt)) or not np.allclose(printed_pt, exact_pt, rtol=0.0, atol=1e-12):
+                raise ValueError("numeric constant BUSH point differs from authoritative point_raw")
+            return exact_pt
+        reference = np.asarray(structure[indices[0]].frac_coords, dtype=float)
+        params: dict[str, float] = {}
         if site_info is not None:
-            raw_standard = site_info.get("standard_representative_frac_coords")
-            if raw_standard is not None:
-                standard = np.asarray(raw_standard, dtype=float)
-                if standard.shape != (3,) or not np.all(np.isfinite(standard)):
-                    raise ValueError(
-                        "standard Wyckoff representative must be a finite "
-                        "fractional 3-vector"
-                    )
-            raw_parameters = site_info.get("standard_representative_parameters")
-            if raw_parameters is not None:
-                if not isinstance(raw_parameters, dict):
-                    raise ValueError(
-                        "standard Wyckoff representative parameters must be a mapping"
-                    )
+            if (raw_std := site_info.get("standard_representative_frac_coords")) is not None:
+                std = np.asarray(raw_std, dtype=float)
+                if std.shape != (3,) or not np.all(np.isfinite(std)):
+                    raise ValueError("standard Wyckoff representative must be a finite fractional 3-vector")
+                reference = std
+            if (raw_params := site_info.get("standard_representative_parameters")) is not None:
+                if not isinstance(raw_params, dict):
+                    raise ValueError("standard Wyckoff representative parameters must be a mapping")
                 try:
-                    parameters = {
-                        str(name): float(value)
-                        for name, value in raw_parameters.items()
-                    }
+                    params = {str(k): float(v) for k, v in raw_params.items()}
                 except (TypeError, ValueError) as exc:
-                    raise ValueError(
-                        "standard Wyckoff representative parameters must be numeric"
-                    ) from exc
-                if not all(np.isfinite(value) for value in parameters.values()):
-                    raise ValueError(
-                        "standard Wyckoff representative parameters must be finite"
-                    )
-        reference = standard if standard is not None else atom0
-        letters: dict[str, float] = dict(parameters)
+                    raise ValueError("standard Wyckoff representative parameters must be numeric") from exc
+                if not all(np.isfinite(v) for v in params.values()):
+                    raise ValueError("standard Wyckoff representative parameters must be finite")
+        letters = dict(params)
         for tok in tokens:
             for name in re.findall(r"[a-zA-Z]+", tok):
-                if name in letters:
-                    continue
-                axis = _LETTER_AXIS.get(name)
-                if axis is None:
-                    raise ValueError(
-                        f"unsupported BUSH coordinate parameter {name!r}"
-                    )
-                letters[name] = float(reference[axis])
-        point = self._eval_tokens(tokens, letters)
-        if point.shape != (3,) or not np.all(np.isfinite(point)):
+                if name not in letters:
+                    if (axis := _LETTER_AXIS.get(name)) is None:
+                        raise ValueError(f"unsupported BUSH coordinate parameter {name!r}")
+                    letters[name] = float(reference[axis])
+        pt = self._eval_tokens(tokens, letters)
+        if pt.shape != (3,) or not np.all(np.isfinite(pt)):
             raise ValueError("resolved BUSH point must be one finite coordinate 3-vector")
-        return point
+        return pt
 
     @staticmethod
     def _eval_token(tok: str, letters: dict[str, float]) -> float:
-        """求值单个坐标 token（可含常数项与线性组合）。
-
-        支持 ``1/2``、``x``、``-x``、``2x``、``-y+1``、``x-1/2``、
-        ``-x+3/2``、``y+1/2``、``-2a+1`` 等形式。
-        """
         s = tok.replace(" ", "")
         if not s:
             raise ValueError("empty BUSH coordinate token")
-        term_pattern = re.compile(
-            r"(?P<sign>[+-]?)"
-            r"(?:"
-            r"(?P<coeff>(?:\d+(?:\.\d*)?|\.\d+)(?:/[1-9]\d*)?)"
-            r"(?P<alpha>[a-zA-Z]+)?"
-            r"|(?P<bare_alpha>[a-zA-Z]+)"
-            r")"
-        )
-        total = 0.0
-        position = 0
-        first = True
-        while position < len(s):
-            match = term_pattern.match(s, position)
-            if match is None or match.start() != position:
+        total, pos, first = 0.0, 0, True
+        while pos < len(s):
+            m = _TERM_RE.match(s, pos)
+            if m is None or m.start() != pos or (not first and not m.group("sign")):
                 raise ValueError(f"invalid BUSH coordinate token {tok!r}")
-            sign = match.group("sign")
-            if not first and not sign:
-                raise ValueError(f"invalid BUSH coordinate token {tok!r}")
-            coeff = match.group("coeff")
-            alpha = match.group("alpha") or match.group("bare_alpha")
+            coeff, alpha = m.group("coeff"), m.group("alpha") or m.group("bare_alpha")
             if alpha:
                 if alpha not in letters:
-                    raise ValueError(
-                        f"unresolved BUSH coordinate parameter {alpha!r}"
-                    )
-                base = letters[alpha] * (
-                    float(Fraction(coeff)) if coeff else 1.0)
-            else:
-                if coeff is None:  # defensive: the grammar always provides one branch
-                    raise ValueError(f"invalid BUSH coordinate token {tok!r}")
+                    raise ValueError(f"unresolved BUSH coordinate parameter {alpha!r}")
+                base = letters[alpha] * (float(Fraction(coeff)) if coeff else 1.0)
+            elif coeff is not None:
                 base = float(Fraction(coeff))
-            total += base if sign != "-" else -base
-            position = match.end()
-            first = False
-        if position != len(s):
-            raise ValueError(f"invalid BUSH coordinate token {tok!r}")
+            else:
+                raise ValueError(f"invalid BUSH coordinate token {tok!r}")
+            total += base if m.group("sign") != "-" else -base
+            pos, first = m.end(), False
         return total
 
     @staticmethod
     def _eval_tokens(tokens: list[str], letters: dict[str, float]) -> np.ndarray:
-        """按字母参数表求值坐标 token 列表。"""
-        return np.asarray(
-            [DistortionMapper._eval_token(t, letters) for t in tokens],
-            dtype=float,
-        )
+        return np.asarray([DistortionMapper._eval_token(t, letters) for t in tokens], dtype=float)
 
 
 def _has_letter(token: str) -> bool:
-    """token 是否含字母（自由参数标记，如 x/y/z）。"""
     return bool(re.search(r"[a-zA-Z]", str(token)))

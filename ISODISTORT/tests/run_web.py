@@ -19,7 +19,7 @@ ROOT = _TESTS_DEV.parent  # ISODISTORT
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(_TESTS_DEV))
 
-from data_dir import experiment_data_dir  # noqa: E402
+from tests.validation.backend.paths import experiment_data_dir  # noqa: E402
 
 from frontend.web import server as web_server  # noqa: E402  (导入即校验语法/路由)
 

@@ -5,7 +5,7 @@ from application.session import IsoDistort
 from application.workflows import service as workflow_service
 from backend.utils.opd_format import _centering_letter
 from backend.utils.text_parser import parse_basis_token
-from data_dir import experiment_data_dir
+from tests.validation.backend.paths import experiment_data_dir, webpage_archive_dir
 from frontend.web import server as web_server
 from pathlib import Path
 from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
@@ -1465,8 +1465,7 @@ assert.equal(activeExportJobId, null);
 def _official_select_options(cif_name: str, select_name: str) -> list[dict]:
     """Read an archived official selector for regression comparison only."""
     page = (
-        TESTS_ROOT.parent.parent
-        / "webpage_info" / cif_name / "2. ISODISTORT_ search.html"
+        webpage_archive_dir() / cif_name / "2. ISODISTORT_ search.html"
     )
     if not page.exists():
         pytest.skip(f"Archived official page is unavailable: {page}")

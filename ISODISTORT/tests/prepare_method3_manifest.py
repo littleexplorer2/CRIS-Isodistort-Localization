@@ -35,6 +35,7 @@ PARENT_SPACE_GROUP_TYPES = {
 }
 
 
+from tests.validation.backend.paths import experiment_data_dir, input_record_path
 from tests.validation.backend.provenance import (  # noqa: E402
     production_source_paths,
     validation_source_paths,
@@ -150,10 +151,10 @@ def _signature() -> str:
         *validation_source_paths(PACKAGE_ROOT).values(),
         *production_source_paths(PACKAGE_ROOT).values(),
         PACKAGE_ROOT / "resources" / "config" / "settings.yaml",
-        WORKSPACE / "experiment_data" / "EuAl4 Parent.cif",
-        WORKSPACE / "experiment_data" / "NdNiO2 own.cif",
+        experiment_data_dir() / "EuAl4 Parent.cif",
+        experiment_data_dir() / "NdNiO2 own.cif",
     ]:
-        digest.update(path.relative_to(WORKSPACE).as_posix().encode())
+        digest.update(input_record_path(path, WORKSPACE).encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()
 
@@ -167,8 +168,8 @@ def _base_manifest(signature: str) -> dict[str, Any]:
         # status is intentionally kept in the dated audit reports so editing
         # evidence cannot invalidate or recursively rewrite this input file.
         "download_status": "see_output_validation_audit_reports",
-        "official_download_root": "output_compare/<parent>/官网/Method3/<readable-case-folder>/",
-        "local_download_root": "output_compare/<parent>/现有网页版交互/Method3/<readable-case-folder>/",
+        "official_download_root": "official_output/<parent>/官网/Method3/<readable-case-folder>/",
+        "local_download_root": "ISODISTORT/output/validation/saved_web_exports/<parent>/现有网页版交互/Method3/<readable-case-folder>/",
         "official_centering_instruction": (
             "Select the radio button immediately after Default for every case. "
             "Do not select P: it means primitive/no centering on the official site."
@@ -226,7 +227,7 @@ def _run_preflight(manifest: dict[str, Any]) -> int:
     for parent_name, cases in CASES.items():
         iso = IsoDistort()
         with contextlib.redirect_stdout(io.StringIO()):
-            iso.load_structure(WORKSPACE / "experiment_data" / parent_name)
+            iso.load_structure(experiment_data_dir() / parent_name)
         for case in cases:
             case_id = case["id"]
             if results.get(case_id, {}).get("status") == "pass":

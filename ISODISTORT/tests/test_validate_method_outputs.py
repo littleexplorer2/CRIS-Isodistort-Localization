@@ -717,10 +717,22 @@ def test_saved_method12_audit_delegates_method3_affine_rows(tmp_path: Path) -> N
             encoding="utf-8",
         )
 
-    summary = audit_output_root(tmp_path)
+    summary = audit_output_root(tmp_path, local_root=tmp_path)
 
     assert summary.failures == 0
     assert summary.groups == {}
+    assert not summary.passed
+
+
+def test_empty_official_root_cannot_pass_saved_method12_comparison(tmp_path: Path) -> None:
+    official = tmp_path / "official_output"
+    official.mkdir()
+
+    summary = audit_output_root(official, local_root=tmp_path / "unavailable")
+
+    assert summary.paired_candidates == 0
+    assert not validation_module._payload(summary)["passed"]
+    assert [issue.code for issue in summary.issues] == ["no-candidate-pairs"]
 
 def test_live12_signature_covers_scientific_inputs_but_not_generated_cache(
     tmp_path: Path,
@@ -732,6 +744,7 @@ def test_live12_signature_covers_scientific_inputs_but_not_generated_cache(
     runtime_dir = package_root / "runtime"
     backend_dir = package_root / "backend"
     input_dir = workspace / "experiment_data"
+    monkeypatch.setattr(validation_module, "experiment_data_dir", lambda: input_dir)
     output_root = workspace / "output_compare"
     for directory in (config_dir, runtime_dir, backend_dir, input_dir):
         directory.mkdir(parents=True, exist_ok=True)
@@ -853,6 +866,7 @@ def test_live12_checkpoint_marks_interruption_and_safely_reuses_identity_counts(
     workspace = tmp_path / "workspace"
     output_root = workspace / "output_compare"
     input_root = workspace / "experiment_data"
+    monkeypatch.setattr(validation_module, "experiment_data_dir", lambda: input_root)
     input_root.mkdir(parents=True)
     for case_name in ("EuAl4 Parent.cif", "NdNiO2 own.cif"):
         (input_root / case_name).write_text("parent\n", encoding="utf-8")
@@ -925,6 +939,7 @@ def test_live12_end_source_drift_invalidates_all_checkpoint_results(
     workspace = tmp_path / "workspace"
     output_root = workspace / "output_compare"
     input_root = workspace / "experiment_data"
+    monkeypatch.setattr(validation_module, "experiment_data_dir", lambda: input_root)
     input_root.mkdir(parents=True)
     for case_name in ("EuAl4 Parent.cif", "NdNiO2 own.cif"):
         (input_root / case_name).write_text("parent\n", encoding="utf-8")

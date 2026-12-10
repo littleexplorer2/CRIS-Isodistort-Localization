@@ -24,9 +24,10 @@
 ## 实现边界
 
 - 新输出必须写到约定的本地结果/验证目录；官网数据隔离执行根规则，不设子项目例外。
-  官网结果列表页只写入 `webpage_info/<母相>/` 页面存档（命名见 `webpage_info/README.md`，
-  改名/哈希登记在 `_PAGE_INDEX.json`）；`output_compare/` 的查询/候选目录只按真实列表行
-  建立，未知列表保持空白，禁止用本地网页版输出补，也禁止覆盖既有归档或复制进计算输入。
+  两处官网存档位于 CRIS 根目录的同级 `CRIS_download/`。官网结果列表页写入
+  `webpage_info/<母相>/`（命名及登记见该目录的 `README.md` 与 `_PAGE_INDEX.json`）。
+  新正式结果存入 `official_output/`，以真实候选和当前 Method 的报告页为依据。`output_compare/`
+  是历史归档。已登记的历史对照单独引用，未知列表保持空白，官网结果只进入只读比较环节。
 - 网页和 Python API 共用 `application/session/` 的计算与导出协调，交互工作流统一由
   `application/workflows/` 提供；网页只处理传输、呈现和浏览器生命周期。
   共享英文文案统一由 `backend/messages/` 提供，前端通过应用层取得。
@@ -92,5 +93,5 @@
   空批次、解析失败与非有限容差不得报告科学验证通过。比较结果只覆盖声明的比较域。
 - 修改代码或计算配置后必须先运行受影响范围的 pytest。完整套件
   `.\run_cris.ps1 -m pytest ISODISTORT\tests -q --tb=line` 从 CRIS 根目录运行，
-  启动频率和用户选择统一遵守根 `AGENTS.md` 的“回归与验证频率”。
-  官网差分与长时命令以 `docs/MANUAL_VALIDATION.md` 为准，全量批次同样受根频率规则约束。
+  全量批次的授权条件见根 `AGENTS.md` 的“回归与验证”。
+  官网差分与长时命令见 `docs/MANUAL_VALIDATION.md`。

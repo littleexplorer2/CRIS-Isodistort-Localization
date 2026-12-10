@@ -42,7 +42,7 @@ from pathlib import PurePosixPath
 from pymatgen.core import Lattice
 from pymatgen.core import Structure
 from tests.support_application_session import _wsl_required
-from tests.support_backend_export import _formats_REPO
+from tests.validation.backend.paths import webpage_archive_dir
 from tests.support_backend_method2 import _block
 from tests.support_backend_method2 import _exact_fixed_space_subgroup
 from tests.support_backend_method2 import _exact_fixed_space_wrapper
@@ -300,7 +300,7 @@ def test_wsl_workspace_reports_onedrive_process_restriction(monkeypatch):
 # Original coverage: test_formats.py.
 
 _OFFICIAL_HTML = (
-    _formats_REPO / "webpage_info" / "a. ISODISTORT_ order parameter direction.html"
+    webpage_archive_dir() / "EuAl4 Parent.cif" / "a. ISODISTORT_ order parameter direction.html"
 )
 
 def test_findsym_parser_retains_standard_wyckoff_form_and_signed_parameter():
@@ -475,7 +475,7 @@ def test_subgroupinfo_opd_line_no_maximal_asterisk():
 
 def test_official_html_radio_lines_parseable():
     if not _OFFICIAL_HTML.is_file():
-        return
+        pytest.skip("Archived EuAl4 Method 1 list is unavailable")
     html = _OFFICIAL_HTML.read_text(encoding="utf-8", errors="replace")
     lines = re.findall(r'name="orderparam"[^>]*>([^<]+)<br>', html)
     assert len(lines) >= 50
@@ -1991,3 +1991,37 @@ def test_iso_modes_and_domains():
     domains = iso.get_domains(225, target)
     assert len(domains) == 6
     assert domains[0].domain_number == 1
+
+
+def test_direction_transport_disambiguates_antiphase_domains_and_requests_gendb():
+    """Same-OPD antiphase domains (+v / -v) resolve uniquely; parametric harmonics pass generate_if_missing=True."""
+    from backend.models.iso_mode_models import InvariantDirection
+    from backend.wrappers.iso_wrapper import IsoWrapper
+
+    wrapper = object.__new__(IsoWrapper)
+    seen_kwargs = []
+
+    def fake_list_subgroups(parent_sg, k_point, irrep_label, **kwargs):
+        seen_kwargs.append(kwargs)
+        return [
+            SimpleNamespace(
+                opd_dir_raw="(a,0.577a)",
+                opd_symbol="P2",
+                space_group_number=69,
+                size=3,
+            )
+        ]
+
+    wrapper.list_subgroups = fake_list_subgroups
+    wrapper.get_domains = lambda *_args: [
+        SimpleNamespace(domain_number=2, opd_dir_raw="(a,-0.577a)"),
+        SimpleNamespace(domain_number=5, opd_dir_raw="(-a,0.577a)"),
+    ]
+    inv = InvariantDirection(
+        "LD3", "(a,-0.577a)", 69, "Fmmm", 3,
+        k_parameters=("1/3",), k_coordinates=("0", "0", "2/3"),
+    )
+    transport = wrapper._direction_transport_for_invariant(139, inv)
+    assert transport.symbol == "P2"
+    assert transport.domain_number == 2
+    assert seen_kwargs == [{"k_parameters": ("1/3",), "generate_if_missing": True}]

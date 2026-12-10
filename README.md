@@ -126,9 +126,11 @@ CRIS/
     docs/                               使用之外的计划、证据、理论与清单
     output/                             本地运行和验证产物
   tests_repo/                           仓库部署、架构与打包检查
+CRIS_download/                          同级的独立官网采集工作区
   experiment_data/                      只读实验输入
   webpage_info/                         官网页面存档
-  output_compare/                       官网输出归档
+  output_compare/                       官网历史输出（只读）
+  official_output/                      新正式官网输出
 ```
 
 源码 ZIP/Git 不保证包含本机只读数据、实验文件、或快捷方式；这些材料需保留或按其来源取得，安装器不会生成它们。
@@ -136,6 +138,7 @@ CRIS/
 - **网页下载**：保存到浏览器的下载位置或你在“另存为”中选择的位置。网页 ZIP 当次计算生成，不会自动落到 `ISODISTORT/output/`，也不会扫描旧输出目录。
 - **Python API 输出**：按调用中指定的目录保存；配置中的运行输出默认位于 `ISODISTORT/output/`。
 - **机器验证报告**：放在 `ISODISTORT/output/validation/`；正式操作见[手工验证说明](ISODISTORT/docs/MANUAL_VALIDATION.md)。
+- **官网采集与实验**由同级工作区负责。采集技能与命令见 [CRIS_download](../CRIS_download/README.md)。
 
 GD 的转换器可从同级 `CRIS` 调用 ISODISTORT 的会话接口，GD 的拟合使用自身 Python 环境。项目根目录由入口文件位置推导。移动后请核对快捷方式目标和 `.venv/pyvenv.cfg` 中的基础解释器。
 

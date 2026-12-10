@@ -31,6 +31,7 @@ from backend.utils.lattice import (
 )
 from backend.utils.text_parser import parse_affine_coordinate
 
+from tests.validation.backend.paths import experiment_data_dir, resolve_input_record
 DEFAULT_MANIFEST = PACKAGE_ROOT / 'docs/manifests/official_output_download_manifest.json'
 DEFAULT_REPORT = PACKAGE_ROOT / 'output/validation/reciprocal_scope_20261017/grid-report.json'
 SETTINGS = {123: 'P4/mmm', 139: 'I4/mmm'}
@@ -174,8 +175,8 @@ def build_report(manifest, *, verify_parent_hashes=True):
         if SETTINGS.get(sg) != metadata['space_group_symbol']:
             raise ValueError(f'Unsupported conventional setting: {parent}: {metadata}')
         if verify_parent_hashes:
-            path = (REPO_ROOT / metadata['path']).resolve()
-            if not path.is_relative_to((REPO_ROOT / 'experiment_data').resolve()):
+            path = resolve_input_record(metadata['path'], REPO_ROOT)
+            if not path.is_relative_to(experiment_data_dir().resolve()):
                 raise ValueError('Parent must be an independent experiment_data input')
             if hashlib.sha256(path.read_bytes()).hexdigest() != metadata['sha256']:
                 issues.append(f'{parent}: parent SHA-256 mismatch')

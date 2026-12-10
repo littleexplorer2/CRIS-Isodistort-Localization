@@ -1,30 +1,4 @@
-"""Exact affine-group primitives for the first stage of Method 3.
-
-The first Method-3 page asks for affine subgroup *embeddings*.  An embedding
-is a subgroup of the parent space group, not an IR/OPD label.  This module
-therefore works only with Seitz operators and translation lattices.  It uses
-the finite quotient construction of Stokes & Campbell, Acta Cryst. A73
-(2017), Appendix B: for a selected child translation lattice ``T_s``, the
-otherwise infinite search is represented by the finite group
-``N_G(T_s)/T_s``.  The normalizer restriction is essential: an arbitrary
-selected sublattice need not be normal in the full parent group.  Lifted
-point-subgroup operations are accepted only when they are
-closed under Seitz multiplication, which is the cocycle/factor-set condition
-
-``q_RS = q_R + R q_S + (tau_R + R tau_S - tau_RS)  (mod T_s)``.
-
-Matrices act on fractional-coordinate columns, ``x' = R x + t``.  Lattice
-bases use the project's row-vector convention.  All internal arithmetic is
-exact :class:`fractions.Fraction`; floats occur only at the spglib database
-boundary and are accepted only after a machine-roundoff check.
-
-This module deliberately does not attach IR labels.  The finite-quotient
-enumerator is nevertheless a complete exact core *for a given point
-subgroup*.  Its standardisation bridge treats spglib's Hall setting only as a
-proposal: every applicable Hall choice is reconstructed with exact Seitz
-operators, then converted to the project's preferred ISODISTORT setting and
-verified again before a basis/origin is returned.
-"""
+"""Exact affine-group primitives for the first stage of Method 3."""
 
 from __future__ import annotations
 
@@ -44,9 +18,11 @@ import spglib
 from pymatgen.core import Structure
 from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
 
+from backend.tables.spacegroup_meta import hall_for_number
 from backend.utils.config_loader import get_config
 from backend.utils.lattice import (
     RationalMatrix,
+    add_vec as _add,
     as_fraction,
     centering_primitive_matrix,
     crystallographic_fraction,
@@ -54,59 +30,41 @@ from backend.utils.lattice import (
     identity_matrix,
     inverse,
     is_integral,
+    mat_vec as _matrix_vector,
     multiply,
     rational_matrix,
     same_lattice,
+    sub_vec as _subtract,
     translation_lattice_from_cosets,
     transpose,
 )
-from backend.tables.spacegroup_meta import hall_for_number
 
 RationalVector = tuple[Fraction, Fraction, Fraction]
 
 
 def _positive_tolerance(value: float, description: str) -> float:
-    """Validate an explicitly unit-labelled numerical tolerance."""
     parsed = float(value)
     if not math.isfinite(parsed) or parsed <= 0.0:
         raise ValueError(f"{description} must be a finite positive number")
     return parsed
 
 
-def _effective_exact_cartesian_tolerance(
-    lattice: Sequence[Sequence[float]], configured_floor_angstrom: float
-) -> float:
-    """Return the Å error budget for a rational-to-float spglib boundary.
-
-    The configured value is an absolute floor.  IEEE-754 coordinate
-    conversion error also grows with the largest singular value of the cell
-    matrix, so retain a conservative ``256 * eps * ||A||_2`` guard.  This is
-    numerical roundoff control for synthetic exact data, not permission to
-    absorb physical atomic displacements.
-    """
-    floor = _positive_tolerance(
-        configured_floor_angstrom, "exact affine Cartesian tolerance (Å)"
-    )
-    matrix = np.asarray(lattice, dtype=float)
-    if matrix.shape != (3, 3) or not np.all(np.isfinite(matrix)):
+def _effective_exact_cartesian_tolerance(lattice: Sequence[Sequence[float]], configured_floor_angstrom: float) -> float:
+    floor = _positive_tolerance(configured_floor_angstrom, "exact affine Cartesian tolerance (Å)")
+    mat = np.asarray(lattice, dtype=float)
+    if mat.shape != (3, 3) or not np.all(np.isfinite(mat)):
         raise ValueError("Cartesian lattice must be a finite 3x3 matrix")
-    scale_angstrom = max(1.0, float(np.linalg.norm(matrix, ord=2)))
-    roundoff_guard = 256.0 * np.finfo(float).eps * scale_angstrom
-    return max(floor, roundoff_guard)
+    return max(floor, 256.0 * np.finfo(float).eps * max(1.0, float(np.linalg.norm(mat, ord=2))))
 
 
 @dataclass(frozen=True)
 class AffineOperation:
-    """One Seitz operation ``(rotation, translation)``."""
-
     rotation: RationalMatrix
     translation: RationalVector
 
 
 @dataclass(frozen=True)
 class AffineEmbedding:
-    """A subgroup represented modulo its primitive translation lattice."""
-
     lattice: RationalMatrix
     operations: tuple[AffineOperation, ...]
     hall_number: int | None = None
@@ -114,35 +72,17 @@ class AffineEmbedding:
 
 @dataclass(frozen=True)
 class ParentAffineGroup:
-    """Parent affine group in the uploaded structure's fractional axes."""
-
     lattice: RationalMatrix
     operations: tuple[AffineOperation, ...]
     space_group_number: int
     hall_number: int
     symbol: str
-    # Rows of the spglib-standard conventional parent basis expressed in the
-    # uploaded fractional axes.  Method-3 form values and the bundled ISO
-    # tables use that standard frame, whereas all exact affine operations in
-    # this object use the uploaded frame.
     standard_basis: RationalMatrix | None = None
-    # Uploaded fractional coordinates of the standard-setting origin.
-    standard_origin: RationalVector = (
-        Fraction(0),
-        Fraction(0),
-        Fraction(0),
-    )
+    standard_origin: RationalVector = (Fraction(0), Fraction(0), Fraction(0))
 
 
 @dataclass(frozen=True)
 class AffineQuotient:
-    """Exact finite quotient ``N_G(T_s) / T_s`` for one child lattice.
-
-    ``operations`` are immutable Seitz-coset representatives in the uploaded
-    parent axes.  ``multiplication_table`` stores indices into that tuple and
-    was constructed by exact Seitz multiplication modulo ``lattice``.
-    """
-
     lattice: RationalMatrix
     operations: tuple[AffineOperation, ...]
     multiplication_table: tuple[tuple[int, ...], ...]
@@ -150,37 +90,26 @@ class AffineQuotient:
     translation_index: int
 
     def __post_init__(self) -> None:
-        count = len(self.operations)
-        if count == 0:
-            raise ValueError("an affine quotient must contain operations")
-        if determinant(self.lattice) == 0:
-            raise ValueError("affine quotient lattice must be nonsingular")
-        if len(self.multiplication_table) != count or any(
-            len(row) != count for row in self.multiplication_table
-        ):
+        n = len(self.operations)
+        if n == 0 or determinant(self.lattice) == 0:
+            raise ValueError("an affine quotient must contain operations and a nonsingular lattice")
+        if len(self.multiplication_table) != n or any(len(r) != n for r in self.multiplication_table):
             raise ValueError("affine quotient multiplication table has the wrong shape")
-        if any(
-            not isinstance(value, int) or isinstance(value, bool) or not 0 <= value < count
-            for row in self.multiplication_table
-            for value in row
-        ):
+        if any(not isinstance(v, int) or isinstance(v, bool) or not 0 <= v < n for r in self.multiplication_table for v in r):
             raise ValueError("affine quotient table contains an invalid index")
-        if not 0 <= self.identity_index < count:
-            raise ValueError("affine quotient identity index is invalid")
-        if self.translation_index < 1:
-            raise ValueError("affine quotient translation index must be positive")
+        if not 0 <= self.identity_index < n or self.translation_index < 1:
+            raise ValueError("affine quotient identity or translation index is invalid")
 
     @property
     def identity(self) -> AffineOperation:
         return self.operations[self.identity_index]
 
     def locate(self, operation: AffineOperation) -> int:
-        """Locate an operation coset exactly modulo the child lattice."""
-        lattice_inverse = inverse(self.lattice)
-        operation_key = _operation_coset_key(operation, lattice_inverse)
-        for index, candidate in enumerate(self.operations):
-            if _operation_coset_key(candidate, lattice_inverse) == operation_key:
-                return index
+        linv = inverse(self.lattice)
+        key = _operation_coset_key(operation, linv)
+        for i, cand in enumerate(self.operations):
+            if _operation_coset_key(cand, linv) == key:
+                return i
         raise ValueError("operation is not contained in the affine quotient")
 
 
@@ -202,8 +131,6 @@ def _field(identity: object, *names: str) -> Any:
 
 
 def _optional_field(identity: object, *names: str) -> Any | None:
-    """Return the first present field without conflating absence with errors."""
-
     for name in names:
         if isinstance(identity, Mapping) and name in identity:
             return identity[name]
@@ -213,1468 +140,602 @@ def _optional_field(identity: object, *names: str) -> Any | None:
 
 
 def _database_fraction(value: object) -> Fraction:
-    """Compatibility adapter for the shared spglib rational boundary."""
     return crystallographic_fraction(value)
 
 
 def _centering(symbol: object) -> str:
-    match = re.search(r"[PABCIFR]", str(symbol or ""), flags=re.IGNORECASE)
-    if match is None:
+    m = re.search(r"[PABCIFR]", str(symbol or ""), flags=re.IGNORECASE)
+    if m is None:
         raise ValueError(f"cannot determine Bravais centering from {symbol!r}")
-    return match.group(0).upper()
-
-
-def _add(left: RationalVector, right: RationalVector) -> RationalVector:
-    return tuple(left[index] + right[index] for index in range(3))  # type: ignore[return-value]
-
-
-def _subtract(left: RationalVector, right: RationalVector) -> RationalVector:
-    return tuple(left[index] - right[index] for index in range(3))  # type: ignore[return-value]
-
-
-def _matrix_vector(matrix: RationalMatrix, vector: RationalVector) -> RationalVector:
-    return tuple(
-        sum(matrix[row][column] * vector[column] for column in range(3))
-        for row in range(3)
-    )  # type: ignore[return-value]
+    return m.group(0).upper()
 
 
 def _row_matrix(vector: RationalVector, matrix: RationalMatrix) -> RationalVector:
-    return tuple(
-        sum(vector[row] * matrix[row][column] for row in range(3))
-        for column in range(3)
-    )  # type: ignore[return-value]
+    return tuple(sum(vector[r] * matrix[r][c] for r in range(3)) for c in range(3))  # type: ignore[return-value]
 
 
 def vector_in_lattice(vector: RationalVector, lattice: RationalMatrix) -> bool:
-    coordinates = _row_matrix(vector, inverse(lattice))
-    return all(value.denominator == 1 for value in coordinates)
+    return all(v.denominator == 1 for v in _row_matrix(vector, inverse(lattice)))
 
 
-def operations_equivalent(
-    left: AffineOperation,
-    right: AffineOperation,
-    lattice: RationalMatrix,
-) -> bool:
-    """Whether two Seitz operators are equal modulo ``lattice``."""
-
-    return left.rotation == right.rotation and vector_in_lattice(
-        _subtract(left.translation, right.translation), lattice
-    )
+def operations_equivalent(left: AffineOperation, right: AffineOperation, lattice: RationalMatrix) -> bool:
+    return left.rotation == right.rotation and vector_in_lattice(_subtract(left.translation, right.translation), lattice)
 
 
-def _operation_coset_key(
-    operation: AffineOperation,
-    lattice_inverse: RationalMatrix,
-) -> tuple[RationalMatrix, RationalVector]:
-    """Return the exact canonical key of a Seitz coset modulo a lattice.
-
-    With row lattice bases, ``t @ lattice_inverse`` are the lattice
-    coordinates of a translation.  Componentwise reduction modulo one is
-    therefore exactly the quotient by the selected translation lattice; no
-    floating tolerance or choice of coset representative enters the key.
-    """
-
-    coordinates = _row_matrix(operation.translation, lattice_inverse)
-    reduced = tuple(value % 1 for value in coordinates)
-    return operation.rotation, reduced  # type: ignore[return-value]
+def _operation_coset_key(operation: AffineOperation, lattice_inverse: RationalMatrix) -> tuple[RationalMatrix, RationalVector]:
+    return operation.rotation, tuple(v % 1 for v in _row_matrix(operation.translation, lattice_inverse))  # type: ignore[return-value]
 
 
-def _deduplicate_operations(
-    operations: Sequence[AffineOperation], lattice: RationalMatrix
-) -> tuple[AffineOperation, ...]:
-    lattice_inverse = inverse(lattice)
-    result: list[AffineOperation] = []
-    seen: set[tuple[RationalMatrix, RationalVector]] = set()
-    for operation in operations:
-        key = _operation_coset_key(operation, lattice_inverse)
-        if key not in seen:
-            seen.add(key)
-            result.append(operation)
-    return tuple(result)
+def _deduplicate_operations(operations: Sequence[AffineOperation], lattice: RationalMatrix) -> tuple[AffineOperation, ...]:
+    linv, out, seen = inverse(lattice), [], set()
+    for op in operations:
+        k = _operation_coset_key(op, linv)
+        if k not in seen:
+            seen.add(k)
+            out.append(op)
+    return tuple(out)
 
 
-def _operation_sets_equal(
-    left: Sequence[AffineOperation],
-    right: Sequence[AffineOperation],
-    lattice: RationalMatrix,
-) -> bool:
+def _operation_sets_equal(left: Sequence[AffineOperation], right: Sequence[AffineOperation], lattice: RationalMatrix) -> bool:
     if len(left) != len(right):
         return False
-    lattice_inverse = inverse(lattice)
-    left_keys = {
-        _operation_coset_key(operation, lattice_inverse) for operation in left
-    }
-    right_keys = {
-        _operation_coset_key(operation, lattice_inverse) for operation in right
-    }
-    return len(left_keys) == len(left) and left_keys == right_keys
+    linv = inverse(lattice)
+    lkeys = {_operation_coset_key(op, linv) for op in left}
+    return len(lkeys) == len(left) and lkeys == {_operation_coset_key(op, linv) for op in right}
 
 
 @cache
 def _hall_numbers_for_space_group(space_group_number: int) -> tuple[int, ...]:
-    """Return every spglib Hall setting for one international SG type."""
-
-    result: list[int] = []
-    for hall_number in range(1, 531):
+    out = []
+    for hn in range(1, 531):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", DeprecationWarning)
-            hall_type = spglib.get_spacegroup_type(hall_number)
-        if hall_type is not None and int(hall_type.number) == int(space_group_number):
-            result.append(hall_number)
-    return tuple(result)
+            ht = spglib.get_spacegroup_type(hn)
+        if ht is not None and int(ht.number) == int(space_group_number):
+            out.append(hn)
+    return tuple(out)
 
 
 @cache
 def _hall_database_operations(hall_number: int) -> tuple[AffineOperation, ...]:
-    """Read one Hall setting from spglib and recover all values exactly."""
-
-    database = spglib.get_symmetry_from_database(int(hall_number))
-    if database is None:
+    db = spglib.get_symmetry_from_database(int(hall_number))
+    if db is None:
         raise ValueError(f"unknown Hall number {hall_number}")
-    operations = tuple(
-        AffineOperation(
-            rational_matrix(rotation.tolist()),
-            tuple(_database_fraction(value) for value in translation),  # type: ignore[arg-type]
-        )
-        for rotation, translation in zip(
-            database["rotations"], database["translations"], strict=True
-        )
-    )
-    return _deduplicate_operations(operations, identity_matrix())
+    ops = tuple(AffineOperation(rational_matrix(r.tolist()), tuple(_database_fraction(v) for v in t)) for r, t in zip(db["rotations"], db["translations"], strict=True))  # type: ignore[arg-type]
+    return _deduplicate_operations(ops, identity_matrix())
 
 
 @lru_cache(maxsize=1)
 def _signed_permutation_matrices() -> tuple[RationalMatrix, ...]:
-    """Crystallographic conventional-axis relabellings, identity first."""
-
-    matrices: list[RationalMatrix] = []
-    for permutation in permutations(range(3)):
-        for signs in product((-1, 1), repeat=3):
-            rows = []
-            for row in range(3):
-                rows.append(
-                    tuple(
-                        Fraction(signs[row] if column == permutation[row] else 0)
-                        for column in range(3)
-                    )
-                )
-            matrices.append(tuple(rows))  # type: ignore[arg-type]
-    identity = identity_matrix()
-    return tuple(
-        sorted(
-            set(matrices),
-            key=lambda matrix: (
-                matrix != identity,
-                tuple(value for row in matrix for value in row),
-            ),
-        )
-    )
+    mats = {
+        tuple(tuple(Fraction(signs[r] if c == perm[r] else 0) for c in range(3)) for r in range(3))
+        for perm in permutations(range(3)) for signs in product((-1, 1), repeat=3)
+    }
+    ident = identity_matrix()
+    return tuple(sorted(mats, key=lambda m: (m != ident, tuple(v for r in m for v in r))))  # type: ignore[return-value]
 
 
-def _transform_hall_operations(
-    operations: Sequence[AffineOperation],
-    source_from_target: RationalMatrix,
-    source_origin_of_target: RationalVector,
-) -> tuple[AffineOperation, ...]:
-    """Express source-Hall operators in target-Hall coordinates exactly.
-
-    The affine coordinate relation is ``x_source = C x_target + d``.  Thus
-    ``R_target = C^-1 R_source C`` and
-    ``t_target = C^-1 (t_source + (R_source-I)d)``.
-    """
-
-    target_from_source = inverse(source_from_target)
-    identity = identity_matrix()
-    transformed = []
-    for operation in operations:
-        rotation = multiply(
-            multiply(target_from_source, operation.rotation),
-            source_from_target,
-        )
-        rotation_minus_identity: RationalMatrix = tuple(
-            tuple(operation.rotation[row][column] - identity[row][column]
-                  for column in range(3))
-            for row in range(3)
-        )
-        translation = _matrix_vector(
-            target_from_source,
-            _add(
-                operation.translation,
-                _matrix_vector(rotation_minus_identity, source_origin_of_target),
-            ),
-        )
-        transformed.append(AffineOperation(rotation, translation))
-    return _deduplicate_operations(transformed, identity)
+def _transform_hall_operations(operations: Sequence[AffineOperation], source_from_target: RationalMatrix, source_origin_of_target: RationalVector) -> tuple[AffineOperation, ...]:
+    tfs, ident = inverse(source_from_target), identity_matrix()
+    out = []
+    for op in operations:
+        rot = multiply(multiply(tfs, op.rotation), source_from_target)
+        rmi: RationalMatrix = tuple(tuple(op.rotation[r][c] - ident[r][c] for c in range(3)) for r in range(3))  # type: ignore[assignment]
+        tr = _matrix_vector(tfs, _add(op.translation, _matrix_vector(rmi, source_origin_of_target)))
+        out.append(AffineOperation(rot, tr))
+    return _deduplicate_operations(out, ident)
 
 
 @cache
-def _hall_setting_transforms(
-    source_hall_number: int,
-    target_hall_number: int,
-) -> tuple[tuple[RationalMatrix, RationalVector], ...]:
-    """Find exact conventional-setting transforms between two Hall choices.
-
-    Hall choices of one IT space-group type commonly differ by an origin
-    choice and/or a signed conventional-axis permutation.  Candidate axis
-    maps are finite.  Origin shifts are solved from
-
-    ``(R-I)d = C t_target - t_source  (mod Z^3)``.
-
-    When ``R-I`` is nonsingular, its determinant ``D`` makes
-    ``D Z^3`` a sublattice of ``(R-I) Z^3`` (adjugate identity), so enumerating
-    integer right-hand sides modulo ``D`` is complete.  Every proposal is
-    finally checked against the complete exact Seitz-operation sets; no
-    numerical or symbol-only match is accepted.
-    """
-
-    source_type = spglib.get_spacegroup_type(int(source_hall_number))
-    target_type = spglib.get_spacegroup_type(int(target_hall_number))
-    if (
-        source_type is None
-        or target_type is None
-        or int(source_type.number) != int(target_type.number)
-    ):
+def _hall_setting_transforms(source_hall_number: int, target_hall_number: int) -> tuple[tuple[RationalMatrix, RationalVector], ...]:
+    st, tt = spglib.get_spacegroup_type(int(source_hall_number)), spglib.get_spacegroup_type(int(target_hall_number))
+    if st is None or tt is None or int(st.number) != int(tt.number):
         return ()
-    source = _hall_database_operations(int(source_hall_number))
-    target = _hall_database_operations(int(target_hall_number))
-    target_rotations = {operation.rotation for operation in target}
-    identity = identity_matrix()
-    zero: RationalVector = (Fraction(0), Fraction(0), Fraction(0))
-
+    src, dst = _hall_database_operations(int(source_hall_number)), _hall_database_operations(int(target_hall_number))
+    dst_rots, ident, zero = {op.rotation for op in dst}, identity_matrix(), (Fraction(0), Fraction(0), Fraction(0))
     results: list[tuple[RationalMatrix, RationalVector]] = []
-    for source_from_target in _signed_permutation_matrices():
-        target_from_source = inverse(source_from_target)
-        transformed_rotations = {
-            multiply(
-                multiply(target_from_source, operation.rotation),
-                source_from_target,
-            )
-            for operation in source
-        }
-        if transformed_rotations != target_rotations:
+    for sft in _signed_permutation_matrices():
+        tfs = inverse(sft)
+        if {multiply(multiply(tfs, op.rotation), sft) for op in src} != dst_rots:
             continue
-
         shifts: list[RationalVector] = [zero]
-        for source_operation in source:
-            rotation_minus_identity: RationalMatrix = tuple(
-                tuple(
-                    source_operation.rotation[row][column] - identity[row][column]
-                    for column in range(3)
-                )
-                for row in range(3)
-            )
-            determinant_value = abs(determinant(rotation_minus_identity))
-            if determinant_value == 0:
+        for sop in src:
+            rmi: RationalMatrix = tuple(tuple(sop.rotation[r][c] - ident[r][c] for c in range(3)) for r in range(3))  # type: ignore[assignment]
+            dv = abs(determinant(rmi))
+            if dv == 0:
                 continue
-            if determinant_value.denominator != 1:
+            if dv.denominator != 1:
                 raise ValueError("Hall rotation has a non-integral determinant")
-            transformed_rotation = multiply(
-                multiply(target_from_source, source_operation.rotation),
-                source_from_target,
-            )
-            matching_targets = [
-                operation
-                for operation in target
-                if operation.rotation == transformed_rotation
-            ]
-            modulus = int(determinant_value)
-            inverse_equation = inverse(rotation_minus_identity)
-            for target_operation in matching_targets:
-                right_hand_side = _subtract(
-                    _matrix_vector(
-                        source_from_target, target_operation.translation
-                    ),
-                    source_operation.translation,
-                )
-                for integer_shift in product(range(modulus), repeat=3):
-                    shifted = tuple(
-                        right_hand_side[index] + integer_shift[index]
-                        for index in range(3)
-                    )
-                    candidate = tuple(
-                        value % 1
-                        for value in _matrix_vector(
-                            inverse_equation, shifted  # type: ignore[arg-type]
-                        )
-                    )
-                    if candidate not in shifts:
-                        shifts.append(candidate)  # type: ignore[arg-type]
-            # One nonsingular equation generates every shift class.  The
-            # complete-operation verification below rejects incompatible ones.
+            trot = multiply(multiply(tfs, sop.rotation), sft)
+            inv_eq = inverse(rmi)
+            for top in (o for o in dst if o.rotation == trot):
+                rhs = _subtract(_matrix_vector(sft, top.translation), sop.translation)
+                for ish in product(range(int(dv)), repeat=3):
+                    cand: RationalVector = tuple(v % 1 for v in _matrix_vector(inv_eq, tuple(rhs[i] + ish[i] for i in range(3))))  # type: ignore[assignment,arg-type]
+                    if cand not in shifts:
+                        shifts.append(cand)
             break
-
-        valid_for_axes = []
-        for shift in shifts:
-            transformed = _transform_hall_operations(
-                source, source_from_target, shift
-            )
-            if _operation_sets_equal(transformed, target, identity):
-                valid_for_axes.append((source_from_target, shift))
-        if valid_for_axes:
-            results.extend(valid_for_axes)
-            # Preserve a standardizer's axes whenever a pure origin-choice
-            # conversion exists.  Axis permutations are a fallback for Hall
-            # choices that genuinely use different conventional axes.
-            if source_from_target == identity:
+        valid = [(sft, sh) for sh in shifts if _operation_sets_equal(_transform_hall_operations(src, sft, sh), dst, ident)]
+        if valid:
+            results.extend(valid)
+            if sft == ident:
                 break
-
     return tuple(results)
 
 
-def _translation_lattice_from_operations(
-    operations: Sequence[AffineOperation],
-) -> RationalMatrix:
-    """Derive the pure-translation lattice in the uploaded fractional axes.
-
-    The international HM centering letter describes a conventional standard
-    setting, not necessarily the uploaded cell.  Here ``Z^3`` translations of
-    the actual input cell are augmented by every dataset operation whose
-    rotation is identity.  The finite quotient size fixes the primitive-cell
-    determinant exactly.  A short crystallographic coset search then selects
-    a three-vector basis that contains every generator.
-    """
-
-    identity = identity_matrix()
-    return translation_lattice_from_cosets([
-        operation.translation for operation in operations
-        if operation.rotation == identity
-    ])
+def _translation_lattice_from_operations(operations: Sequence[AffineOperation]) -> RationalMatrix:
+    ident = identity_matrix()
+    return translation_lattice_from_cosets([op.translation for op in operations if op.rotation == ident])
 
 
-def parent_affine_group(
-    structure: Structure,
-    symprec: float | None = None,
-    angle_tolerance_degrees: float | None = None,
-) -> ParentAffineGroup:
-    """Detect and exactly reconstruct the parent group in uploaded axes.
-
-    ``symprec`` is an absolute Cartesian distance in Å.  Fractional
-    coordinates are deliberately not compared against it directly: spglib
-    converts them with the supplied lattice metric.  Once detected, all group
-    reconstruction below is exact rational arithmetic.
-    """
-
+def parent_affine_group(structure: Structure, symprec: float | None = None, angle_tolerance_degrees: float | None = None) -> ParentAffineGroup:
     cfg = get_config()
-    symprec_angstrom = _positive_tolerance(
-        cfg.symmetry_cartesian_tolerance_angstrom
-        if symprec is None
-        else symprec,
-        "parent symmetry Cartesian tolerance (Å)",
-    )
-    angle_degrees = _positive_tolerance(
-        cfg.symmetry_angle_tolerance_degrees
-        if angle_tolerance_degrees is None
-        else angle_tolerance_degrees,
-        "parent symmetry angle tolerance (degrees)",
-    )
-    dataset = SpacegroupAnalyzer(
-        structure,
-        symprec=symprec_angstrom,
-        angle_tolerance=angle_degrees,
-    ).get_symmetry_dataset()
-    if dataset is None:
+    sp = _positive_tolerance(cfg.symmetry_cartesian_tolerance_angstrom if symprec is None else symprec, "parent symmetry Cartesian tolerance (Å)")
+    ang = _positive_tolerance(cfg.symmetry_angle_tolerance_degrees if angle_tolerance_degrees is None else angle_tolerance_degrees, "parent symmetry angle tolerance (degrees)")
+    ds = SpacegroupAnalyzer(structure, symprec=sp, angle_tolerance=ang).get_symmetry_dataset()
+    if ds is None:
         raise ValueError("spglib could not determine the parent space group")
-    symbol = str(dataset.international)
-    raw_operations = [
-        AffineOperation(
-            rational_matrix(rotation.tolist()),
-            tuple(_database_fraction(value) for value in translation),  # type: ignore[arg-type]
-        )
-        for rotation, translation in zip(
-            dataset.rotations, dataset.translations, strict=True
-        )
-    ]
-    lattice = _translation_lattice_from_operations(raw_operations)
-    transformation = rational_matrix(
-        [
-            [_database_fraction(value) for value in row]
-            for row in dataset.transformation_matrix
-        ]
-    )
-    # spglib uses x_std = P x_input + p and column lattice vectors with
-    # L_input = L_std P.  In this project's row-basis convention, one standard
-    # conventional direct-lattice row is therefore expressed in uploaded axes
-    # by S = P^{-T}.
-    standard_basis = inverse(transpose(transformation))
-    origin_shift: RationalVector = tuple(  # type: ignore[assignment]
-        _database_fraction(value) for value in dataset.origin_shift
-    )
-    standard_origin = _matrix_vector(
-        inverse(transformation),
-        tuple(-value for value in origin_shift),  # type: ignore[arg-type]
-    )
-    standard_primitive = multiply(
-        centering_primitive_matrix(_centering(symbol)),
-        standard_basis,
-    )
-    if not same_lattice(standard_primitive, lattice):
-        raise ValueError(
-            "spglib standard-setting transform is inconsistent with the "
-            "uploaded cell's exact translation lattice"
-        )
-    return ParentAffineGroup(
-        lattice=lattice,
-        operations=_deduplicate_operations(raw_operations, lattice),
-        space_group_number=int(dataset.number),
-        hall_number=int(dataset.hall_number),
-        symbol=symbol,
-        standard_basis=standard_basis,
-        standard_origin=standard_origin,
-    )
+    sym = str(ds.international)
+    raw_ops = [AffineOperation(rational_matrix(r.tolist()), tuple(_database_fraction(v) for v in t)) for r, t in zip(ds.rotations, ds.translations, strict=True)]  # type: ignore[arg-type]
+    lat = _translation_lattice_from_operations(raw_ops)
+    tf = rational_matrix([[_database_fraction(v) for v in row] for row in ds.transformation_matrix])
+    std_basis = inverse(transpose(tf))
+    oshift: RationalVector = tuple(_database_fraction(v) for v in ds.origin_shift)  # type: ignore[assignment]
+    std_orig = _matrix_vector(inverse(tf), tuple(-v for v in oshift))  # type: ignore[arg-type]
+    if not same_lattice(multiply(centering_primitive_matrix(_centering(sym)), std_basis), lat):
+        raise ValueError("spglib standard-setting transform is inconsistent with the uploaded cell's exact translation lattice")
+    return ParentAffineGroup(lat, _deduplicate_operations(raw_ops, lat), int(ds.number), int(ds.hall_number), sym, std_basis, std_orig)
 
 
-def embedding_from_identity(
-    identity: object, parent: ParentAffineGroup
-) -> AffineEmbedding:
-    """Reconstruct a candidate's exact child operators in parent axes.
-
-    Ordinary UI/ISO identities omit ``hall_number`` and therefore use the
-    project's preferred Hall setting.  The standardisation bridge may supply
-    an explicit Hall number while testing spglib's alternative origin/axis
-    choices; it is accepted only when it belongs to the requested IT type.
-    """
-
+def embedding_from_identity(identity: object, parent: ParentAffineGroup) -> AffineEmbedding:
     basis = rational_matrix(_field(identity, "basis", "basis_vectors"))
-    raw_origin = _field(identity, "origin") or (0, 0, 0)
-    origin_values = tuple(as_fraction(value) for value in raw_origin)
-    if len(origin_values) != 3:
+    ovals = tuple(as_fraction(v) for v in (_field(identity, "origin") or (0, 0, 0)))
+    if len(ovals) != 3:
         raise ValueError("embedding origin must contain three coordinates")
-    origin: RationalVector = origin_values  # type: ignore[assignment]
-    number = int(_field(identity, "space_group_number"))
-    requested_hall_number = _optional_field(identity, "hall_number")
-    if requested_hall_number is None:
-        hall_number, _hall_symbol = hall_for_number(number)
-    else:
-        hall_number = int(requested_hall_number)
-    hall_type = spglib.get_spacegroup_type(hall_number)
-    if hall_number <= 0 or hall_type is None:
-        raise ValueError(f"no valid Hall setting for space group {number}")
-    if int(hall_type.number) != number:
-        raise ValueError(
-            f"Hall number {hall_number} belongs to SG {hall_type.number}, not SG {number}"
-        )
-    # The Hall symbol, unlike an abbreviated/canonical HM symbol, records the
-    # actual A/B/C/I/F/R conventional centering of this particular setting.
-    child_lattice = multiply(
-        centering_primitive_matrix(_centering(hall_type.hall_symbol)), basis
-    )
-    relative = multiply(child_lattice, inverse(parent.lattice))
-    if not is_integral(relative):
+    origin: RationalVector = ovals  # type: ignore[assignment]
+    num = int(_field(identity, "space_group_number"))
+    req_h = _optional_field(identity, "hall_number")
+    hn = hall_for_number(num)[0] if req_h is None else int(req_h)
+    ht = spglib.get_spacegroup_type(hn)
+    if hn <= 0 or ht is None:
+        raise ValueError(f"no valid Hall setting for space group {num}")
+    if int(ht.number) != num:
+        raise ValueError(f"Hall number {hn} belongs to SG {ht.number}, not SG {num}")
+    child_lat = multiply(centering_primitive_matrix(_centering(ht.hall_symbol)), basis)
+    if not is_integral(multiply(child_lat, inverse(parent.lattice))):
         raise ValueError("embedding translation lattice is not a parent sublattice")
-
-    database = spglib.get_symmetry_from_database(hall_number)
-    parent_from_child = transpose(basis)
-    child_from_parent = inverse(parent_from_child)
+    db = spglib.get_symmetry_from_database(hn)
+    pfc = transpose(basis)
+    cfp = inverse(pfc)
     transformed: list[AffineOperation] = []
-    for raw_rotation, raw_translation in zip(
-        database["rotations"], database["translations"], strict=True
-    ):
-        child_rotation = rational_matrix(raw_rotation.tolist())
-        parent_rotation = multiply(
-            multiply(parent_from_child, child_rotation), child_from_parent
-        )
-        if not is_integral(parent_rotation):
-            raise ValueError(
-                "preferred Hall rotation does not become integral in parent coordinates"
-            )
-        child_translation: RationalVector = tuple(  # type: ignore[assignment]
-            _database_fraction(value) for value in raw_translation
-        )
-        parent_translation = _add(
-            _matrix_vector(parent_from_child, child_translation),
-            _subtract(origin, _matrix_vector(parent_rotation, origin)),
-        )
-        operation = AffineOperation(parent_rotation, parent_translation)
-        if not any(
-            operations_equivalent(operation, candidate, parent.lattice)
-            for candidate in parent.operations
-        ):
-            raise ValueError(
-                "reconstructed child operation is not contained in the parent space group"
-            )
-        transformed.append(operation)
-    operations = _deduplicate_operations(transformed, child_lattice)
-    if not operations:
+    for rr, rt in zip(db["rotations"], db["translations"], strict=True):
+        prot = multiply(multiply(pfc, rational_matrix(rr.tolist())), cfp)
+        if not is_integral(prot):
+            raise ValueError("preferred Hall rotation does not become integral in parent coordinates")
+        ctr: RationalVector = tuple(_database_fraction(v) for v in rt)  # type: ignore[assignment]
+        ptr = _add(_matrix_vector(pfc, ctr), _subtract(origin, _matrix_vector(prot, origin)))
+        op = AffineOperation(prot, ptr)
+        if not any(operations_equivalent(op, c, parent.lattice) for c in parent.operations):
+            raise ValueError("reconstructed child operation is not contained in the parent space group")
+        transformed.append(op)
+    ops = _deduplicate_operations(transformed, child_lat)
+    if not ops:
         raise ValueError("embedding produced no affine operations")
-    return AffineEmbedding(child_lattice, operations, hall_number)
+    return AffineEmbedding(child_lat, ops, hn)
 
 
-def translation_cosets(
-    parent_lattice: RationalMatrix, child_lattice: RationalMatrix
-) -> tuple[RationalVector, ...]:
-    """Enumerate the complete finite quotient ``T_parent/T_child``."""
-
-    relative = multiply(child_lattice, inverse(parent_lattice))
-    if not is_integral(relative):
+def translation_cosets(parent_lattice: RationalMatrix, child_lattice: RationalMatrix) -> tuple[RationalVector, ...]:
+    rel = multiply(child_lattice, inverse(parent_lattice))
+    if not is_integral(rel):
         raise ValueError("child lattice is not a sublattice of the parent")
-    index_value = abs(determinant(relative))
-    if index_value.denominator != 1 or index_value < 1:
+    iv = abs(determinant(rel))
+    if iv.denominator != 1 or iv < 1:
         raise ValueError("parent/child translation quotient has invalid index")
-    index = int(index_value)
+    idx = int(iv)
     zero: RationalVector = (Fraction(0), Fraction(0), Fraction(0))
-    generators: tuple[RationalVector, ...] = (
-        (Fraction(1), Fraction(0), Fraction(0)),
-        (Fraction(0), Fraction(1), Fraction(0)),
-        (Fraction(0), Fraction(0), Fraction(1)),
-    )
-    representatives = [zero]
-    queue: deque[RationalVector] = deque([zero])
-    while queue and len(representatives) < index:
-        current = queue.popleft()
-        for generator in generators:
-            candidate = _add(current, generator)
-            if any(
-                vector_in_lattice(_subtract(candidate, existing), relative)
-                for existing in representatives
-            ):
-                continue
-            representatives.append(candidate)
-            queue.append(candidate)
-            if len(representatives) == index:
-                break
-    if len(representatives) != index:
+    gens: tuple[RationalVector, ...] = ((Fraction(1), Fraction(0), Fraction(0)), (Fraction(0), Fraction(1), Fraction(0)), (Fraction(0), Fraction(0), Fraction(1)))
+    reps, q = [zero], deque([zero])
+    while q and len(reps) < idx:
+        cur = q.popleft()
+        for g in gens:
+            cand = _add(cur, g)
+            if not any(vector_in_lattice(_subtract(cand, ex), rel) for ex in reps):
+                reps.append(cand)
+                q.append(cand)
+                if len(reps) == idx:
+                    break
+    if len(reps) != idx:
         raise ValueError("failed to enumerate the complete translation quotient")
-    return tuple(_row_matrix(item, parent_lattice) for item in representatives)
+    return tuple(_row_matrix(it, parent_lattice) for it in reps)
 
 
-def conjugate_embedding(
-    source: AffineEmbedding,
-    rotation: RationalMatrix,
-    translation: RationalVector,
-    target_lattice: RationalMatrix,
-) -> AffineEmbedding:
-    inverse_rotation = inverse(rotation)
-    operations: list[AffineOperation] = []
-    for operation in source.operations:
-        transformed_rotation = multiply(
-            multiply(rotation, operation.rotation), inverse_rotation
-        )
-        transformed_translation = _add(
-            _matrix_vector(rotation, operation.translation),
-            _subtract(
-                translation,
-                _matrix_vector(transformed_rotation, translation),
-            ),
-        )
-        operations.append(AffineOperation(transformed_rotation, transformed_translation))
-    rotated_lattice = multiply(source.lattice, transpose(rotation))
-    if not same_lattice(rotated_lattice, target_lattice):
+def conjugate_embedding(source: AffineEmbedding, rotation: RationalMatrix, translation: RationalVector, target_lattice: RationalMatrix) -> AffineEmbedding:
+    irot = inverse(rotation)
+    ops = []
+    for op in source.operations:
+        trot = multiply(multiply(rotation, op.rotation), irot)
+        ttr = _add(_matrix_vector(rotation, op.translation), _subtract(translation, _matrix_vector(trot, translation)))
+        ops.append(AffineOperation(trot, ttr))
+    if not same_lattice(multiply(source.lattice, transpose(rotation)), target_lattice):
         raise ValueError("conjugating operation does not map onto target lattice")
-    return AffineEmbedding(
-        target_lattice,
-        _deduplicate_operations(operations, target_lattice),
-        source.hall_number,
-    )
+    return AffineEmbedding(target_lattice, _deduplicate_operations(ops, target_lattice), source.hall_number)
 
 
-def affine_equivalence(
-    source: AffineEmbedding,
-    target: AffineEmbedding,
-    parent: ParentAffineGroup,
-    *,
-    allow_parent_conjugacy: bool = True,
-) -> str | None:
-    """Return ``equal``/``parent_conjugate`` or ``None`` with exact proofs."""
-
-    if same_lattice(source.lattice, target.lattice) and _operation_sets_equal(
-        source.operations, target.operations, target.lattice
-    ):
+def affine_equivalence(source: AffineEmbedding, target: AffineEmbedding, parent: ParentAffineGroup, *, allow_parent_conjugacy: bool = True) -> str | None:
+    if same_lattice(source.lattice, target.lattice) and _operation_sets_equal(source.operations, target.operations, target.lattice):
         return "equal"
     if not allow_parent_conjugacy:
         return None
     cosets = translation_cosets(parent.lattice, target.lattice)
-    for parent_operation in parent.operations:
-        rotated_lattice = multiply(source.lattice, transpose(parent_operation.rotation))
-        if not same_lattice(rotated_lattice, target.lattice):
+    for pop in parent.operations:
+        if not same_lattice(multiply(source.lattice, transpose(pop.rotation)), target.lattice):
             continue
-        for coset in cosets:
-            translated = _add(parent_operation.translation, coset)
-            conjugated = conjugate_embedding(
-                source, parent_operation.rotation, translated, target.lattice
-            )
-            if _operation_sets_equal(
-                conjugated.operations, target.operations, target.lattice
-            ):
+        for c in cosets:
+            if _operation_sets_equal(conjugate_embedding(source, pop.rotation, _add(pop.translation, c), target.lattice).operations, target.operations, target.lattice):
                 return "parent_conjugate"
     return None
 
 
 def _compose(left: AffineOperation, right: AffineOperation) -> AffineOperation:
-    return AffineOperation(
-        multiply(left.rotation, right.rotation),
-        _add(left.translation, _matrix_vector(left.rotation, right.translation)),
-    )
+    return AffineOperation(multiply(left.rotation, right.rotation), _add(left.translation, _matrix_vector(left.rotation, right.translation)))
 
 
-def _prepare_affine_quotient(
-    parent: ParentAffineGroup,
-    child_lattice: RationalMatrix,
-    *,
-    max_quotient_order: int,
-) -> _AffineQuotientPreflight:
-    """Validate and size ``N_G(T_s)/T_s`` without allocating its table."""
-    lattice = rational_matrix(child_lattice)
-    relative = multiply(lattice, inverse(parent.lattice))
-    if not is_integral(relative):
+def _prepare_affine_quotient(parent: ParentAffineGroup, child_lattice: RationalMatrix, *, max_quotient_order: int) -> _AffineQuotientPreflight:
+    lat = rational_matrix(child_lattice)
+    rel = multiply(lat, inverse(parent.lattice))
+    if not is_integral(rel):
         raise ValueError("child lattice is not a parent translation sublattice")
-    index_value = abs(determinant(relative))
-    if index_value.denominator != 1 or index_value < 1:
+    iv = abs(determinant(rel))
+    if iv.denominator != 1 or iv < 1:
         raise ValueError("parent/child translation quotient has invalid index")
-    translation_index = int(index_value)
-    normalizer_operations = _deduplicate_operations(
-        tuple(
-            operation
-            for operation in parent.operations
-            if same_lattice(
-                multiply(lattice, transpose(operation.rotation)),
-                lattice,
-            )
-        ),
-        parent.lattice,
-    )
-    quotient_order = len(normalizer_operations) * translation_index
+    t_idx = int(iv)
+    norm_ops = _deduplicate_operations(tuple(op for op in parent.operations if same_lattice(multiply(lat, transpose(op.rotation)), lat)), parent.lattice)
+    q_ord = len(norm_ops) * t_idx
     if max_quotient_order < 1:
         raise ValueError("max_quotient_order must be positive")
-    if quotient_order > max_quotient_order:
-        raise RuntimeError(
-            "Method 3 affine quotient order "
-            f"{quotient_order} exceeds the exact diagnostic boundary "
-            f"{max_quotient_order}; no translation cosets or multiplication "
-            "table were built and the result was not truncated"
-        )
-    return _AffineQuotientPreflight(
-        lattice=lattice,
-        normalizer_operations=normalizer_operations,
-        translation_index=translation_index,
-        quotient_order=quotient_order,
-    )
+    if q_ord > max_quotient_order:
+        raise RuntimeError(f"Method 3 affine quotient order {q_ord} exceeds the exact diagnostic boundary {max_quotient_order}; no translation cosets or multiplication table were built and the result was not truncated")
+    return _AffineQuotientPreflight(lat, norm_ops, t_idx, q_ord)
 
 
-def _materialize_affine_quotient(
-    parent: ParentAffineGroup,
-    prepared: _AffineQuotientPreflight,
-) -> AffineQuotient:
-    """Materialize the exact quotient after all configured size preflights."""
-    cosets = translation_cosets(parent.lattice, prepared.lattice)
-    lattice_inverse = inverse(prepared.lattice)
-    operations: list[AffineOperation] = []
-    operation_keys: set[tuple[RationalMatrix, RationalVector]] = set()
-    for operation in prepared.normalizer_operations:
-        for coset in cosets:
-            candidate = AffineOperation(
-                operation.rotation,
-                _add(operation.translation, coset),
-            )
-            key = _operation_coset_key(candidate, lattice_inverse)
-            if key not in operation_keys:
-                operation_keys.add(key)
-                operations.append(candidate)
-    if len(operations) != prepared.quotient_order:
-        raise ValueError(
-            "finite affine quotient order disagrees with its exact lattice index"
-        )
+def _materialize_affine_quotient(parent: ParentAffineGroup, prepared: _AffineQuotientPreflight) -> AffineQuotient:
+    cosets, linv = translation_cosets(parent.lattice, prepared.lattice), inverse(prepared.lattice)
+    ops: list[AffineOperation] = []
+    op_idx: dict[tuple[RationalMatrix, RationalVector], int] = {}
+    for op in prepared.normalizer_operations:
+        for c in cosets:
+            cand = AffineOperation(op.rotation, _add(op.translation, c))
+            k = _operation_coset_key(cand, linv)
+            if k not in op_idx:
+                op_idx[k] = len(ops)
+                ops.append(cand)
+    if len(ops) != prepared.quotient_order:
+        raise ValueError("finite affine quotient order disagrees with its exact lattice index")
 
-    operation_indices = {
-        _operation_coset_key(operation, lattice_inverse): index
-        for index, operation in enumerate(operations)
-    }
-    if len(operation_indices) != len(operations):
-        raise ValueError("finite affine quotient contains duplicate operation cosets")
-
-    def locate(operation: AffineOperation) -> int:
-        key = _operation_coset_key(operation, lattice_inverse)
+    def locate(op: AffineOperation) -> int:
         try:
-            return operation_indices[key]
-        except KeyError as error:
-            raise ValueError(
-                "finite quotient is not closed under Seitz multiplication"
-            ) from error
+            return op_idx[_operation_coset_key(op, linv)]
+        except KeyError as err:
+            raise ValueError("finite quotient is not closed under Seitz multiplication") from err
 
-    products = tuple(
-        tuple(locate(_compose(left, right)) for right in operations)
-        for left in operations
-    )
-    identity = locate(
-        AffineOperation(
-            identity_matrix(),
-            (Fraction(0), Fraction(0), Fraction(0)),
-        )
-    )
-    return AffineQuotient(
-        lattice=prepared.lattice,
-        operations=tuple(operations),
-        multiplication_table=products,
-        identity_index=identity,
-        translation_index=prepared.translation_index,
-    )
+    prods = tuple(tuple(locate(_compose(l, r)) for r in ops) for l in ops)
+    ident = locate(AffineOperation(identity_matrix(), (Fraction(0), Fraction(0), Fraction(0))))
+    return AffineQuotient(prepared.lattice, tuple(ops), prods, ident, prepared.translation_index)
 
 
-def build_affine_quotient(
-    parent: ParentAffineGroup,
-    child_lattice: RationalMatrix,
-    *,
-    max_quotient_order: int = 512,
-) -> AffineQuotient:
-    """Build the exact finite normalizer quotient ``N_G(T_s)/T_s``.
-
-    A selected child lattice need not be normal in the full parent space
-    group, so ``G/T_s`` is generally undefined.  The normalizer is the unique
-    parent subgroup in which ``T_s`` is normal.  This is also the finite group
-    on which a fixed-translation-domain inverse-Landau calculation acts.
-    """
-    prepared = _prepare_affine_quotient(
-        parent,
-        child_lattice,
-        max_quotient_order=max_quotient_order,
-    )
-    return _materialize_affine_quotient(parent, prepared)
+def build_affine_quotient(parent: ParentAffineGroup, child_lattice: RationalMatrix, *, max_quotient_order: int = 512) -> AffineQuotient:
+    return _materialize_affine_quotient(parent, _prepare_affine_quotient(parent, child_lattice, max_quotient_order=max_quotient_order))
 
 
-def locate_embedding_subgroup(
-    embedding: AffineEmbedding,
-    quotient: AffineQuotient,
-) -> tuple[int, ...]:
-    """Locate and validate ``H/T_s`` inside an exact affine quotient.
-
-    A Stage-A embedding is a section over its point group: exactly one
-    operation coset occurs for each rotation.  Multiple lifts of one rotation
-    would introduce an undeclared translation outside ``T_s`` and are
-    rejected rather than silently changing the embedding's translation group.
-    """
+def locate_embedding_subgroup(embedding: AffineEmbedding, quotient: AffineQuotient) -> tuple[int, ...]:
     if not same_lattice(embedding.lattice, quotient.lattice):
         raise ValueError("embedding and affine quotient use different lattices")
-    indices = tuple(quotient.locate(operation) for operation in embedding.operations)
-    subgroup = frozenset(indices)
-    if len(subgroup) != len(indices):
+    indices = tuple(quotient.locate(op) for op in embedding.operations)
+    sub = frozenset(indices)
+    if len(sub) != len(indices):
         raise ValueError("embedding repeats an affine-operation coset")
-    rotations = {operation.rotation for operation in embedding.operations}
-    if len(rotations) != len(indices):
-        raise ValueError(
-            "embedding contains multiple operation cosets for one rotation; "
-            "its declared translation lattice is incomplete"
-        )
-    if quotient.identity_index not in subgroup:
+    if len({op.rotation for op in embedding.operations}) != len(indices):
+        raise ValueError("embedding contains multiple operation cosets for one rotation; its declared translation lattice is incomplete")
+    if quotient.identity_index not in sub:
         raise ValueError("embedding subgroup does not contain the quotient identity")
-    for left in subgroup:
-        has_inverse = False
-        for right in subgroup:
-            product = quotient.multiplication_table[left][right]
-            if product not in subgroup:
+    for l in sub:
+        has_inv = False
+        for r in sub:
+            p = quotient.multiplication_table[l][r]
+            if p not in sub:
                 raise ValueError("embedding operation cosets are not closed")
-            if (
-                product == quotient.identity_index
-                and quotient.multiplication_table[right][left]
-                == quotient.identity_index
-            ):
-                has_inverse = True
-        if not has_inverse:
+            if p == quotient.identity_index and quotient.multiplication_table[r][l] == quotient.identity_index:
+                has_inv = True
+        if not has_inv:
             raise ValueError("embedding operation coset has no subgroup inverse")
-    return tuple(index for index in range(len(quotient.operations)) if index in subgroup)
+    return tuple(i for i in range(len(quotient.operations)) if i in sub)
 
 
-def _rotation_subgroup_generated(
-    generators: Sequence[RationalMatrix],
-) -> frozenset[RationalMatrix]:
-    """Return the exact finite subgroup generated by ``generators``.
-
-    Crystallographic point operations form a finite group.  Consequently the
-    positive-word monoid generated here already contains every inverse; no
-    floating tolerance or separately guessed inverse operation is required.
-    """
-
-    identity = identity_matrix()
-    result = {identity}
-    queue: deque[RationalMatrix] = deque([identity])
-    ordered_generators = tuple(generators)
-    while queue:
-        current = queue.popleft()
-        for generator in ordered_generators:
-            candidate = multiply(current, generator)
-            if candidate not in result:
-                result.add(candidate)
-                queue.append(candidate)
-    return frozenset(result)
+def _rotation_subgroup_generated(generators: Sequence[RationalMatrix]) -> frozenset[RationalMatrix]:
+    ident = identity_matrix()
+    res, q, gens = {ident}, deque([ident]), tuple(generators)
+    while q:
+        cur = q.popleft()
+        for g in gens:
+            if (cand := multiply(cur, g)) not in res:
+                res.add(cand)
+                q.append(cand)
+    return frozenset(res)
 
 
-def _point_group_generators(
-    rotations: frozenset[RationalMatrix],
-) -> tuple[RationalMatrix, ...]:
-    """Choose a deterministic small generating set for an exact point group.
-
-    At each step the operation producing the largest exact subgroup extension
-    is selected.  Minimal cardinality is not needed for completeness, but this
-    greedy construction gives the familiar one-to-three generators for the
-    crystallographic point groups and avoids treating every non-identity
-    rotation as an independent affine-lift variable.
-    """
-
-    identity = identity_matrix()
-    if identity not in rotations:
+def _point_group_generators(rotations: frozenset[RationalMatrix]) -> tuple[RationalMatrix, ...]:
+    ident = identity_matrix()
+    if ident not in rotations:
         raise ValueError("point subgroup must contain the identity rotation")
-    if any(
-        multiply(left, right) not in rotations
-        for left in rotations
-        for right in rotations
-    ):
+    if any(multiply(l, r) not in rotations for l in rotations for r in rotations):
         raise ValueError("point subgroup rotations are not closed under multiplication")
-
-    def matrix_key(matrix: RationalMatrix) -> tuple[tuple[int, int], ...]:
-        return tuple(
-            (value.numerator, value.denominator)
-            for row in matrix
-            for value in row
-        )
-
-    generators: list[RationalMatrix] = []
-    generated = frozenset({identity})
-    while generated != rotations:
-        candidates = sorted(rotations - generated, key=matrix_key)
-        best = max(
-            candidates,
-            key=lambda candidate: len(
-                _rotation_subgroup_generated((*generators, candidate))
-            ),
-        )
-        generators.append(best)
-        generated = _rotation_subgroup_generated(generators)
-        if not generated.issubset(rotations):
-            # The explicit closure check above should make this unreachable,
-            # but keep the invariant local to the generator construction.
+    mkey = lambda m: tuple((v.numerator, v.denominator) for r in m for v in r)
+    gens: list[RationalMatrix] = []
+    gen_set = frozenset({ident})
+    while gen_set != rotations:
+        best = max(sorted(rotations - gen_set, key=mkey), key=lambda c: len(_rotation_subgroup_generated((*gens, c))))
+        gens.append(best)
+        gen_set = _rotation_subgroup_generated(gens)
+        if not gen_set.issubset(rotations):
             raise ValueError("point subgroup generator escaped the supplied rotations")
-    return tuple(generators)
+    return tuple(gens)
 
 
 def enumerate_lifted_point_subgroups(
-    parent: ParentAffineGroup,
-    child_lattice: RationalMatrix,
-    point_subgroups: Sequence[Sequence[RationalMatrix]],
-    *,
-    max_quotient_order: int = 512,
-    max_lift_assignments: int = 1_000_000,
-    max_intermediate_subgroups: int = 16384,
+    parent: ParentAffineGroup, child_lattice: RationalMatrix, point_subgroups: Sequence[Sequence[RationalMatrix]], *,
+    max_quotient_order: int = 512, max_lift_assignments: int = 1_000_000, max_intermediate_subgroups: int = 16384,
 ) -> tuple[AffineEmbedding, ...]:
-    """Enumerate every closed affine lift of the supplied point subgroups.
-
-    ``point_subgroups`` must contain exact rotation subgroups of the parent
-    point group.  For each point group ``H``, this function solves for every
-    section of the finite extension
-
-    ``1 -> T_parent/T_s -> pi^-1(H) -> H -> 1``.
-
-    A section is uniquely determined by the lifts of any generating set of
-    ``H``.  We therefore enumerate generator lifts, close them under the exact
-    quotient multiplication table, and reject a branch immediately if the
-    projection ceases to be injective.  This is the finite-group form of the
-    Seitz factor-set/cocycle equations and is complete without the exponential
-    Cartesian assignment over every rotation.  Projection injectivity excludes
-    embeddings with a larger translation lattice than ``T_s``.
-    """
-
-    quotient_preflight = _prepare_affine_quotient(
-        parent,
-        child_lattice,
-        max_quotient_order=max_quotient_order,
-    )
-    translation_index = quotient_preflight.translation_index
-    normalizer_operations = quotient_preflight.normalizer_operations
-
-    identity_rotation = identity_matrix()
-    operations_per_rotation: dict[RationalMatrix, int] = {}
-    for operation in normalizer_operations:
-        operations_per_rotation[operation.rotation] = (
-            operations_per_rotation.get(operation.rotation, 0) + 1
-        )
-
-    prepared_point_subgroups: list[
-        tuple[frozenset[RationalMatrix], tuple[RationalMatrix, ...]]
-    ] = []
-    seen_point_subgroups: set[frozenset[RationalMatrix]] = set()
-    total_lift_assignments = 0
-    for raw_rotations in point_subgroups:
-        rotations = frozenset(rational_matrix(rotation) for rotation in raw_rotations)
-        if not rotations.issubset(operations_per_rotation):
+    pre = _prepare_affine_quotient(parent, child_lattice, max_quotient_order=max_quotient_order)
+    ident_rot = identity_matrix()
+    ops_per_rot: dict[RationalMatrix, int] = {}
+    for op in pre.normalizer_operations:
+        ops_per_rot[op.rotation] = ops_per_rot.get(op.rotation, 0) + 1
+    prepared, seen_ps, total_assign = [], set(), 0
+    for raw in point_subgroups:
+        rots = frozenset(rational_matrix(r) for r in raw)
+        if not rots.issubset(ops_per_rot):
             raise ValueError("point subgroup contains a rotation outside the parent group")
-        generators = _point_group_generators(rotations)
-        if rotations in seen_point_subgroups:
+        gens = _point_group_generators(rots)
+        if rots in seen_ps:
             continue
-        seen_point_subgroups.add(rotations)
+        seen_ps.add(rots)
+        cnt = 1
+        for r in gens:
+            cnt *= ops_per_rot[r] * pre.translation_index
+        total_assign += cnt
+        if total_assign > max_lift_assignments:
+            raise RuntimeError(f"Method 3 affine-lift search requires {total_assign} generator-lift assignments, exceeding the exact diagnostic boundary {max_lift_assignments}; no translation cosets or lifts were built and the result was not truncated")
+        prepared.append((rots, gens))
 
-        # Only generator lifts are independent.  All remaining operation
-        # lifts are fixed by quotient multiplication (equivalently, by the
-        # factor-set equations).  This exact preflight retains the useful
-        # no-allocation safety guarantee without the former |A|^(|H|-1)
-        # overestimate, where A = T_parent/T_s.
-        assignment_count = 1
-        for rotation in generators:
-            assignment_count *= operations_per_rotation[rotation] * translation_index
-        total_lift_assignments += assignment_count
-        if total_lift_assignments > max_lift_assignments:
-            raise RuntimeError(
-                "Method 3 affine-lift search requires "
-                f"{total_lift_assignments} generator-lift assignments, exceeding "
-                f"the exact diagnostic boundary {max_lift_assignments}; no "
-                "translation cosets or lifts were built and the result was "
-                "not truncated"
-            )
-        prepared_point_subgroups.append((rotations, generators))
+    aq = _materialize_affine_quotient(parent, pre)
+    quot, prods, ident = aq.operations, aq.multiplication_table, aq.identity_index
+    lifts_by_rot = {r: tuple(i for i, op in enumerate(quot) if op.rotation == r) for r in ops_per_rot}
 
-    affine_quotient = _materialize_affine_quotient(parent, quotient_preflight)
-    quotient = affine_quotient.operations
-    products = affine_quotient.multiplication_table
-    identity = affine_quotient.identity_index
-
-    lifts_by_rotation: dict[RationalMatrix, tuple[int, ...]] = {
-        rotation: tuple(
-            index
-            for index, operation in enumerate(quotient)
-            if operation.rotation == rotation
-        )
-        for rotation in operations_per_rotation
-    }
-
-    def extend_section(
-        subgroup: frozenset[int],
-        lift: int,
-        allowed_rotations: frozenset[RationalMatrix],
-    ) -> frozenset[int] | None:
-        """Close one generator lift, pruning on the section invariant.
-
-        A repeated projected rotation represented by two distinct quotient
-        elements is a non-trivial element of the translation kernel.  Such a
-        branch can never become a section and is rejected as soon as it
-        appears, before its full affine subgroup is materialised.
-        """
-
-        generators = (*sorted(subgroup), lift)
-        result = {identity}
-        by_rotation = {identity_rotation: identity}
-        queue = deque([identity])
-        while queue:
-            current = queue.popleft()
-            for generator in generators:
-                candidate = products[current][generator]
-                if candidate in result:
+    def extend_section(sub: frozenset[int], lift: int, allowed: frozenset[RationalMatrix]) -> frozenset[int] | None:
+        gens, res, by_rot, q = (*sorted(sub), lift), {ident}, {ident_rot: ident}, deque([ident])
+        while q:
+            cur = q.popleft()
+            for g in gens:
+                cand = prods[cur][g]
+                if cand in res:
                     continue
-                rotation = quotient[candidate].rotation
-                if rotation not in allowed_rotations:
+                rot = quot[cand].rotation
+                if rot not in allowed or (by_rot.get(rot) not in (None, cand)):
                     return None
-                existing = by_rotation.get(rotation)
-                if existing is not None and existing != candidate:
-                    return None
-                by_rotation[rotation] = candidate
-                result.add(candidate)
-                queue.append(candidate)
-        return frozenset(result)
+                by_rot[rot] = cand
+                res.add(cand)
+                q.append(cand)
+        return frozenset(res)
 
-    embeddings: list[AffineEmbedding] = []
-    seen_subgroups: set[frozenset[int]] = set()
-    intermediate_count = 0
-    for rotations, generators in prepared_point_subgroups:
-        frontier = {frozenset({identity})}
-        generated_rotations: tuple[RationalMatrix, ...] = ()
-        for generator_rotation in generators:
-            generated_rotations = (*generated_rotations, generator_rotation)
-            expected_rotations = _rotation_subgroup_generated(generated_rotations)
-            next_frontier: set[frozenset[int]] = set()
-            for subgroup in frontier:
-                for lift in lifts_by_rotation[generator_rotation]:
-                    candidate = extend_section(subgroup, lift, rotations)
-                    if candidate is None:
+    embeddings, seen_subs, inter = [], set(), 0
+    for rots, gens in prepared:
+        frontier, gen_rots = {frozenset({ident})}, ()
+        for grot in gens:
+            gen_rots = (*gen_rots, grot)
+            exp_rots = _rotation_subgroup_generated(gen_rots)
+            nxt: set[frozenset[int]] = set()
+            for sub in frontier:
+                for lift in lifts_by_rot[grot]:
+                    if (cand := extend_section(sub, lift, rots)) is None:
                         continue
-                    candidate_rotations = {
-                        quotient[index].rotation for index in candidate
-                    }
-                    if candidate_rotations != expected_rotations:
-                        raise ValueError(
-                            "affine quotient projection disagrees with point-group "
-                            "generator closure"
-                        )
-                    if candidate not in next_frontier:
-                        next_frontier.add(candidate)
-                        intermediate_count += 1
-                        if intermediate_count > max_intermediate_subgroups:
-                            raise RuntimeError(
-                                "Method 3 affine-lift search exceeded its exact "
-                                f"intermediate-subgroup boundary "
-                                f"({max_intermediate_subgroups}); the result was not truncated"
-                            )
-            frontier = next_frontier
+                    if {quot[i].rotation for i in cand} != exp_rots:
+                        raise ValueError("affine quotient projection disagrees with point-group generator closure")
+                    if cand not in nxt:
+                        nxt.add(cand)
+                        inter += 1
+                        if inter > max_intermediate_subgroups:
+                            raise RuntimeError(f"Method 3 affine-lift search exceeded its exact intermediate-subgroup boundary ({max_intermediate_subgroups}); the result was not truncated")
+            frontier = nxt
             if not frontier:
                 break
-
-        for subgroup in frontier:
-            subgroup_rotations = {quotient[index].rotation for index in subgroup}
-            if (
-                len(subgroup) != len(rotations)
-                or subgroup_rotations != rotations
-                or subgroup in seen_subgroups
-            ):
-                continue
-            seen_subgroups.add(subgroup)
-            embeddings.append(
-                AffineEmbedding(
-                    child_lattice,
-                    tuple(quotient[index] for index in sorted(subgroup)),
-                )
-            )
+        for sub in frontier:
+            if len(sub) == len(rots) and {quot[i].rotation for i in sub} == rots and sub not in seen_subs:
+                seen_subs.add(sub)
+                embeddings.append(AffineEmbedding(child_lattice, tuple(quot[i] for i in sorted(sub))))
     return tuple(embeddings)
 
 
 def normalizer_point_subgroups(
-    parent: ParentAffineGroup,
-    child_lattice: RationalMatrix,
-    target_space_group_number: int,
-    parent_cartesian_lattice: Sequence[Sequence[float]],
-    *,
-    max_subgroups: int = 4096,
-    symprec: float | None = None,
+    parent: ParentAffineGroup, child_lattice: RationalMatrix, target_space_group_number: int,
+    parent_cartesian_lattice: Sequence[Sequence[float]], *, max_subgroups: int = 4096, symprec: float | None = None,
 ) -> tuple[tuple[RationalMatrix, ...], ...]:
-    """Enumerate target-compatible point subgroups of ``N_G(T_s)``.
+    cfg_sp = _positive_tolerance(get_config().affine_exact_cartesian_tolerance_angstrom if symprec is None else symprec, "exact affine Cartesian tolerance (Å)")
+    sp = _effective_exact_cartesian_tolerance(parent_cartesian_lattice, cfg_sp)
+    thall = hall_for_number(target_space_group_number)[0]
+    ttype = spglib.get_spacegroup_type(thall)
+    if ttype is None:
+        raise ValueError(f"cannot determine target point group for SG {target_space_group_number}")
+    tsym = str(ttype.pointgroup_international).replace(" ", "")
+    tord = len({rational_matrix(r.tolist()) for r in spglib.get_symmetry_from_database(thall)["rotations"]})
 
-    Compatibility is checked in two independent ways: the exact rotations
-    must form a subgroup of the lattice normalizer, and spglib must identify
-    its crystallographic point-group symbol as that of the target Hall type.
-    Spglib is used only for the conventional symbol classification; closure,
-    membership and lattice stabilization are exact.
-    """
-
-    configured_symprec_angstrom = _positive_tolerance(
-        get_config().affine_exact_cartesian_tolerance_angstrom
-        if symprec is None
-        else symprec,
-        "exact affine Cartesian tolerance (Å)",
-    )
-    symprec_angstrom = _effective_exact_cartesian_tolerance(
-        parent_cartesian_lattice, configured_symprec_angstrom
-    )
-    target_hall, _target_hall_symbol = hall_for_number(target_space_group_number)
-    target_type = spglib.get_spacegroup_type(target_hall)
-    if target_type is None:
-        raise ValueError(
-            f"cannot determine target point group for SG {target_space_group_number}"
-        )
-    target_symbol = str(target_type.pointgroup_international).replace(" ", "")
-    target_database = spglib.get_symmetry_from_database(target_hall)
-    target_order = len(
-        {
-            rational_matrix(rotation.tolist())
-            for rotation in target_database["rotations"]
-        }
-    )
-
-    rotations: list[RationalMatrix] = []
-    for operation in parent.operations:
-        rotated_lattice = multiply(child_lattice, transpose(operation.rotation))
-        if not same_lattice(rotated_lattice, child_lattice):
-            continue
-        if operation.rotation not in rotations:
-            rotations.append(operation.rotation)
-    identity = identity_matrix()
-    if identity not in rotations:
+    rots: list[RationalMatrix] = []
+    for op in parent.operations:
+        if same_lattice(multiply(child_lattice, transpose(op.rotation)), child_lattice) and op.rotation not in rots:
+            rots.append(op.rotation)
+    ident = identity_matrix()
+    if ident not in rots:
         raise ValueError("lattice normalizer does not contain the identity")
-
-    def rotation_index(rotation: RationalMatrix) -> int:
-        try:
-            return rotations.index(rotation)
-        except ValueError as exc:
-            raise ValueError("normalizer rotations are not closed") from exc
-
-    products = [
-        [rotation_index(multiply(left, right)) for right in rotations]
-        for left in rotations
-    ]
-    identity_index = rotation_index(identity)
+    r_idx = {r: i for i, r in enumerate(rots)}
+    try:
+        prods = [[r_idx[multiply(l, r)] for r in rots] for l in rots]
+    except KeyError as exc:
+        raise ValueError("normalizer rotations are not closed") from exc
+    i_idx = r_idx[ident]
 
     def closure(seed: frozenset[int]) -> frozenset[int]:
-        result = set(seed)
-        result.add(identity_index)
+        res = set(seed) | {i_idx}
         changed = True
         while changed:
             changed = False
-            current = tuple(result)
-            for left in current:
-                for right in current:
-                    product = products[left][right]
-                    if product not in result:
-                        result.add(product)
+            cur = tuple(res)
+            for l in cur:
+                for r in cur:
+                    if (p := prods[l][r]) not in res:
+                        res.add(p)
                         changed = True
-        return frozenset(result)
+        return frozenset(res)
 
-    frontier = [frozenset({identity_index})]
-    visited = set(frontier)
-    complete: list[frozenset[int]] = []
+    frontier = [frozenset({i_idx})]
+    visited, complete = set(frontier), []
     while frontier:
-        subgroup = frontier.pop()
-        if len(subgroup) == target_order:
-            complete.append(subgroup)
+        sub = frontier.pop()
+        if len(sub) == tord:
+            complete.append(sub)
             continue
-        for element in range(len(rotations)):
-            if element in subgroup:
+        for el in range(len(rots)):
+            if el in sub:
                 continue
-            candidate = closure(subgroup | {element})
-            if len(candidate) > target_order or candidate in visited:
-                continue
-            visited.add(candidate)
-            if len(visited) > max_subgroups:
-                raise RuntimeError(
-                    "Method 3 point-subgroup enumeration exceeded its exact "
-                    f"cost boundary ({max_subgroups} intermediate subgroups); "
-                    "the result was not truncated"
-                )
-            frontier.append(candidate)
+            cand = closure(sub | {el})
+            if len(cand) <= tord and cand not in visited:
+                visited.add(cand)
+                if len(visited) > max_subgroups:
+                    raise RuntimeError(f"Method 3 point-subgroup enumeration exceeded its exact cost boundary ({max_subgroups} intermediate subgroups); the result was not truncated")
+                frontier.append(cand)
 
-    lattice = np.asarray(parent_cartesian_lattice, dtype=float)
-    result: list[tuple[RationalMatrix, ...]] = []
-    for subgroup in complete:
-        subgroup_rotations = tuple(rotations[index] for index in sorted(subgroup))
-        identified = spglib.get_spacegroup_type_from_symmetry(
-            np.asarray(
-                [
-                    [[int(value) for value in row] for row in rotation]
-                    for rotation in subgroup_rotations
-                ],
-                dtype=int,
-            ),
-            np.zeros((len(subgroup_rotations), 3), dtype=float),
-            lattice=lattice,
-            symprec=symprec_angstrom,
-        )
-        if identified is None:
-            continue
-        symbol = str(identified.pointgroup_international).replace(" ", "")
-        if symbol == target_symbol:
-            result.append(subgroup_rotations)
-    return tuple(result)
+    lat = np.asarray(parent_cartesian_lattice, dtype=float)
+    out = []
+    for sub in complete:
+        srots = tuple(rots[i] for i in sorted(sub))
+        ident_sg = spglib.get_spacegroup_type_from_symmetry(np.asarray([[[int(v) for v in r] for r in m] for m in srots], dtype=int), np.zeros((len(srots), 3), dtype=float), lattice=lat, symprec=sp)
+        if ident_sg is not None and str(ident_sg.pointgroup_international).replace(" ", "") == tsym:
+            out.append(srots)
+    return tuple(out)
 
 
-def identify_embedding_space_group(
-    embedding: AffineEmbedding,
-    parent_cartesian_lattice: Sequence[Sequence[float]],
-    *,
-    symprec: float | None = None,
-) -> int | None:
-    """Identify one exact embedding's international space-group type.
-
-    Only this spglib classification boundary is floating point.  ``symprec``
-    is an Å-valued Cartesian distance; the embedding itself remains exact.
-    """
-
-    configured_symprec_angstrom = _positive_tolerance(
-        get_config().affine_exact_cartesian_tolerance_angstrom
-        if symprec is None
-        else symprec,
-        "exact affine Cartesian tolerance (Å)",
-    )
-
-    parent_from_child = transpose(embedding.lattice)
-    child_from_parent = inverse(parent_from_child)
-    rotations: list[list[list[int]]] = []
-    translations: list[list[float]] = []
-    for operation in embedding.operations:
-        child_rotation = multiply(
-            multiply(child_from_parent, operation.rotation), parent_from_child
-        )
-        if not is_integral(child_rotation):
+def identify_embedding_space_group(embedding: AffineEmbedding, parent_cartesian_lattice: Sequence[Sequence[float]], *, symprec: float | None = None) -> int | None:
+    cfg_sp = _positive_tolerance(get_config().affine_exact_cartesian_tolerance_angstrom if symprec is None else symprec, "exact affine Cartesian tolerance (Å)")
+    pfc = transpose(embedding.lattice)
+    cfp = inverse(pfc)
+    rots, trs = [], []
+    for op in embedding.operations:
+        cr = multiply(multiply(cfp, op.rotation), pfc)
+        if not is_integral(cr):
             raise ValueError("embedding rotation is not integral in child primitive axes")
-        child_translation = _matrix_vector(child_from_parent, operation.translation)
-        rotations.append(
-            [[int(value) for value in row] for row in child_rotation]
-        )
-        translations.append([float(value % 1) for value in child_translation])
-    child_cartesian = (
-        np.asarray(embedding.lattice, dtype=float)
-        @ np.asarray(parent_cartesian_lattice, dtype=float)
-    )
-    symprec_angstrom = _effective_exact_cartesian_tolerance(
-        child_cartesian, configured_symprec_angstrom
-    )
-    identified = spglib.get_spacegroup_type_from_symmetry(
-        np.asarray(rotations, dtype=int),
-        np.asarray(translations, dtype=float),
-        lattice=child_cartesian,
-        symprec=symprec_angstrom,
-    )
-    return None if identified is None else int(identified.number)
+        rots.append([[int(v) for v in r] for r in cr])
+        trs.append([float(v % 1) for v in _matrix_vector(cfp, op.translation)])
+    ccart = np.asarray(embedding.lattice, dtype=float) @ np.asarray(parent_cartesian_lattice, dtype=float)
+    ident = spglib.get_spacegroup_type_from_symmetry(np.asarray(rots, dtype=int), np.asarray(trs, dtype=float), lattice=ccart, symprec=_effective_exact_cartesian_tolerance(ccart, cfg_sp))
+    return None if ident is None else int(ident.number)
 
 
 def enumerate_target_affine_embeddings(
-    parent: ParentAffineGroup,
-    child_lattice: RationalMatrix,
-    target_space_group_number: int,
-    parent_cartesian_lattice: Sequence[Sequence[float]],
-    *,
-    max_point_subgroups: int = 4096,
-    max_lifts: int = 16384,
-    max_lift_assignments: int = 1_000_000,
-    symprec: float | None = None,
+    parent: ParentAffineGroup, child_lattice: RationalMatrix, target_space_group_number: int,
+    parent_cartesian_lattice: Sequence[Sequence[float]], *, max_point_subgroups: int = 4096,
+    max_lifts: int = 16384, max_lift_assignments: int = 1_000_000, symprec: float | None = None,
 ) -> tuple[AffineEmbedding, ...]:
-    """Enumerate exact target-SG embeddings for one selected translation lattice."""
-
-    point_subgroups = normalizer_point_subgroups(
-        parent,
-        child_lattice,
-        target_space_group_number,
-        parent_cartesian_lattice,
-        max_subgroups=max_point_subgroups,
-        symprec=symprec,
-    )
-    lifts = enumerate_lifted_point_subgroups(
-        parent,
-        child_lattice,
-        point_subgroups,
-        max_lift_assignments=max_lift_assignments,
-    )
+    ps = normalizer_point_subgroups(parent, child_lattice, target_space_group_number, parent_cartesian_lattice, max_subgroups=max_point_subgroups, symprec=symprec)
+    lifts = enumerate_lifted_point_subgroups(parent, child_lattice, ps, max_lift_assignments=max_lift_assignments)
     if len(lifts) > max_lifts:
-        raise RuntimeError(
-            "Method 3 affine-lift enumeration exceeded its exact cost boundary "
-            f"({max_lifts} lifts); the result was not truncated"
-        )
-    typed = tuple(
-        embedding
-        for embedding in lifts
-        if identify_embedding_space_group(
-            embedding, parent_cartesian_lattice, symprec=symprec
-        )
-        == int(target_space_group_number)
-    )
-    # Preserve multiplicity of distinct operator subgroups.  Parent-conjugate
-    # orientation/domain representatives are a proven relationship, but are
-    # not equality and can be separate rows on the official first page.
-    representatives: list[AffineEmbedding] = []
-    for embedding in typed:
-        if any(
-            affine_equivalence(
-                embedding,
-                existing,
-                parent,
-                allow_parent_conjugacy=False,
-            )
-            == "equal"
-            for existing in representatives
-        ):
-            continue
-        representatives.append(embedding)
-    return tuple(representatives)
+        raise RuntimeError(f"Method 3 affine-lift enumeration exceeded its exact cost boundary ({max_lifts} lifts); the result was not truncated")
+    reps: list[AffineEmbedding] = []
+    for emb in lifts:
+        if identify_embedding_space_group(emb, parent_cartesian_lattice, symprec=symprec) == int(target_space_group_number):
+            if not any(affine_equivalence(emb, ex, parent, allow_parent_conjugacy=False) == "equal" for ex in reps):
+                reps.append(emb)
+    return tuple(reps)
 
 
-def _verified_float_fraction(
-    value: object, tolerance: float | None = None
-) -> Fraction:
-    number = float(value)
-    tolerance_value = _positive_tolerance(
-        get_config().fractional_coordinate_tolerance
-        if tolerance is None
-        else tolerance,
-        "fractional-coordinate rational-recovery tolerance",
-    )
-    candidate = Fraction(number).limit_denominator(1_000_000)
-    if abs(float(candidate) - number) > tolerance_value:
-        raise ValueError(f"standardization value {number!r} is not rationally stable")
-    return candidate
+def _verified_float_fraction(value: object, tolerance: float | None = None) -> Fraction:
+    num = float(value)
+    tol = _positive_tolerance(get_config().fractional_coordinate_tolerance if tolerance is None else tolerance, "fractional-coordinate rational-recovery tolerance")
+    cand = Fraction(num).limit_denominator(1_000_000)
+    if abs(float(cand) - num) > tol:
+        raise ValueError(f"standardization value {num!r} is not rationally stable")
+    return cand
 
 
 def standardized_embedding_identity(
-    embedding: AffineEmbedding,
-    parent: ParentAffineGroup,
-    parent_cartesian_lattice: Sequence[Sequence[float]],
-    target_space_group_number: int,
-    *,
-    symprec: float | None = None,
-    fractional_tolerance: float | None = None,
+    embedding: AffineEmbedding, parent: ParentAffineGroup, parent_cartesian_lattice: Sequence[Sequence[float]],
+    target_space_group_number: int, *, symprec: float | None = None, fractional_tolerance: float | None = None,
 ) -> dict[str, object] | None:
-    """Recover a conventional basis/origin and verify it exactly.
-
-    Spglib supplies a candidate standard transformation from a two-orbit
-    generic probe.  Its documented coordinate relation is
-    ``x_std = P x_input + p`` and, for column lattice matrices,
-    ``L_input = L_std P``.  This is converted to the project's row-basis
-    convention.  Spglib commonly reports origin choice 1 even when
-    ISODISTORT uses origin choice 2, so all Hall choices of the identified IT
-    type are tried with exact reconstruction.  The successful source choice
-    is then converted to the preferred Hall setting by an exact affine
-    setting transform and reconstructed once more.  A failed bridge returns
-    ``None``; no unverified setting is exposed to the UI.
-    """
-
-    configured_symprec_angstrom = _positive_tolerance(
-        get_config().affine_exact_cartesian_tolerance_angstrom
-        if symprec is None
-        else symprec,
-        "exact affine Cartesian tolerance (Å)",
-    )
-    fractional_tolerance_value = _positive_tolerance(
-        get_config().fractional_coordinate_tolerance
-        if fractional_tolerance is None
-        else fractional_tolerance,
-        "fractional-coordinate rational-recovery tolerance",
-    )
-    parent_from_primitive = transpose(embedding.lattice)
-    primitive_from_parent = inverse(parent_from_primitive)
-    rotations: list[list[list[int]]] = []
-    translations: list[list[float]] = []
-    exact_child_operations: list[tuple[RationalMatrix, RationalVector]] = []
-    for operation in embedding.operations:
-        child_rotation = multiply(
-            multiply(primitive_from_parent, operation.rotation),
-            parent_from_primitive,
-        )
-        if not is_integral(child_rotation):
+    cfg_sp = _positive_tolerance(get_config().affine_exact_cartesian_tolerance_angstrom if symprec is None else symprec, "exact affine Cartesian tolerance (Å)")
+    ftol = _positive_tolerance(get_config().fractional_coordinate_tolerance if fractional_tolerance is None else fractional_tolerance, "fractional-coordinate rational-recovery tolerance")
+    pfp = transpose(embedding.lattice)
+    pfp_inv = inverse(pfp)
+    exact_ops: list[tuple[RationalMatrix, RationalVector]] = []
+    for op in embedding.operations:
+        cr = multiply(multiply(pfp_inv, op.rotation), pfp)
+        if not is_integral(cr):
             return None
-        child_translation = _matrix_vector(
-            primitive_from_parent, operation.translation
-        )
-        exact_child_operations.append((child_rotation, child_translation))
-        rotations.append([[int(value) for value in row] for row in child_rotation])
-        translations.append([float(value % 1) for value in child_translation])
+        exact_ops.append((cr, _matrix_vector(pfp_inv, op.translation)))
 
-    positions: list[list[float]] = []
-    numbers: list[int] = []
-    seeds = (
-        ((0.1234567, 0.2345678, 0.3456789), 1),
-        ((0.1732051, 0.2718281, 0.4142136), 2),
-    )
-    for seed_values, species in seeds:
-        seed = tuple(Fraction(str(value)) for value in seed_values)
+    positions, numbers = [], []
+    for sv, sp_id in (((0.1234567, 0.2345678, 0.3456789), 1), ((0.1732051, 0.2718281, 0.4142136), 2)):
+        seed: RationalVector = tuple(Fraction(str(v)) for v in sv)  # type: ignore[assignment]
         orbit: list[RationalVector] = []
-        for rotation, translation in exact_child_operations:
-            point = tuple(
-                value % 1
-                for value in _add(_matrix_vector(rotation, seed), translation)
-            )
-            if point not in orbit:
-                orbit.append(point)
-        positions.extend([[float(value) for value in point] for point in orbit])
-        numbers.extend([species] * len(orbit))
+        for rot, tr in exact_ops:
+            pt: RationalVector = tuple(v % 1 for v in _add(_matrix_vector(rot, seed), tr))  # type: ignore[assignment]
+            if pt not in orbit:
+                orbit.append(pt)
+        positions.extend([[float(v) for v in pt] for pt in orbit])
+        numbers.extend([sp_id] * len(orbit))
 
-    child_cartesian = (
-        np.asarray(embedding.lattice, dtype=float)
-        @ np.asarray(parent_cartesian_lattice, dtype=float)
-    )
-    symprec_angstrom = _effective_exact_cartesian_tolerance(
-        child_cartesian, configured_symprec_angstrom
-    )
-    dataset = spglib.get_symmetry_dataset(
-        (child_cartesian, np.asarray(positions), numbers),
-        symprec=symprec_angstrom,
-    )
-    if dataset is None or int(dataset.number) != int(target_space_group_number):
+    ccart = np.asarray(embedding.lattice, dtype=float) @ np.asarray(parent_cartesian_lattice, dtype=float)
+    ds = spglib.get_symmetry_dataset((ccart, np.asarray(positions), numbers), symprec=_effective_exact_cartesian_tolerance(ccart, cfg_sp))
+    if ds is None or int(ds.number) != int(target_space_group_number):
         return None
     try:
-        transformation = rational_matrix(
-            [
-                [
-                    _verified_float_fraction(value, fractional_tolerance_value)
-                    for value in row
-                ]
-                for row in dataset.transformation_matrix
-            ]
-        )
-        origin_shift: RationalVector = tuple(  # type: ignore[assignment]
-            _verified_float_fraction(value, fractional_tolerance_value)
-            for value in dataset.origin_shift
-        )
-        # Row-basis form of L_input = L_std P is
-        # A_std = P^{-T} A_input.
-        basis = multiply(inverse(transpose(transformation)), embedding.lattice)
-        input_origin = _matrix_vector(
-            inverse(transformation),
-            tuple(-value for value in origin_shift),  # type: ignore[arg-type]
-        )
-        parent_origin = _matrix_vector(parent_from_primitive, input_origin)
+        tf = rational_matrix([[_verified_float_fraction(v, ftol) for v in row] for row in ds.transformation_matrix])
+        osh: RationalVector = tuple(_verified_float_fraction(v, ftol) for v in ds.origin_shift)  # type: ignore[assignment]
+        basis = multiply(inverse(transpose(tf)), embedding.lattice)
+        p_orig = _matrix_vector(pfp, _matrix_vector(inverse(tf), tuple(-v for v in osh)))  # type: ignore[arg-type]
     except (ArithmeticError, KeyError, TypeError, ValueError):
         return None
 
-    space_group_number = int(dataset.number)
-    reported_hall_number = int(dataset.hall_number)
-    hall_numbers = _hall_numbers_for_space_group(space_group_number)
-    if reported_hall_number not in hall_numbers:
+    sg_num, rep_h = int(ds.number), int(ds.hall_number)
+    hnums = _hall_numbers_for_space_group(sg_num)
+    if rep_h not in hnums:
         return None
-    ordered_hall_numbers = (
-        reported_hall_number,
-        *(hall_number for hall_number in hall_numbers if hall_number != reported_hall_number),
-    )
-    source_identities: list[dict[str, object]] = []
-    for hall_number in ordered_hall_numbers:
-        hall_type = spglib.get_spacegroup_type(hall_number)
-        if hall_type is None:
+    src_ids: list[dict[str, object]] = []
+    for hn in (rep_h, *(h for h in hnums if h != rep_h)):
+        if (ht := spglib.get_spacegroup_type(hn)) is None:
             continue
-        source_identity: dict[str, object] = {
-            "space_group_number": space_group_number,
-            "symbol": str(hall_type.international_short),
-            "basis": basis,
-            "origin": parent_origin,
-            "hall_number": hall_number,
-        }
+        sid: dict[str, object] = {"space_group_number": sg_num, "symbol": str(ht.international_short), "basis": basis, "origin": p_orig, "hall_number": hn}
         try:
-            reconstructed = embedding_from_identity(source_identity, parent)
+            if affine_equivalence(embedding_from_identity(sid, parent), embedding, parent, allow_parent_conjugacy=False) == "equal":
+                src_ids.append(sid)
         except (ArithmeticError, KeyError, TypeError, ValueError):
             continue
-        if affine_equivalence(
-            reconstructed,
-            embedding,
-            parent,
-            allow_parent_conjugacy=False,
-        ) == "equal":
-            source_identities.append(source_identity)
 
-    preferred_hall_number, _preferred_hall_symbol = hall_for_number(
-        space_group_number
-    )
-    if preferred_hall_number <= 0:
+    pref_h = hall_for_number(sg_num)[0]
+    pref_t = spglib.get_spacegroup_type(pref_h) if pref_h > 0 else None
+    if pref_t is None:
         return None
-    preferred_type = spglib.get_spacegroup_type(preferred_hall_number)
-    if preferred_type is None:
-        return None
-
-    for source_identity in source_identities:
-        source_hall_number = int(source_identity["hall_number"])
-        source_basis = rational_matrix(source_identity["basis"])  # type: ignore[arg-type]
-        source_origin_values = tuple(
-            as_fraction(value)
-            for value in source_identity["origin"]  # type: ignore[union-attr]
-        )
-        if len(source_origin_values) != 3:
+    for sid in src_ids:
+        shn, sb = int(sid["hall_number"]), rational_matrix(sid["basis"])  # type: ignore[arg-type]
+        so = tuple(as_fraction(v) for v in sid["origin"])  # type: ignore[union-attr]
+        if len(so) != 3:
             continue
-        source_origin: RationalVector = source_origin_values  # type: ignore[assignment]
-        if source_hall_number == preferred_hall_number:
-            setting_transforms = ((identity_matrix(), (Fraction(0),) * 3),)
-        else:
-            setting_transforms = _hall_setting_transforms(
-                source_hall_number, preferred_hall_number
-            )
-        for source_from_preferred, source_origin_of_preferred in setting_transforms:
-            preferred_basis = multiply(
-                transpose(source_from_preferred), source_basis
-            )
-            preferred_origin = _add(
-                source_origin,
-                _matrix_vector(
-                    transpose(source_basis), source_origin_of_preferred
-                ),
-            )
-            preferred_identity: dict[str, object] = {
-                "space_group_number": space_group_number,
-                "symbol": str(preferred_type.international_short),
-                "basis": preferred_basis,
-                "origin": preferred_origin,
-                "hall_number": preferred_hall_number,
+        tfs = ((identity_matrix(), (Fraction(0),) * 3),) if shn == pref_h else _hall_setting_transforms(shn, pref_h)
+        for sfp, sop in tfs:
+            pid: dict[str, object] = {
+                "space_group_number": sg_num, "symbol": str(pref_t.international_short),
+                "basis": multiply(transpose(sfp), sb), "origin": _add(so, _matrix_vector(transpose(sb), sop)), "hall_number": pref_h,  # type: ignore[arg-type]
             }
             try:
-                reconstructed = embedding_from_identity(
-                    preferred_identity, parent
-                )
+                if affine_equivalence(embedding_from_identity(pid, parent), embedding, parent, allow_parent_conjugacy=False) == "equal":
+                    pid.pop("hall_number")
+                    return pid
             except (ArithmeticError, KeyError, TypeError, ValueError):
                 continue
-            if affine_equivalence(
-                reconstructed,
-                embedding,
-                parent,
-                allow_parent_conjugacy=False,
-            ) != "equal":
-                continue
-            # Callers and serialized UI identities intentionally retain the
-            # historical schema: absence of hall_number means preferred Hall.
-            preferred_identity.pop("hall_number")
-            return preferred_identity
     return None

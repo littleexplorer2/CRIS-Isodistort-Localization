@@ -53,8 +53,8 @@ from fractions import Fraction
 from pathlib import Path
 from pymatgen.core import Lattice
 from pymatgen.core import Structure
+from tests.validation.backend.paths import experiment_data_dir
 from tests.support_backend_method3 import _i4mmm_parent
-from tests.support_paths import TESTS_ROOT
 from types import SimpleNamespace
 import numpy as np
 import os
@@ -253,8 +253,7 @@ def test_parent_wyckoff_from_cif_ndnio2():
 
     from application.session import IsoDistort
 
-    cris = TESTS_ROOT.parent.parent
-    cif = cris / "experiment_data" / "NdNiO2 own.cif"
+    cif = experiment_data_dir() / "NdNiO2 own.cif"
     if not cif.is_file():
         import pytest
         pytest.skip("NdNiO2 own.cif not in experiment_data")
@@ -275,8 +274,7 @@ def test_parent_wyckoff_from_cif_4310_uses_standard_orbit_representatives():
 
     from application.session import IsoDistort
 
-    cris = TESTS_ROOT.parent.parent
-    cif = cris / "experiment_data" / "4310_tetra.cif"
+    cif = experiment_data_dir() / "4310_tetra.cif"
     if not cif.is_file():
         import pytest
         pytest.skip("4310_tetra.cif not in experiment_data")
@@ -1218,3 +1216,124 @@ def test_parent_header_schoenflies():
     assert hm_symbol(64) == "Cmca"
     assert hm_symbol(67) == "Cmma"
     assert hm_symbol(68) == "Ccca"
+
+
+def test_parse_irrep_table_accepts_high_dimension_physical_irreps():
+    """Minimal counterexample: dim=16/24/48 PIRs (D4h/D6h/Oh general point) were dropped by dim<=12."""
+    from backend.utils.text_parser import parse_irrep_table
+
+    sample = "\n".join([
+        "Irrep   Dim  k-vector",
+        "GP1     16   (a,b,g)",
+        "GP2     24   (a,b,g)",
+        "GP3     48   (a,b,g)",
+        "mGP4    96   (a,b,g)",
+        "BAD0    0    (0,0,0)",
+        "BAD97   97   (a,b,g)",
+    ])
+    parsed = parse_irrep_table(sample)
+    by_label = {row["label"]: row["dimension"] for row in parsed}
+    assert by_label == {"GP1": 16, "GP2": 24, "GP3": 48, "mGP4": 96}
+
+
+def test_hnf_sublattice_canonicalization_unimodular_and_orbit_invariance():
+    """HNF is invariant under GL(3,Z) left multiplication and point-group orbit conjugation."""
+    from backend.utils.lattice import (
+        canonical_lattice_hnf,
+        canonical_orbit_hnf,
+        determinant,
+        integer_row_hnf,
+        translation_lattice_from_cosets,
+    )
+
+    base = rational_matrix(((1, 1, 0), (-1, 1, 0), (0, 0, 2)))
+    unimodular = rational_matrix(((1, 2, -1), (0, 1, 3), (0, 0, 1)))
+    assert abs(determinant(unimodular)) == 1
+    equivalent = multiply(unimodular, base)
+
+    assert same_lattice(base, equivalent)
+    assert canonical_lattice_hnf(base) == canonical_lattice_hnf(equivalent)
+
+    distinct = rational_matrix(((2, 0, 0), (0, 1, 0), (0, 0, 2)))
+    assert not same_lattice(base, distinct)
+    assert canonical_lattice_hnf(base) != canonical_lattice_hnf(distinct)
+
+    rot90 = rational_matrix(((0, -1, 0), (1, 0, 0), (0, 0, 1)))
+    rot_ident = rational_matrix(((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+    rotated = rational_matrix(((0, 2, 0), (-1, 0, 0), (0, 0, 2)))
+    assert canonical_orbit_hnf(distinct, (rot_ident, rot90)) == canonical_orbit_hnf(
+        rotated, (rot_ident, rot90)
+    )
+
+    hnf = integer_row_hnf([[2, 0, 0], [0, 2, 0], [0, 0, 2], [1, 1, 1]])
+    assert abs(hnf[0][0] * hnf[1][1] * hnf[2][2]) == 4
+    lat = translation_lattice_from_cosets([(Fraction(1, 2), Fraction(1, 2), Fraction(1, 2))])
+    assert abs(determinant(lat)) == Fraction(1, 2)
+
+
+def test_reduce_monoclinic_triclinic_basis_preserves_volume_obtuse_angle_and_congruence():
+    """Verify ITA Vol. A §9.3 / congruence-subgroup reduction for all 5 SG 1..15 classes."""
+    from backend.utils.lattice import (
+        determinant,
+        inverse,
+        multiply,
+        reduce_monoclinic_triclinic_basis,
+        same_lattice,
+    )
+
+    # Tetragonal parent (e.g. a=4.398, c=11.174) with an unreduced monoclinic/triclinic basis
+    parent_lat = np.diag([4.398, 4.398, 11.174])
+    skew_basis = [[1, 0, 2], [0, 1, 0], [1, 0, 3]]  # det = +1, strongly sheared in (a, c)
+
+    # 1. SG >= 16 must return None (untouched)
+    assert reduce_monoclinic_triclinic_basis(16, skew_basis, parent_lat) is None
+
+    # 2. All 4 monoclinic congruence classes: GL(2,Z), Gamma^0(2), Gamma_0(2), Gamma(2)
+    #    Check exact SL(3,Z) equivalence, beta >= 90 deg, and exact mod-2 congruence condition.
+    for sg_num, check_q_even, check_r_even in (
+        (10, False, False),  # P2/m -> GL(2, Z)
+        (12, True, False),   # C2/m -> Gamma^0(2): q even (preserves (1/2, 1/2, 0) centering)
+        (14, False, True),   # P2_1/c -> Gamma_0(2): r even (preserves (0, 1/2, 1/2) c-glide)
+        (15, True, True),    # C2/c -> Gamma(2): q, r both even (preserves C-centering + c-glide)
+    ):
+        orig_exact = rational_matrix(skew_basis)
+        res = reduce_monoclinic_triclinic_basis(sg_num, skew_basis, parent_lat)
+        assert res is not None, f"expected reduction for SG {sg_num}"
+        red_exact, red_raw = res
+        assert red_raw.startswith("(") and red_raw.endswith(")")
+        assert same_lattice(red_exact, orig_exact)
+        u_exact = multiply(red_exact, inverse(orig_exact))
+        assert determinant(u_exact) == 1
+        # Check b-axis decoupled and congruence condition on U_2 = [[p, q], [r, s]]
+        assert u_exact[0][1] == 0 and u_exact[2][1] == 0
+        assert u_exact[1][0] == 0 and u_exact[1][2] == 0
+        p, q, r, s = int(u_exact[0][0]), int(u_exact[0][2]), int(u_exact[2][0]), int(u_exact[2][2])
+        if check_q_even:
+            assert q % 2 == 0, f"SG {sg_num} broke C-centering parity: U2={[[p, q], [r, s]]}"
+        if check_r_even:
+            assert r % 2 == 0, f"SG {sg_num} broke c-glide parity: U2={[[p, q], [r, s]]}"
+        # Check obtuse beta >= 90 deg and strictly shorter/equal vector lengths
+        l_red = np.asarray([[float(v) for v in row] for row in red_exact]) @ parent_lat
+        assert float(np.dot(l_red[0], l_red[2])) <= 1e-9
+        # Idempotence: applying reduction a second time returns None (already canonical)
+        second = reduce_monoclinic_triclinic_basis(sg_num, red_exact, parent_lat)
+        if second is not None:
+            l_red2 = np.asarray([[float(v) for v in row] for row in second[0]]) @ parent_lat
+            assert np.allclose(
+                [np.linalg.norm(l_red[0]), np.linalg.norm(l_red[1]), np.linalg.norm(l_red[2])],
+                [np.linalg.norm(l_red2[0]), np.linalg.norm(l_red2[1]), np.linalg.norm(l_red2[2])],
+                atol=1e-9,
+            )
+
+    # 3. Triclinic SG 2 (P-1): Niggli reduction preserves det=+1 and reduces cell perimeter
+    tri_skew = [[1, 1, 2], [0, 1, 1], [1, 2, 2]]  # det = -1 -> flip row 0 for right-handed det = +1
+    tri_skew = [[-1, -1, -2], [0, 1, 1], [1, 2, 2]]
+    assert abs(determinant(rational_matrix(tri_skew))) == 1
+    tri_res = reduce_monoclinic_triclinic_basis(2, tri_skew, parent_lat)
+    assert tri_res is not None
+    tri_red, _ = tri_res
+    assert same_lattice(tri_red, rational_matrix(tri_skew))
+    assert determinant(multiply(tri_red, inverse(rational_matrix(tri_skew)))) == 1
+    l_orig = np.asarray(tri_skew, dtype=float) @ parent_lat
+    l_tri = np.asarray([[float(v) for v in row] for row in tri_red]) @ parent_lat
+    assert sum(np.linalg.norm(v) for v in l_tri) < sum(np.linalg.norm(v) for v in l_orig)

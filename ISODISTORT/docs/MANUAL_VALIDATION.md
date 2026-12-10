@@ -41,6 +41,17 @@ git -c core.safecrlf=false diff --check
 `tests/register_official_archive_reuse.py` 仅复核三个已知 Method 2 查询的文件合同，
 输出 `docs/manifests/official_archive_reuse_known_method2.json`。它不是全部查询发现器或完整清单，
 不能用它覆盖主登记；新增官网材料应先按完整查询身份与当前主登记核对。
+用户要求重采并清理历史目录后，登记器使用对应的完整比对报告和清理收据，逐件复核 `official_output/`
+替代档案。当前登记默认写入 `output/validation/official_archive_reuse_current.json`，替代档案记录在
+`method2_recaptured_replacements`，历史登记保留原先的指纹。
+
+官网归档和原始实验输入默认从 CRIS 同级 `CRIS_download/` 读取，位置由
+[`tests/validation/config/settings.yaml`](../tests/validation/config/settings.yaml) 控制。
+通用对照默认读取 `official_output/`。重放历史批次时显式选择 `output_compare/`。
+Method 3 使用 `--output-compare-root`，Method 4 使用 `--official-root`。
+`validate_method_outputs.py` 和 `audit_method12_numeric_semantics.py` 的 `--output-root`
+用于指定官网归档，`--local-root` 用于指定冻结的本地网页导出。后者默认读取
+`ISODISTORT/output/validation/saved_web_exports/<母相>/现有网页版交互/MethodN/`。
 
 ## 本地重跑与只读对照
 

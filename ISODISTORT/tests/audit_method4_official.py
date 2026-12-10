@@ -40,11 +40,12 @@ from tests.official_html_resolver import (  # noqa: E402
     OfficialHtmlPage,
     scan_official_html,
 )
+from tests.validation.backend.paths import official_output_dir, resolve_input_record, validation_output_path
 from tests.validation.backend.provenance import FileSnapshot, validation_source_paths  # noqa: E402
 
 MANIFEST_PATH = PACKAGE_ROOT / "docs" / "manifests" / "method4_download_manifest.json"
 LOCAL_REPORT_PATH = PACKAGE_ROOT / "output" / "validation" / "method4_local_validation.json"
-OFFICIAL_ROOT = WORKSPACE / "output_compare"
+OFFICIAL_ROOT = official_output_dir()
 DEFAULT_REPORT = PACKAGE_ROOT / "output" / "validation" / "method4_official_audit.json"
 SOURCE_PATHS = [
     Path(__file__).resolve(),
@@ -172,6 +173,7 @@ def _capture_selected_html_evidence(
     *,
     parent_filter: str | None,
     case_filter: str | None,
+    official_root: Path | None = None,
 ) -> tuple[
     dict[str, Any],
     dict[tuple[str, str], OfficialHtmlInventory | None],
@@ -191,7 +193,7 @@ def _capture_selected_html_evidence(
             key = (parent_name, case_id)
             readable_folder = manifest["readable_case_folders"][case_id]
             directory = (
-                OFFICIAL_ROOT / parent_name / "官网" / "Method4" / readable_folder
+                (official_root or OFFICIAL_ROOT) / parent_name / "官网" / "Method4" / readable_folder
             )
             record: dict[str, Any] = {
                 "parent": parent_name,
@@ -1374,10 +1376,11 @@ def _audit_case(
     readable_folder: str,
     local_case: dict[str, Any] | None,
     *,
+    official_root: Path | None = None,
     html_inventory: OfficialHtmlInventory | None = None,
     html_inventory_error: str | None = None,
 ) -> dict[str, Any]:
-    directory = OFFICIAL_ROOT / parent_name / "官网" / "Method4" / readable_folder
+    directory = (official_root or OFFICIAL_ROOT) / parent_name / "官网" / "Method4" / readable_folder
     result: dict[str, Any] = {
         "parent": parent_name,
         "case_id": case_id,
@@ -1453,7 +1456,7 @@ def _audit_case(
         result["uploaded_daughter_copies"] = [
             _file_record(path) for path in uploaded_copies
         ]
-        expected_daughter = WORKSPACE / case["daughter_cif"]
+        expected_daughter = resolve_input_record(case["daughter_cif"], WORKSPACE)
         actual_hash = sha256_file(expected_daughter)
         result["frozen_daughter"] = {
             "path": str(expected_daughter.resolve()),
@@ -1559,7 +1562,7 @@ def _audit_case(
             "The exact uploaded daughter CIF was not copied into the official case directory"
         )
 
-    expected_daughter = WORKSPACE / case["daughter_cif"]
+    expected_daughter = resolve_input_record(case["daughter_cif"], WORKSPACE)
     actual_hash = sha256_file(expected_daughter)
     result["frozen_daughter"] = {
         "path": str(expected_daughter.resolve()),
@@ -2265,10 +2268,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, default=MANIFEST_PATH)
     parser.add_argument("--local-report", type=Path, default=LOCAL_REPORT_PATH)
+    parser.add_argument("--official-root", type=Path, default=OFFICIAL_ROOT)
     parser.add_argument("--json-output", type=Path, default=DEFAULT_REPORT)
     parser.add_argument("--parent")
     parser.add_argument("--case-id")
     args = parser.parse_args()
+    args.json_output = validation_output_path(args.json_output)
     manifest_snapshot = FileSnapshot.capture(args.manifest)
     local_snapshot = FileSnapshot.capture(args.local_report)
     manifest = json.loads(manifest_snapshot.text)
@@ -2287,6 +2292,7 @@ def main() -> int:
         manifest,
         parent_filter=args.parent,
         case_filter=args.case_id,
+        official_root=args.official_root,
     )
     provenance_at_start = _local_report_provenance_gate(
         local,
@@ -2318,6 +2324,7 @@ def main() -> int:
                     parent,
                     manifest["readable_case_folders"][case_id],
                     local_case,
+                    official_root=args.official_root,
                     html_inventory=html_inventories.get((parent_name, case_id)),
                     html_inventory_error=html_inventory_errors.get(
                         (parent_name, case_id)
@@ -2328,6 +2335,7 @@ def main() -> int:
             manifest,
             parent_filter=args.parent,
             case_filter=args.case_id,
+            official_root=args.official_root,
         )
     )
     html_evidence_issues: list[str] = []

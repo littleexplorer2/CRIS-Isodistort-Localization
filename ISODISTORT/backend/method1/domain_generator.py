@@ -37,10 +37,6 @@ class DomainGenerator:
         """
         return self.iso.get_domains(path.parent_sg_number, subgroup)
 
-    def get_domain_count(self, path: PhasePath, subgroup: SubgroupInfo) -> int:
-        """获取畴变体总数（= 子群指数，与官网一致）。"""
-        return len(self.get_domains(path, subgroup))
-
     def generate_domains(self, path: PhasePath,
                          subgroup: SubgroupInfo) -> list[DomainInfo]:
         """

@@ -48,6 +48,18 @@ class Config:
         return PROJECT_ROOT
 
     @property
+    def download_workspace(self) -> Path:
+        return self.resolve_path(str(self._cfg["download_workspace"]))
+
+    @property
+    def legacy_reference_cifs(self) -> tuple[str, ...]:
+        return tuple(self._cfg.get("legacy_reference_cifs", ()))
+
+    @property
+    def saved_web_exports(self) -> Path:
+        return self.resolve_path(str(self._cfg["compare"]["saved_web_exports"]))
+
+    @property
     def compare_root(self) -> Path:
         return self.resolve_path(str(self._cfg["compare"]["root"]))
 

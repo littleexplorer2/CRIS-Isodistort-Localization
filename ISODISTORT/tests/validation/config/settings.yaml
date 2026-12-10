@@ -5,6 +5,12 @@
 # （由仓库根 setup_cris.py 创建或复用）。
 # ============================================================
 
+# 只读实验输入与官网参考数据共用的外部工作区。
+download_workspace: "../../../../../CRIS_download"
+# 旧版保存在实验树中的官网参考。只供显式的只读比较入口使用。
+legacy_reference_cifs:
+  - "LD1_C1_subgroup.cif"
+
 # 未显式传入文件/目录时使用的比较路径；工具只读，不创建目录。
 compare:
   # 比较根目录
@@ -13,6 +19,8 @@ compare:
   item_dir: "item"
   # 参考：只读 CIF；按与 item/ 相同的相对路径配对，不修改原件。
   true_dir: "true"
+  # 手工保存的本地网页版导出，与官网工作区分开。
+  saved_web_exports: "../../../output/validation/saved_web_exports"
   # 递归匹配模式
   pattern: "*.cif"
 

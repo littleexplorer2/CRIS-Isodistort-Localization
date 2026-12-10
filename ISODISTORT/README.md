@@ -39,7 +39,7 @@ py -3.10 setup_cris.py install --project isodistort
 
 ### 母相结构
 
-必须先成功加载母相。母相 CIF 描述参考晶格、空间群和原子位置；Method 4 的女儿相 CIF 描述已经畸变的结构。`experiment_data/` 中的实验文件是只读输入，本机可按实际文件选用，源码克隆不保证包含它们。
+必须先成功加载母相。母相 CIF 描述参考晶格、空间群和原子位置，Method 4 的女儿相 CIF 描述已经畸变的结构。CRIS 根目录的同级 `CRIS_download/experiment_data/` 保存只读实验材料，按实际文件选用。源码克隆不保证包含这些材料。
 
 加载后显示的空间群、晶胞、Wyckoff 位点和位点参数来自当前输入。等价的非标准 basis/origin 会连同晶格、原子及独立物理轨道一起转到 conventional standard setting；无法保持空间群、轨道身份或多重度时明确拒绝。
 
@@ -155,7 +155,7 @@ topas.str                   TOPAS 结构输入
 
 ZIP 名形如 `isodistort_method2.zip`。Method 1 候选目录形如 `GM1+_P1_SG139/`，Method 2 形如 `LD1_C1/`；这些只是命名示例，不代表本次必有该候选。Method 3 先有 `M3-<摘要>/` 案例目录，再含候选目录。短名冲突时追加完整身份摘要，不能用目录名代替科学身份。
 
-ZIP 从启动时的独立会话快照计算，不扫描 `output/`、`webpage_info/` 或 `output_compare/`。下载 isoviz、modes 或 topas 时可能需要逐候选补算模式；仅 CIF 可跳过模式补算，但仍须通过母相和子群结构门禁。
+ZIP 从启动时的独立会话快照计算。下载 isoviz、modes 或 topas 时可能需要逐候选补算模式。仅 CIF 可跳过模式补算，仍须通过母相和子群结构门禁。同级 `CRIS_download` 的 `official_output/` 保存新正式官网导出，`output_compare/` 保存历史导出，`webpage_info/` 保存官网页面。这些材料只供独立验证使用。
 
 计算中可请求在当前候选结束后安全取消。部分候选模式身份未解析，或用户取消后尚有候选未执行时，ZIP 会附 `export_candidate_status.json` 和 `.txt`，列明完整身份、状态和原因；必须检查这些报告，不能把 ZIP 下载成功等同于全部候选通过。其他准备或 writer 异常会拒绝整批发布。
 
@@ -206,7 +206,7 @@ Windows 各 wrapper 在 WSL **`/var/tmp/id-XXXXXXXX`** 建立独占短目录。�
 from pathlib import Path
 from application.session import IsoDistort
 
-parent = Path("experiment_data/EuAl4 Parent.cif").resolve()
+parent = Path("../CRIS_download/experiment_data/EuAl4 Parent.cif").resolve()
 iso = IsoDistort()
 try:
     iso.load_structure(parent)

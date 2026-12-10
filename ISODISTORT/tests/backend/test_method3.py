@@ -52,7 +52,7 @@ from backend.wrappers import IrrepInfo
 from backend.wrappers import KPointInfo
 from backend.wrappers import SubgroupInfo
 from backend.wrappers import SubgroupInfo as _search_methods_SubgroupInfo
-from data_dir import experiment_data_dir
+from tests.validation.backend.paths import experiment_data_dir
 from dataclasses import asdict
 from dataclasses import replace
 from fractions import Fraction

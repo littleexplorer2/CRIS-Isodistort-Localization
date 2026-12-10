@@ -50,7 +50,7 @@ def _saved_audit_tree(
     root: Path,
 ) -> tuple[dict[str, object], Path, Path, str]:
     case = _audit_case()
-    official, local = numeric._case_paths(root, case)
+    official, local = numeric._case_paths(root, case, root)
     official.mkdir(parents=True)
     local.mkdir(parents=True)
     for name in numeric.CORE_FILENAMES:
@@ -647,6 +647,28 @@ def test_live_candidate_selector_uses_full_identity_and_periodic_origin() -> Non
 
     assert selected is correct
 
+def test_live_generation_input_bytes_and_query_are_part_of_its_cache_key(tmp_path, monkeypatch):
+    parent = tmp_path / "parent.cif"
+    parent.write_bytes(b"original input")
+    monkeypatch.setattr(numeric, "experiment_data_dir", lambda: tmp_path)
+    seen = []
+
+    def lookup(case_root, signature):
+        seen.append((case_root, signature))
+        return {"immutable_fixture": True}
+
+    monkeypatch.setattr(numeric, "_read_valid_live_generation", lookup)
+    case = {"id": "fixture", "parent": parent.name, "selector": {"k_parameters": ["1/6"]}, "nmod": 0}
+    numeric._generate_live_case(case, tmp_path / "local", "source", restart=False)
+    parent.write_bytes(b"replacement input")
+    numeric._generate_live_case(case, tmp_path / "local", "source", restart=False)
+    case["selector"]["k_parameters"] = ["1/3"]
+    numeric._generate_live_case(case, tmp_path / "local", "source", restart=False)
+    case["nmod"] = 1
+    numeric._generate_live_case(case, tmp_path / "local", "source", restart=False)
+    assert len(set(seen)) == 4
+
+
 def test_live_generation_cache_is_content_addressed(tmp_path: Path) -> None:
     case_root = tmp_path / "CASE"
     export_dir = case_root / "runs" / "one" / "exports" / "candidate"
@@ -928,6 +950,7 @@ def test_saved_audit_drift_invalidates_pass_and_checkpoint(
         _output_root: Path,
         selected: dict[str, object],
         *,
+        local_root: Path | None,
         official_html_inventory: numeric.OfficialHtmlInventory | None,
     ) -> dict[str, object]:
         assert official_html_inventory is not None
@@ -945,6 +968,7 @@ def test_saved_audit_drift_invalidates_pass_and_checkpoint(
         output_root,
         report_path,
         checkpoint_path,
+        local_root=output_root,
         restart=True,
     )
 
@@ -984,6 +1008,7 @@ def test_saved_audit_aba_parses_start_capture_not_transient_html(
         _output_root: Path,
         selected: dict[str, object],
         *,
+        local_root: Path | None,
         official_html_inventory: numeric.OfficialHtmlInventory | None,
     ) -> dict[str, object]:
         assert official_html_inventory is not None
@@ -1004,6 +1029,7 @@ def test_saved_audit_aba_parses_start_capture_not_transient_html(
         output_root,
         tmp_path / "report.json",
         tmp_path / "checkpoint.json",
+        local_root=output_root,
         restart=True,
     )
 
@@ -1041,6 +1067,7 @@ def test_saved_audit_resign_error_is_inconclusive_and_clears_checkpoint(
         output_root,
         tmp_path / "report.json",
         checkpoint_path,
+        local_root=output_root,
         restart=True,
     )
 

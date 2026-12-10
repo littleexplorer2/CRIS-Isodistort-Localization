@@ -62,12 +62,13 @@ from tests.official_html_resolver import (
     OfficialHtmlResolutionError,
     scan_official_html,
 )
+from tests.validation.backend.paths import experiment_data_dir, official_output_dir, saved_web_exports_dir, validation_output_path
 from tests.validation.backend.provenance import validation_source_paths, write_json_atomic
 
 SCRIPT_PATH = Path(__file__).resolve()
 PROJECT_ROOT = SCRIPT_PATH.parents[1]
 WORKSPACE = PROJECT_ROOT.parent
-DEFAULT_OUTPUT_ROOT = WORKSPACE / "output_compare"
+DEFAULT_OUTPUT_ROOT = official_output_dir()
 DEFAULT_REPORT = PROJECT_ROOT / "output" / "validation" / "method12_numeric_semantic_audit.json"
 DEFAULT_CHECKPOINT = (
     PROJECT_ROOT / "output" / "validation" / "method12_numeric_semantic_audit_checkpoint.json"
@@ -2019,18 +2020,20 @@ def _find_modes_html(folder: Path) -> Path:
     return inventory.require_unique("complete_modes_details").path
 
 
-def _case_paths(output_root: Path, case: dict[str, Any]) -> tuple[Path, Path]:
+def _case_paths(
+    output_root: Path, case: dict[str, Any], local_root: Path | None = None,
+) -> tuple[Path, Path]:
     official = output_root / case["parent"] / "官网" / case["method"] / str(case["folder"])
-    local = output_root / case["parent"] / "现有网页版交互" / case["method"] / str(case["folder"])
+    local = (local_root or saved_web_exports_dir()) / case["parent"] / "现有网页版交互" / case["method"] / str(case["folder"])
     return official, local
 
 
-def _file_inventory(output_root: Path, cases: Iterable[dict[str, Any]]) -> list[Path]:
+def _file_inventory(output_root: Path, cases: Iterable[dict[str, Any]], local_root: Path | None = None) -> list[Path]:
     paths = [SCRIPT_PATH, *PRODUCTION_SIGNATURE_FILES, *validation_source_paths(PROJECT_ROOT).values()]
     for case in cases:
         if case.get("folder") is None:
             continue
-        official, local = _case_paths(output_root, case)
+        official, local = _case_paths(output_root, case, local_root)
         paths.extend(official / name for name in CORE_FILENAMES)
         paths.extend(local / name for name in (*CORE_FILENAMES, "Complete modes details.txt"))
     return paths
@@ -2073,11 +2076,12 @@ def _signature_state(
     output_root: Path,
     cases: list[dict[str, Any]],
     *,
+    local_root: Path | None = None,
     captured_html_inventories: dict[str, OfficialHtmlInventory | None] | None = None,
 ) -> dict[str, Any]:
     files = []
     missing = []
-    for path in _file_inventory(output_root, cases):
+    for path in _file_inventory(output_root, cases, local_root):
         if path.is_file():
             files.append({"path": str(path.resolve()), "sha256": sha256_file(path), "bytes": path.stat().st_size})
         else:
@@ -2187,7 +2191,7 @@ def _live_signature_state(
     missing: list[str] = []
     html_inventories = []
     for case in cases:
-        parent = WORKSPACE / "experiment_data" / case["parent"]
+        parent = experiment_data_dir() / case["parent"]
         official, _saved_local = _case_paths(output_root, case)
         candidates = [parent, *(official / name for name in CORE_FILENAMES)]
         try:
@@ -2395,9 +2399,21 @@ def _generate_live_case(
 ) -> dict[str, Any]:
     """Generate all four exports through the public API without touching gold data."""
 
-    signature_root = live_root / source_signature[:20]
+    live_root = validation_output_path(live_root)
+    parent_path = (experiment_data_dir() / case["parent"]).resolve()
+    parent_hash = sha256_file(parent_path)
+    generation_inputs = {
+        "source_signature": source_signature,
+        "parent_sha256": parent_hash,
+        "nmod": int(case["nmod"] or 0),
+        "selector": case["selector"],
+    }
+    generation_signature = hashlib.sha256(
+        json.dumps(generation_inputs, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    signature_root = live_root / generation_signature[:20]
     case_root = signature_root / case["id"]
-    if not restart and (cached := _read_valid_live_generation(case_root, source_signature)) is not None:
+    if not restart and (cached := _read_valid_live_generation(case_root, generation_signature)) is not None:
         return cached
 
     run_id = f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%S.%fZ')}-{time.time_ns()}"
@@ -2410,7 +2426,8 @@ def _generate_live_case(
         "schema": SCHEMA_VERSION,
         "status": "running",
         "provenance_kind": "live_current_source",
-        "source_signature": source_signature,
+        "source_signature": generation_signature,
+        "generation_inputs": generation_inputs,
         "case_id": case["id"],
         "started_at": _now(),
         "run_root": str(run_root.resolve()),
@@ -2427,11 +2444,12 @@ def _generate_live_case(
             api,
             run_root / "isotropy_cache",
         )
-        parent_path = (WORKSPACE / "experiment_data" / case["parent"]).resolve()
         with contextlib.redirect_stdout(captured):
             api.load_structure(parent_path)
+            if sha256_file(parent_path) != parent_hash:
+                raise ValueError(f"Independent parent input changed during generation: {parent_path}")
             manifest["api_calls"].append(
-                {"method": "load_structure", "parent": str(parent_path), "sha256": sha256_file(parent_path)}
+                {"method": "load_structure", "parent": str(parent_path), "sha256": parent_hash}
             )
             candidates = _list_live_candidates(api, selector)
             manifest["api_calls"].append(
@@ -2522,7 +2540,7 @@ def _generate_live_case(
             case_root / "latest.json",
             {
                 "schema": SCHEMA_VERSION,
-                "source_signature": source_signature,
+                "source_signature": generation_signature,
                 "manifest_path": str(manifest_path.resolve()),
                 "updated_at": _now(),
             },
@@ -2749,6 +2767,7 @@ def audit_case(
     output_root: Path,
     case: dict[str, Any],
     *,
+    local_root: Path | None = None,
     official_html_inventory: OfficialHtmlInventory | None = None,
 ) -> dict[str, Any]:
     if case.get("folder") is None:
@@ -2760,7 +2779,7 @@ def audit_case(
             "provenance": {"kind": "saved_snapshot"},
             "resumed_from_checkpoint": False,
         }
-    official, local = _case_paths(output_root, case)
+    official, local = _case_paths(output_root, case, local_root)
     return _audit_directories(
         case,
         official,
@@ -2831,9 +2850,12 @@ def run_audit(
     report_path: Path = DEFAULT_REPORT,
     checkpoint_path: Path = DEFAULT_CHECKPOINT,
     *,
+    local_root: Path | None = None,
     restart: bool = False,
     case_ids: set[str] | None = None,
 ) -> dict[str, Any]:
+    report_path = validation_output_path(report_path)
+    checkpoint_path = validation_output_path(checkpoint_path)
     selected = [deepcopy(case) for case in CASE_MATRIX if case_ids is None or case["id"] in case_ids]
     unknown = sorted((case_ids or set()) - {case["id"] for case in CASE_MATRIX})
     if unknown:
@@ -2842,6 +2864,7 @@ def run_audit(
     start_signature = _signature_state(
         output_root.resolve(),
         selected,
+        local_root=local_root,
         captured_html_inventories=captured_html_inventories,
     )
     checkpoint = _load_checkpoint(checkpoint_path, start_signature["signature"], restart=restart)
@@ -2864,6 +2887,7 @@ def run_audit(
             record = audit_case(
                 output_root.resolve(),
                 case,
+                local_root=local_root,
                 official_html_inventory=captured_html_inventories.get(str(case_id)),
             )
             checkpoint["results"][case_id] = deepcopy(record)
@@ -2873,7 +2897,7 @@ def run_audit(
 
     resign_error: Exception | None = None
     try:
-        end_signature = _signature_state(output_root.resolve(), selected)
+        end_signature = _signature_state(output_root.resolve(), selected, local_root=local_root)
     except Exception as exc:  # noqa: BLE001 - an unsigned result cannot be certified
         resign_error = exc
         end_signature = {
@@ -3022,6 +3046,9 @@ def run_live_audit(
 ) -> dict[str, Any]:
     """Generate current-source exports, then compare them with immutable official evidence."""
 
+    live_root = validation_output_path(live_root)
+    report_path = validation_output_path(report_path)
+    checkpoint_path = validation_output_path(checkpoint_path)
     selected = [
         deepcopy(case) for case in LIVE_CASE_MATRIX if case_ids is None or case["id"] in case_ids
     ]
@@ -3311,7 +3338,8 @@ def _report_exit_code(report: dict[str, Any]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT)
+    parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT, help="official archive root")
+    parser.add_argument("--local-root", type=Path, default=saved_web_exports_dir(), help="saved local export root")
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     parser.add_argument(
@@ -3356,6 +3384,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.output_root.expanduser().resolve(),
                 report_path,
                 checkpoint_path,
+                local_root=args.local_root.expanduser().resolve(),
                 restart=args.restart,
                 case_ids=set(args.cases) if args.cases else None,
             )

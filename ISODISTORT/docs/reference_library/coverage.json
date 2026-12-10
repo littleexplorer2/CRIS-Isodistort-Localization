@@ -64,7 +64,8 @@
       "implementation_status": "conditional_or_not_audited",
       "qualification": "证明基变换、整数指数、平移相位相容；需正确输入原胞。",
       "input_scope_audit": "2026-10-17: exact dual-lattice and symbolic generic little co-group audit; no production-mode or infinite-scope certification.",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     },
     {
       "id": "C03",
@@ -175,7 +176,8 @@
         "ISODISTORT/backend/wrappers/iso_wrapper.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "证明实化和等变嵌入；实/复/四元数型、数据库基身份仍是输入义务。"
+      "qualification": "证明实化和等变嵌入；实/复/四元数型、数据库基身份仍是输入义务。",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     },
     {
       "id": "C07",
@@ -202,7 +204,8 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "证明完全可约、字符投影、最小二乘；重复实例列不由子空间唯一决定。",
-      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md"
+      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     },
     {
       "id": "C08",
@@ -317,7 +320,8 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "完备性相对于指定特殊 k 表与单 irrep 输入域。",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     },
     {
       "id": "C13",
@@ -345,7 +349,8 @@
       "implementation_status": "conditional_or_not_audited",
       "qualification": "直和的稳定子交已证明；随机 OPD 采样不是穷尽。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md"
+      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     },
     {
       "id": "C14",
@@ -449,7 +454,8 @@
         "ISODISTORT/backend/method4/strain_modes.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "SPD 解唯一与右作用已证明；不等于所有斜晶格官网规范已认证。"
+      "qualification": "SPD 解唯一与右作用已证明；不等于所有斜晶格官网规范已认证。",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     },
     {
       "id": "C18",
@@ -545,7 +551,8 @@
         "ISODISTORT/backend/method1/domain_generator.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "畴数及指数分解有证明；后端模块存在不代表本地提供官网 Domains UI。"
+      "qualification": "畴数及指数分解有证明；后端模块存在不代表本地提供官网 Domains UI。",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     },
     {
       "id": "C22",
@@ -639,7 +646,8 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "序列化左逆合同和模式重参数化；实际多工具互操作须另行验收。",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     },
     {
       "id": "C26",
@@ -666,7 +674,8 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "固定模型扰动与协方差已证明；ESD 帮助/版本史冲突，离散模型变化不适用线性误差界。",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
     }
   ],
   "implementation_audit": "audit/implementation_audit.json",

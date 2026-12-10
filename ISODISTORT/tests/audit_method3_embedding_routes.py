@@ -66,7 +66,8 @@ except ImportError:  # pragma: no cover - exercised by direct CLI invocation
     )
 
 MANIFEST_PATH = PACKAGE_ROOT / "docs" / "manifests" / "method3_download_manifest.json"
-OUTPUT_COMPARE_ROOT = WORKSPACE / "output_compare"
+from tests.validation.backend.paths import official_output_dir, validation_output_path
+OUTPUT_COMPARE_ROOT = official_output_dir()
 REPORT_PATH = PACKAGE_ROOT / "output" / "validation" / "method3_embedding_route_audit.json"
 SCHEMA = 2
 
@@ -683,7 +684,7 @@ def main(argv: list[str] | None = None) -> int:
         include_raw_output=not args.omit_raw_output,
         allow_candidate_inventory=args.allow_candidate_inventory,
     )
-    write_json_atomic(args.json_output, report)
+    write_json_atomic(validation_output_path(args.json_output), report)
     _print_summary(report)
     print(f"JSON: {args.json_output.resolve()}")
     return _audit_exit_code(report, accept_provisional=args.accept_provisional)

@@ -24,9 +24,9 @@ from fractions import Fraction
 from itertools import product
 from pymatgen.core import Lattice
 from pymatgen.core import Structure
+from tests.validation.backend.paths import historical_archive_dir
 from tests.support_backend_export import _macro_component
 from tests.support_backend_method4 import _parent
-from tests.support_paths import TESTS_ROOT
 import itertools
 import math
 import numpy as np
@@ -746,9 +746,7 @@ def test_method_4_separates_internal_and_max_component_one_coordinates():
 
 # Original coverage: test_strain.py.
 
-_REPO = TESTS_ROOT.parent.parent
-
-_F02 = _REPO / "output_compare" / "EuAl4 Parent.cif" / "官网" / "Method4" / "F02"
+_F02 = historical_archive_dir() / "EuAl4 Parent.cif" / "官网" / "Method4" / "F02"
 
 def test_homogeneous_strain_identity_is_zero_and_contract_is_explicit() -> None:
     parent = np.diag([4.0, 5.0, 6.0])
@@ -812,9 +810,8 @@ def test_homogeneous_strain_matches_authoritative_eual4_f02_metric_contract() ->
     )
     distorted = basis @ parent
     distorted[0] *= 1.08
-    raw_cif, applied_isoviz = _read_f02_official_strain()
-
     result = decompose_homogeneous_strain(parent, basis, distorted)
+    raw_cif, applied_isoviz = _read_f02_official_strain()
 
     assert raw_cif == pytest.approx(
         [0.0, 0.12032, -0.00036, 0.09683, 0.0, 0.0], abs=5e-8

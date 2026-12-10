@@ -100,7 +100,7 @@ from tests.support_backend_export import _canonical_source
 from tests.support_backend_export import _cif_displacive_model_I3
 from tests.support_backend_export import _cif_displacive_model_ZERO
 from tests.support_backend_export import _cubic
-from tests.support_backend_export import _formats_REPO
+from tests.validation.backend.paths import experiment_data_dir, historical_archive_dir
 from tests.support_backend_export import _minimal_export_api
 from tests.support_backend_export import _mode
 from tests.support_backend_export import _op
@@ -108,7 +108,6 @@ from tests.support_backend_export import _sg
 from tests.support_backend_export import _strain_export_subgroup
 from tests.support_backend_method2 import _microscopic_column_provenance_subgroup
 from tests.support_backend_method2 import _sparse_domain_extension_fixture
-from tests.support_paths import TESTS_ROOT
 from types import SimpleNamespace
 import inspect
 import io
@@ -130,8 +129,7 @@ def test_export_cif_uses_cif_wyckoff_lines_ndnio2():
     from backend.wrappers import SubgroupInfo
     from backend.export.distortion_formats import render_cif
 
-    cris = TESTS_ROOT.parent.parent
-    cif = cris / "experiment_data" / "NdNiO2 own.cif"
+    cif = experiment_data_dir() / "NdNiO2 own.cif"
     if not cif.is_file():
         import pytest
         pytest.skip("NdNiO2 own.cif not in experiment_data")
@@ -2899,7 +2897,7 @@ def test_subgroup_cif_origin_preserves_atom_count(tmp_path):
 
     from backend.input_cif import read_cif
 
-    parent = read_cif(_formats_REPO / "experiment_data" / "EuAl4 Parent.cif")
+    parent = read_cif(experiment_data_dir() / "EuAl4 Parent.cif")
     subgroup = _formats_SubgroupInfo(
         index=0, space_group_number=137, space_group_symbol="P4_2/nmc",
         subgroup_index=2, size=2, opd_symbol="P1", opd_dir_raw="(a)",
@@ -2926,7 +2924,7 @@ def test_explicit_valid_origin_outweighs_asymmetric_site_count():
     from backend.input_cif import SymmetryValidator, read_cif
     from backend.input_cif.coordinate_transform import build_supercell
 
-    path = _formats_REPO / "experiment_data" / "NdNiO2 own.cif"
+    path = experiment_data_dir() / "NdNiO2 own.cif"
     parent = read_cif(path)
     basis = [[1, 1, 0], [-1, 1, 0], [0, 0, 2]]
     child = build_supercell(parent, basis)
@@ -3035,7 +3033,7 @@ def test_exports_preserve_parent_cif_atom_labels_and_order():
     from backend.utils.parent_header import parent_wyckoff_display
     from backend.input_cif import SymmetryValidator, read_cif
 
-    path = _formats_REPO / "experiment_data" / "NdNiO2 own.cif"
+    path = experiment_data_dir() / "NdNiO2 own.cif"
     parent = read_cif(path)
     sites = SymmetryValidator().validate(parent)["wyckoff_sites"]
     lines = parent_wyckoff_display(parent, sites, path)
@@ -3062,7 +3060,7 @@ def test_pmmm_wyckoff_letters_use_target_orbits_and_fixed_abc_setting():
     from backend.input_cif import read_cif
     from backend.input_cif.coordinate_transform import build_supercell
 
-    parent = read_cif(_formats_REPO / "experiment_data" / "NdNiO2 own.cif")
+    parent = read_cif(experiment_data_dir() / "NdNiO2 own.cif")
     basis = [[-3, 0, 0], [0, 0, 1], [0, 2, 0]]
     child = build_supercell(parent, basis)
     subgroup = _formats_SubgroupInfo(
@@ -3399,9 +3397,7 @@ def test_exact_child_operations_conjugate_nondiagonal_basis_and_nonzero_origin()
 
 # Original coverage: test_strain_export.py.
 
-_strain_export_REPO = TESTS_ROOT.parent.parent
-
-_F02 = _strain_export_REPO / "output_compare" / "EuAl4 Parent.cif" / "官网" / "Method4" / "F02"
+_F02 = historical_archive_dir() / "EuAl4 Parent.cif" / "官网" / "Method4" / "F02"
 
 def _p1_export_spec(amplitudes: tuple[float, ...] | None = None) -> SubgroupExportSpec:
     structure = Structure(Lattice.from_parameters(4.0, 5.0, 6.0, 78.0, 83.0, 71.0), ["H"], [[0.13, 0.27, 0.39]])
@@ -3632,7 +3628,7 @@ def _read_official_complete_strain_rows(
     )
 
 def test_4310_n1_plus_4d1_has_six_embedded_strain_modes_in_strain_exports() -> None:
-    parent = read_cif(_strain_export_REPO / "experiment_data" / "4310_tetra.cif")
+    parent = read_cif(experiment_data_dir() / "4310_tetra.cif")
     subgroup = SubgroupInfo(
         index=0,
         parent_sg=139,
@@ -3717,6 +3713,60 @@ def test_4310_n1_plus_4d1_has_six_embedded_strain_modes_in_strain_exports() -> N
     )
 
 def test_eual4_f02_cif_isoviz_complete_modes_close_same_strain_contract() -> None:
+    from backend.method4 import decompose_homogeneous_strain
+
+    parent_cif = experiment_data_dir() / "EuAl4 Parent.cif"
+    if not parent_cif.is_file() or not _F02.is_dir():
+        pytest.skip("Independent EuAl4 input or official F02 reference unavailable")
+    parent = read_cif(parent_cif)
+    subgroup = SubgroupInfo(
+        index=0,
+        parent_sg=139,
+        space_group_number=1,
+        space_group_symbol="P1",
+        subgroup_index=32,
+        size=2,
+        opd_symbol="P1",
+        opd_dir_raw="(a)",
+        basis_vectors=[[0, 1, 1], [1, 0, 0], [0, 0, -1]],
+        origin=[0.0, 0.0, 0.0],
+        k_point_label="GM",
+        k_coordinates=["0", "0", "0"],
+        irrep_label="GM1+",
+    )
+    api = _bare_api(parent, ["strain"])
+    api._iso = _TetragonalMacroIso()
+    zero_data = api._strain_export_data_for_subgroup(subgroup)
+    assert zero_data is not None
+    reference = api._supercell_for_subgroup(subgroup)
+    # The independent F02 input scales the first child direct-lattice vector by 1.08.
+    # Obtain its dimensionless engineering strain and solve q_unit @ amplitudes = q.
+    distorted_lattice = reference.lattice.matrix.copy()
+    distorted_lattice[0] *= 1.08
+    deformation = decompose_homogeneous_strain(
+        parent.lattice.matrix, np.asarray(subgroup.basis_vectors), distorted_lattice,
+    )
+    q_unit = np.column_stack([mode.q_unit for mode in zero_data.result.modes])
+    amplitudes = np.linalg.solve(q_unit, deformation.applied_engineering_q_parent_basis)
+    strain_data = StrainExportData(
+        result=zero_data.result,
+        amplitudes=tuple(float(value) for value in amplitudes),
+    )
+    spec = SubgroupExportSpec(
+        subgroup=subgroup,
+        structure=reference,
+        parent_structure=parent,
+        parent_sg=139,
+        parent_symbol="I4/mmm",
+        distortion_types=["strain"],
+        strain_data=strain_data,
+    )
+    generated_cif = render_cif(spec.structure, spec)
+    generated_isoviz = render_isoviz(spec)
+    generated_complete = render_complete_modes(spec)
+    generated_topas = render_topas(spec)
+
+    # The four local exports are fixed before opening the reference files.
     official_cif = (_F02 / "subgroup.cif").read_text(encoding="utf-8")
     official_isoviz = (_F02 / "data.isoviz").read_text(encoding="utf-8")
     official_complete = (
@@ -3758,43 +3808,6 @@ def test_eual4_f02_cif_isoviz_complete_modes_close_same_strain_contract() -> Non
         official_q_raw * cif_norms[:, None], abs=5.1e-5
     )
 
-    parent = read_cif(_strain_export_REPO / "experiment_data" / "EuAl4 Parent.cif")
-    subgroup = SubgroupInfo(
-        index=0,
-        parent_sg=139,
-        space_group_number=1,
-        space_group_symbol="P1",
-        subgroup_index=32,
-        size=2,
-        opd_symbol="P1",
-        opd_dir_raw="(a)",
-        basis_vectors=[[0, 1, 1], [1, 0, 0], [0, 0, -1]],
-        origin=[0.0, 0.0, 0.0],
-        k_point_label="GM",
-        k_coordinates=["0", "0", "0"],
-        irrep_label="GM1+",
-    )
-    api = _bare_api(parent, ["strain"])
-    api._iso = _TetragonalMacroIso()
-    zero_data = api._strain_export_data_for_subgroup(subgroup)
-    assert zero_data is not None
-    strain_data = StrainExportData(
-        result=zero_data.result,
-        amplitudes=tuple(float(value) for value in cif_amplitudes),
-    )
-    spec = SubgroupExportSpec(
-        subgroup=subgroup,
-        structure=api._supercell_for_subgroup(subgroup),
-        parent_structure=parent,
-        parent_sg=139,
-        parent_symbol="I4/mmm",
-        distortion_types=["strain"],
-        strain_data=strain_data,
-    )
-    generated_cif = render_cif(spec.structure, spec)
-    generated_isoviz = render_isoviz(spec)
-    generated_complete = render_complete_modes(spec)
-    generated_topas = render_topas(spec)
     generated_labels, generated_amplitudes, generated_norms, generated_raw_sum = (
         _read_cif_strain_rows(generated_cif)
     )
@@ -3805,7 +3818,12 @@ def test_eual4_f02_cif_isoviz_complete_modes_close_same_strain_contract() -> Non
     assert generated_labels == cif_labels
     assert generated_amplitudes == pytest.approx(cif_amplitudes, abs=5.1e-6)
     assert generated_norms == pytest.approx(cif_norms, abs=5.1e-5)
-    assert generated_raw_sum == pytest.approx(cif_raw_sum, abs=5.1e-6)
+    local_raw_q = np.column_stack([mode.q_raw for mode in zero_data.result.modes])
+    assert generated_raw_sum == pytest.approx(local_raw_q @ amplitudes, abs=5.1e-6)
+    # Each rounded official amplitude contributes a half-step scaled by its raw
+    # mode coefficient. The recorded sum contributes one additional half-step.
+    official_raw_step = (np.abs(official_q_raw).sum(axis=0) + 1.0) * 5e-6
+    assert np.all(np.abs(cif_raw_sum - official_q_raw.T @ cif_amplitudes) <= official_raw_step + 1e-12)
     assert _read_cif_strain_matrix(generated_cif, 6).T == pytest.approx(
         official_q_raw, abs=5.1e-6
     )
@@ -3844,8 +3862,9 @@ def test_eual4_f02_cif_isoviz_complete_modes_close_same_strain_contract() -> Non
     )
     generated_cif_lattice = _read_cif_lattice(generated_cif)
     official_cif_lattice = _read_cif_lattice(official_cif)
+    input_lattice = Lattice(distorted_lattice)
     assert generated_cif_lattice.parameters == pytest.approx(
-        official_cif_lattice.parameters, abs=5.1e-5
+        input_lattice.parameters, abs=5.1e-6
     )
     official_metric = official_cif_lattice.matrix @ official_cif_lattice.matrix.T
     assert (
@@ -3871,7 +3890,10 @@ def test_eual4_f02_cif_isoviz_complete_modes_close_same_strain_contract() -> Non
         official_reference_lattice.parameters, abs=5.1e-5
     )
     assert generated_final_lattice.parameters == pytest.approx(
-        official_final_lattice.parameters, abs=5.1e-5
+        generated_cif_lattice.parameters, abs=5.1e-5
+    )
+    assert official_final_lattice.parameters == pytest.approx(
+        official_cif_lattice.parameters, abs=5.1e-5
     )
     assert _read_complete_strain_vectors(
         generated_complete, "q_raw "
@@ -3885,7 +3907,10 @@ def test_eual4_f02_cif_isoviz_complete_modes_close_same_strain_contract() -> Non
     assert "strain_q" not in generated_topas
     assert not re.search(r"prm\s+!s\d+\s", generated_topas)
     assert _read_topas_fixed_cell(generated_topas) == pytest.approx(
-        _read_topas_fixed_cell(official_topas), abs=5.1e-5
+        generated_cif_lattice.parameters, abs=5.1e-5
+    )
+    assert _read_topas_fixed_cell(official_topas) == pytest.approx(
+        official_cif_lattice.parameters, abs=5.1e-5
     )
 
 @pytest.mark.parametrize("distortion_types", ([], ["displacive"]))
@@ -4213,3 +4238,42 @@ def test_spglib_wyckoff_metadata_requires_unchanged_setting(monkeypatch, transfo
     monkeypatch.setattr(spglib, "get_symmetry_dataset", query)
     structure = Structure(Lattice.cubic(4), ["Si"], [[0, 0, 0]])
     assert cif_writer._spglib_wyckoff_letters(structure, 2) == expected
+
+
+def test_canonicalize_emitted_seitz_exact_integer_closure_accepts_and_rejects():
+    """Exact integer Seitz closure validates 192-op Fd-3m and rejects broken groups."""
+    import spglib
+    from backend.export.cif_displacive_model import (
+        DisplaciveModelError,
+        ExactSeitzOperation,
+        canonicalize_emitted_seitz,
+    )
+
+    db = spglib.get_symmetry_from_database(527)  # Fd-3m (SG 227, 192 ops)
+    assert db is not None
+    ops = [
+        ExactSeitzOperation.from_values(rot, tr)
+        for rot, tr in zip(db["rotations"], db["translations"], strict=True)
+    ]
+    canonical = canonicalize_emitted_seitz(ops)
+    assert len(canonical) == 192
+
+    broken = [op for op in canonical if op != canonical[-1]]
+    with pytest.raises(DisplaciveModelError, match="seitz_group_not_closed"):
+        canonicalize_emitted_seitz(broken)
+
+
+def test_spglib_wyckoff_precheck_avoids_mismatched_hall_hang():
+    """Querying an undistorted SG 123 structure for SG 127 returns None rapidly (<0.5s)."""
+    import time
+
+    coords = np.array([
+        [0.0, 0.0, 0.0], [0.5, 0.5, 0.0],
+        [0.5, 0.0, 0.5], [0.0, 0.5, 0.5],
+        [0.25, 0.25, 0.5], [0.75, 0.75, 0.5], [0.75, 0.25, 0.5], [0.25, 0.75, 0.5],
+    ])
+    st = Structure(Lattice.tetragonal(5.54, 3.28), ["Nd", "Nd", "Ni", "Ni", "O", "O", "O", "O"], coords)
+    t0 = time.perf_counter()
+    res = cif_writer._spglib_wyckoff_letters(st, 127, orbit_types=[1, 1, 2, 2, 3, 3, 3, 3])
+    assert res is None
+    assert time.perf_counter() - t0 < 0.5

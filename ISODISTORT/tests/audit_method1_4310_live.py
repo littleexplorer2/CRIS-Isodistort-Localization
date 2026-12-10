@@ -31,6 +31,7 @@ for entry in (PROJECT_ROOT, MANUAL_ROOT):
 
 import official_html_resolver  # noqa: E402
 import validate_method_outputs as validator  # noqa: E402
+from tests.validation.backend.paths import experiment_data_dir, official_output_dir
 from tests.validation.application.single import compare_cif  # noqa: E402
 from tests.validation.backend.provenance import validation_source_paths, write_json_atomic  # noqa: E402
 
@@ -40,9 +41,9 @@ from backend.export.distortion_formats import (  # noqa: E402
     unique_folder_name,
 )
 
-PARENT = WORKSPACE / "experiment_data" / "4310_tetra.cif"
+PARENT = experiment_data_dir() / "4310_tetra.cif"
 OFFICIAL_ROOT = (
-    WORKSPACE / "output_compare" / "4310_tetra.cif" / "官网" / "Method1"
+    official_output_dir() / "4310_tetra.cif" / "官网" / "Method1"
 )
 VALIDATION_ROOT = PROJECT_ROOT / "output" / "validation"
 DEFAULT_DEST_ROOT = VALIDATION_ROOT / "method1_4310_live_postfix_cifs_20261003"

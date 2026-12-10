@@ -114,8 +114,44 @@ def test_numeric_audit_inventory_includes_shared_verification_policy_and_snapsho
     assert PROJECT_ROOT / "tests/validation/backend/results/model.py" in paths
     assert PROJECT_ROOT / "tests/validation/backend/provenance/service.py" in paths
 
+
+def test_relocated_input_names_resolve_without_admitting_official_downloads(tmp_path, monkeypatch):
+    from tests.validation.backend.config import Config
+    from tests.validation.backend.paths import (
+        historical_archive_dir,
+        input_record_path,
+        official_output_dir,
+        resolve_input_record,
+        validation_output_path,
+    )
+
+    workspace = tmp_path / "CRIS"
+    data = tmp_path / "CRIS_download"
+    monkeypatch.setattr(Config, "download_workspace", property(lambda self: data))
+    assert historical_archive_dir() == data / "output_compare"
+    assert official_output_dir() == data / "official_output"
+    original = data / "experiment_data" / "New parent.cif"
+    record = "experiment_data/New parent.cif"
+    assert input_record_path(original, workspace) == record
+    assert resolve_input_record(record, workspace) == original
+    assert resolve_input_record("ISODISTORT/output/daughter.cif", workspace) == (
+        workspace / "ISODISTORT/output/daughter.cif"
+    )
+    for directory in ("output_compare", "official_output", "webpage_info", "实验采集存档", ".capture_runs"):
+        with pytest.raises(ValueError, match="Only experiment_data"):
+            resolve_input_record(str(data / directory / "subgroup.cif"), workspace)
+        with pytest.raises(ValueError, match="outside the download workspace"):
+            validation_output_path(data / directory / "validation.json")
+    assert validation_output_path(workspace / "validation.json") == workspace / "validation.json"
+    with pytest.raises(ValueError, match="Independent inputs must be recorded"):
+        resolve_input_record(str(tmp_path / "Downloads" / "subgroup.cif"), workspace)
+    with pytest.raises(ValueError, match="Historical official reference"):
+        resolve_input_record("experiment_data/LD1_C1_subgroup.cif", workspace)
+
 def _preparer_fixture(tmp_path, monkeypatch, name):
     """Sign a disposable copy of actual production sources, without executing it."""
+    from tests.validation.backend.config import Config
+
     module = importlib.import_module(f"tests.{name}")
     root = tmp_path / "ISODISTORT"
     for layer in ("backend", "application"):
@@ -129,13 +165,15 @@ def _preparer_fixture(tmp_path, monkeypatch, name):
     config = root / "resources/config/settings.yaml"
     config.parent.mkdir(parents=True)
     config.write_bytes((PROJECT_ROOT / "resources/config/settings.yaml").read_bytes())
-    inputs = tmp_path / "experiment_data"
-    inputs.mkdir()
+    download_workspace = tmp_path / "CRIS_download"
+    inputs = download_workspace / "experiment_data"
+    inputs.mkdir(parents=True)
     for parent in ("EuAl4 Parent.cif", "NdNiO2 own.cif"):
         (inputs / parent).write_text("independent signature test input\n", encoding="utf-8")
     monkeypatch.setattr(module, "__file__", str(script))
     monkeypatch.setattr(module, "PACKAGE_ROOT", root)
     monkeypatch.setattr(module, "WORKSPACE", tmp_path)
+    monkeypatch.setattr(Config, "download_workspace", property(lambda self: download_workspace))
     return module, root
 
 @pytest.mark.parametrize("name", ["prepare_method3_manifest", "prepare_method4_inputs"])

@@ -83,8 +83,8 @@ from fractions import Fraction
 from pymatgen.core import Lattice
 from pymatgen.core import Structure
 from pymatgen.core.operations import SymmOp
+from tests.validation.backend.paths import experiment_data_dir, official_output_dir
 from tests.support_application_session import _mode_core_token
-from tests.support_backend_method2 import ISODISTORT_ROOT
 from tests.support_backend_method2 import _active_arm_mapping_fixture
 from tests.support_backend_method2 import _block
 from tests.support_backend_method2 import _current_mode
@@ -2229,7 +2229,6 @@ def test_exact_fixed_space_method3_row_uses_complete_folded_mode_space(
 
 # Original coverage: test_site_irreps.py.
 
-WORKSPACE = ISODISTORT_ROOT.parent
 
 def _mode(
     points: list[tuple[str, str, str]],
@@ -2906,9 +2905,9 @@ def _wsl_available() -> bool:
 
 @pytest.mark.skipif(not _wsl_available(), reason="WSL/ISO binary unavailable")
 def test_live_4310_n1plus_4d1_all_192_site_irrep_labels_match_official():
-    parent_path = WORKSPACE / "experiment_data" / "4310_tetra.cif"
+    parent_path = experiment_data_dir() / "4310_tetra.cif"
     official_path = (
-        WORKSPACE / "output_compare" / "4310_tetra.cif" / "官网" / "Method1"
+        official_output_dir() / "4310_tetra.cif" / "官网" / "Method1"
         / "N1+_4D1_SG2" / "subgroup.cif"
     )
     if not parent_path.is_file() or not official_path.is_file():
@@ -3450,3 +3449,48 @@ def test_gold_compact_m_labels_are_not_gamma():
     assert _mode_core_token(full) == _mode_core_token(compact)
     assert _mode_core_token("M3-[Eu0:a:dsp]A2u(a)") == "1,1,1|M3-|a|A2u(a)"
     assert _mode_core_token("GM1+[Al2:e:dsp]A1(a)") == "0,0,0|GM1+|e|A1(a)"
+
+
+def test_translation_orbit_bfs_recovers_body_centered_sublattice_for_multiarm_wave():
+    """Minimal counterexample for EuAl4 C1_C1 (I4/mmm, k=(1/4,1/2,0)):
+
+    A two-arm standing wave cos(2*pi*k1.R) + cos(2*pi*k2.R) vanishes on the
+    body-centered sublattice (1/2,1/2,1/2)+Z^3. Single quarter-wave shift
+    stays on integer sites (rank 2); T_P BFS recovers both sublattices (rank 4).
+    """
+    from backend.method2.superspace import (
+        _parent_primitive_shift_perms,
+        _quadrature_partner,
+        _translation_orbit_partners,
+    )
+
+    parent_lat = Lattice.tetragonal(4.4, 11.1)
+    basis = np.array([[0.0, 0.0, 1.0], [-4.0, 0.0, 0.0], [0.0, -2.0, 0.0]])
+    inv_b = np.linalg.inv(basis)
+    parent_pts = []
+    for nx in range(-3, 1):
+        for ny in range(-1, 1):
+            parent_pts.append(np.array([float(nx), float(ny), 0.0]))
+            parent_pts.append(np.array([nx - 0.5, ny - 0.5, 0.5]))
+    sc_fracs = [(p @ inv_b) % 1.0 for p in parent_pts]
+    sc = Structure(Lattice(basis @ parent_lat.matrix), ["Eu"] * len(sc_fracs), sc_fracs)
+
+    k1 = np.array([0.25, 0.5, 0.0])
+    k2 = np.array([-0.25, 0.5, 0.0])
+    seed = np.zeros((len(sc), 3), dtype=float)
+    for idx, p in enumerate(parent_pts):
+        seed[idx, 1] = 0.5 * (
+            np.cos(2.0 * np.pi * np.dot(k1, p)) + np.cos(2.0 * np.pi * np.dot(k2, p))
+        )
+    assert np.allclose(seed[1::2], 0.0, atol=1e-12)
+
+    q_partner = _quadrature_partner(seed, sc, k1, basis, parent_sg=139)
+    assert q_partner is not None
+    assert np.allclose(q_partner[1::2], 0.0, atol=1e-12)
+    assert np.linalg.matrix_rank(np.vstack([seed.ravel(), q_partner.ravel()]), tol=1e-6) == 2
+
+    perms = _parent_primitive_shift_perms(sc, basis, parent_sg=139)
+    partners = _translation_orbit_partners(seed, perms, sc.lattice.matrix, max_dim=8)
+    all_vecs = np.vstack([seed.ravel()] + [p.ravel() for p in partners])
+    assert np.linalg.matrix_rank(all_vecs, tol=1e-6) == 4
+    assert any(np.max(np.abs(p[1::2])) > 0.5 for p in partners)

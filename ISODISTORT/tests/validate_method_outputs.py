@@ -49,9 +49,10 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from tests.validation.application.single import compare_cif  # noqa: E402
+from tests.validation.backend.paths import experiment_data_dir, official_output_dir, saved_web_exports_dir, validation_output_path
 from tests.validation.backend.provenance import validation_source_paths  # noqa: E402
 
-DEFAULT_OUTPUT_ROOT = WORKSPACE / "output_compare"
+DEFAULT_OUTPUT_ROOT = official_output_dir()
 OFFICIAL_DIR = "官网"
 LOCAL_DIR = "现有网页版交互"
 CORE_LOCAL_FILES = (
@@ -148,6 +149,10 @@ class AuditSummary:
     @property
     def warnings(self) -> int:
         return sum(issue.severity == "warning" for issue in self.issues)
+
+    @property
+    def passed(self) -> bool:
+        return self.paired_candidates > 0 and self.failures == 0
 
 
 _MATRIX_RE = re.compile(r"\(([^()]*)\)")
@@ -2029,12 +2034,17 @@ def _compare_mode_counts(
     )
 
 
-def audit_output_root(output_root: Path) -> AuditSummary:
+def audit_output_root(output_root: Path, *, local_root: Path | None = None) -> AuditSummary:
     output_root = output_root.expanduser().resolve()
+    local_root = (local_root or saved_web_exports_dir()).expanduser().resolve()
     if not output_root.is_dir():
         raise FileNotFoundError(f"output comparison root not found: {output_root}")
     summary = AuditSummary(output_root=str(output_root))
-    for case_root in sorted(path for path in output_root.iterdir() if path.is_dir()):
+    case_names = {
+        path.name for root in (output_root, local_root) if root.is_dir()
+        for path in root.iterdir() if path.is_dir()
+    }
+    for case_name in sorted(case_names):
         # Method 3 rows are affine embeddings and can legitimately have no
         # single-IR header.  They are audited by audit_method3_downloads.py and
         # compare_method3_official_local.py, which bind the saved result page to
@@ -2042,17 +2052,17 @@ def audit_output_root(output_root: Path) -> AuditSummary:
         # Method 1/2 IR-path parser here produced false "CIF header has no IR"
         # failures for scientifically valid coupled/route-less embeddings.
         for method in ("Method1", "Method2"):
-            official_root = case_root / OFFICIAL_DIR / method
-            local_root = case_root / LOCAL_DIR / method
-            if not official_root.exists() and not local_root.exists():
+            official_root = output_root / case_name / OFFICIAL_DIR / method
+            local_method_root = local_root / case_name / LOCAL_DIR / method
+            if not official_root.exists() and not local_method_root.exists():
                 continue
-            case = f"{case_root.name}/{method}"
-            if not official_root.is_dir() or not local_root.is_dir():
+            case = f"{case_name}/{method}"
+            if not official_root.is_dir() or not local_method_root.is_dir():
                 _add_issue(summary, "error", "missing-side", case, "", "official or local method directory is missing")
                 continue
             try:
                 official, official_duplicates = _index_candidates(official_root)
-                local, local_duplicates = _index_candidates(local_root)
+                local, local_duplicates = _index_candidates(local_method_root)
             except (OSError, ValueError) as exc:
                 _add_issue(summary, "error", "inventory-parse", case, "", str(exc))
                 continue
@@ -2140,12 +2150,14 @@ def audit_output_root(output_root: Path) -> AuditSummary:
                     _add_issue(summary, "error", "cif-compare-error", case, key, str(exc))
                 _check_formats(summary, case, key, local_folder, local_header.parametric_k)
                 _compare_mode_counts(summary, case, key, official_folder, local_folder)
+    if not summary.paired_candidates:
+        _add_issue(summary, "warning", "no-candidate-pairs", "", "", "No official and local Method 1/2 pair is available")
     return summary
 
 
 def _payload(summary: AuditSummary) -> dict[str, Any]:
     result = asdict(summary)
-    result.update(failures=summary.failures, warnings=summary.warnings, passed=summary.failures == 0)
+    result.update(failures=summary.failures, warnings=summary.warnings, passed=summary.passed)
     return result
 
 
@@ -2209,7 +2221,7 @@ def run_live_method3_smoke() -> list[dict[str, Any]]:
     reports: list[dict[str, Any]] = []
     for case in cases:
         api = IsoDistort()
-        api.load_structure(WORKSPACE / "experiment_data" / case["name"])
+        api.load_structure(experiment_data_dir() / case["name"])
         items = api.search_method_3(
             distortion_types=["strain", "displacive"],
             space_group_type=case["target"],
@@ -2483,7 +2495,7 @@ def _live12_signature_state(
         )
     )
     for case_name in ("EuAl4 Parent.cif", "NdNiO2 own.cif"):
-        inputs.append((f"parent:{case_name}", workspace / "experiment_data" / case_name))
+        inputs.append((f"parent:{case_name}", experiment_data_dir() / case_name))
 
     backend_dependencies = _live12_backend_dependencies(package_root)
     inputs.extend(backend_dependencies)
@@ -2745,6 +2757,9 @@ def run_live_method12_audit(
     a current identity with the same complete subgroup fingerprint can reuse
     its saved mode count.
     """
+    checkpoint_path = validation_output_path(checkpoint_path)
+    if report_path is not None:
+        report_path = validation_output_path(report_path)
     project_root = WORKSPACE / "ISODISTORT"
     if str(project_root) not in sys.path:
         sys.path.insert(0, str(project_root))
@@ -2895,7 +2910,7 @@ def run_live_method12_audit(
 
                 api = IsoDistort()
                 with contextlib.redirect_stdout(io.StringIO()):
-                    api.load_structure(WORKSPACE / "experiment_data" / case_name)
+                    api.load_structure(experiment_data_dir() / case_name)
                     if method == "Method1":
                         rows = api.search_method_1(
                             distortion_types=["strain", "displacive"],
@@ -3113,7 +3128,8 @@ def run_live_method12_audit(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT)
+    parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT, help="official archive root")
+    parser.add_argument("--local-root", type=Path, default=saved_web_exports_dir(), help="saved local export root")
     parser.add_argument("--json", action="store_true", help="write the complete audit result to stdout as JSON")
     parser.add_argument(
         "--live-method3",
@@ -3144,7 +3160,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        summary = audit_output_root(args.output_root)
+        summary = audit_output_root(args.output_root, local_root=args.local_root)
     except (OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
@@ -3153,8 +3169,8 @@ def main(argv: list[str] | None = None) -> int:
         live_method12 = (
             run_live_method12_audit(
                 args.output_root.expanduser().resolve(),
-                args.live_method12_checkpoint.expanduser().resolve(),
-                args.live_method12_report.expanduser().resolve(),
+                args.live_method12_checkpoint,
+                args.live_method12_report,
                 resume=not args.live_method12_restart,
             )
             if args.live_method12 else {}
@@ -3206,7 +3222,7 @@ def main(argv: list[str] | None = None) -> int:
                     f"live={mismatch['live']}"
                 )
     live12_failed = bool(live_method12) and not bool(live_method12.get("passed"))
-    return 0 if summary.failures == 0 and not live12_failed else 1
+    return 0 if summary.passed and not live12_failed else 1
 
 
 if __name__ == "__main__":

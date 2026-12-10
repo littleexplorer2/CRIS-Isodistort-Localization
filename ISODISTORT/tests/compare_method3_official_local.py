@@ -76,11 +76,17 @@ except ImportError:  # pragma: no cover - exercised by direct CLI invocation
     from method3_affine_equivalence import compare_affine_embedding_sets
 
 MANIFEST_PATH = PACKAGE_ROOT / "docs" / "manifests" / "method3_download_manifest.json"
-OUTPUT_COMPARE_ROOT = WORKSPACE / "output_compare"
+from tests.validation.backend.paths import (
+    experiment_data_dir,
+    historical_archive_dir,
+    official_output_dir,
+    validation_output_path,
+)
+OUTPUT_COMPARE_ROOT = official_output_dir()
 VALIDATION_DIR = PACKAGE_ROOT / "output" / "validation"
 REPORT_PATH = VALIDATION_DIR / "method3_official_local_comparison.json"
 CHECKPOINT_PATH = VALIDATION_DIR / "method3_official_local_checkpoint.json"
-INPUT_ROOT = WORKSPACE / "experiment_data"
+INPUT_ROOT = experiment_data_dir()
 CHECKPOINT_SCHEMA = 5
 REPORT_SCHEMA = 5
 ISO_DATA_BASENAMES = (
@@ -563,8 +569,16 @@ def _case_root(
     parts = [part for part in expanded.split("/") if part and part != "."]
     if any("<" in part or ">" in part for part in parts):
         raise ValueError(f"unresolved placeholder in official_download_root: {template!r}")
-    if parts and parts[0].casefold() == output_compare_root.name.casefold():
-        parts = parts[1:]
+    known = {historical_archive_dir().name.casefold(), official_output_dir().name.casefold()}
+    if parts:
+        recorded = parts[0].casefold()
+        selected = output_compare_root.name.casefold()
+        if recorded in known and selected in known and recorded != selected:
+            raise ValueError(f"The manifest uses {recorded}; select the matching --output-compare-root")
+        if recorded == selected or recorded in known:
+            parts = parts[1:]
+    if any(part == ".." or Path(part).drive for part in parts):
+        raise ValueError(f"official_download_root must stay inside the selected root: {template!r}")
     return output_compare_root.joinpath(*parts)
 
 
@@ -1212,6 +1226,8 @@ def run_comparison(
 ) -> dict[str, Any]:
     """Run eligible manifest cases, checkpointing one complete comparison at a time."""
 
+    report_path = validation_output_path(report_path)
+    checkpoint_path = validation_output_path(checkpoint_path)
     manifest_path = manifest_path.resolve()
     filters = {
         "parents": list(parents),

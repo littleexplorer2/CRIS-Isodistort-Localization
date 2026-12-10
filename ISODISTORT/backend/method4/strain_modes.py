@@ -1,28 +1,4 @@
-"""Homogeneous-strain modes in ISODISTORT parent-lattice coordinates.
-
-The parent direct lattice is stored as a row matrix ``P``. ISODISTORT uses a
-symmetric multiplier ``M = I + E`` in the *parent lattice basis*: the same
-operation is ``C -> C @ M`` for the column-basis convention ``C = P.T`` and
-``P -> M @ P`` in the row convention used here. A child basis ``B`` therefore
-reconstructs as ``B @ M @ P``.
-
-The six coordinates are the engineering-Voigt row
-
-``q = (E11, E22, E33, 2 E23, 2 E13, 2 E12)``.
-
-This factor of two is fixed by official ISODISTORT files: a raw unit shear has
-``normfactor=sqrt(2)`` and its IsoVIZ vector is ``sqrt(2)``. Thus
-``q.T @ W @ q`` with ``W=diag(1,1,1,1/2,1/2,1/2)`` is the Frobenius norm of
-``E``. The coordinates are not Cartesian components when ``P`` is oblique.
-
-For a fractional-column rotation ``R``, ``R.T @ G @ R = G`` where
-``G=P@P.T``. Linearizing ``M @ G @ M`` gives ``dG=E@G+G@E``. A strain mode
-preserves the embedded subgroup to first order when
-``R.T @ dG @ R = dG`` for every subgroup rotation. The implementation builds
-these constraints from the actual embedded operations and actual parent
-lattice; it does not dispatch on a space-group number or crystal system.
-"""
-
+"""Homogeneous-strain modes in ISODISTORT parent-lattice coordinates."""
 from __future__ import annotations
 
 import re
@@ -39,24 +15,13 @@ COLUMN_LATTICE_ACTION = "C_deformed = C_parent @ M"
 ROW_LATTICE_ACTION = "P_deformed = M @ P_parent"
 CHILD_LATTICE_ACTION = "L_child = B @ M @ P_parent"
 METRIC_EQUATION = "M @ G_parent @ M = H_parent_basis"
-_SQRT_VOIGT_METRIC = np.diag(
-    [1.0, 1.0, 1.0, 1.0 / np.sqrt(2.0), 1.0 / np.sqrt(2.0), 1.0 / np.sqrt(2.0)]
-)
-_INV_SQRT_VOIGT_METRIC = np.diag(
-    [1.0, 1.0, 1.0, np.sqrt(2.0), np.sqrt(2.0), np.sqrt(2.0)]
-)
+_SQRT_VOIGT_METRIC = np.diag([1.0, 1.0, 1.0, 1.0 / np.sqrt(2.0), 1.0 / np.sqrt(2.0), 1.0 / np.sqrt(2.0)])
+_INV_SQRT_VOIGT_METRIC = np.diag([1.0, 1.0, 1.0, np.sqrt(2.0), np.sqrt(2.0), np.sqrt(2.0)])
+_DIR_TERM_RE = re.compile(r"(?:(?P<numerator>(?:\d+(?:\.\d*)?|\.\d+)(?:/\d+)?)\*?)?(?P<parameter>[A-Za-z][A-Za-z0-9_]*)(?:/(?P<denominator>\d+))?")
 
 
 @dataclass(frozen=True, slots=True)
 class HomogeneousStrainMode:
-    """One deterministic basis vector of the embedded strain fixed space.
-
-    ``q_raw`` is the max-component-one vector written to the CIF conversion
-    matrix. ``q_unit = normfactor * q_raw`` is its unit-Frobenius form written
-    to IsoVIZ. A mode amplitude multiplies ``q_unit`` when reconstructing the
-    applied multiplier ``M``.
-    """
-
     index: int
     q_unit: np.ndarray
     q_raw: np.ndarray
@@ -72,8 +37,6 @@ class HomogeneousStrainMode:
 
 @dataclass(frozen=True, slots=True)
 class HomogeneousStrainModeDiagnostics:
-    """Numerical proof obligations for the parent-basis fixed space."""
-
     input_rotation_count: int
     point_group_order: int
     fixed_dimension: int
@@ -91,8 +54,6 @@ class HomogeneousStrainModeDiagnostics:
 
 @dataclass(frozen=True, slots=True)
 class HomogeneousStrainModeResult:
-    """Complete parent-basis strain fixed space and diagnostics."""
-
     modes: tuple[HomogeneousStrainMode, ...]
     diagnostics: HomogeneousStrainModeDiagnostics
     projector_engineering: np.ndarray
@@ -108,46 +69,31 @@ class HomogeneousStrainModeResult:
     export_ready: bool = False
     fixed_space_validation_max_error: float = 0.0
     irrep_labels_available: bool = False
-    irrep_label_reason: str = (
-        "unresolved: canonical parent-Gamma macroscopic basis was not supplied"
-    )
+    irrep_label_reason: str = "unresolved: canonical parent-Gamma macroscopic basis was not supplied"
 
 
 @dataclass(frozen=True, slots=True)
 class CanonicalStrainModeDefinition:
-    """One ISO ``DISPLAY DISTORTION`` rank-[12] macroscopic basis vector."""
-
     label: str
     q_raw: np.ndarray
     irrep_label: str
     irrep_direction: str = ""
 
 
-def _invariant_direction_parameter_matrix(
-    direction_raw: str, component_count: int
-) -> tuple[tuple[str, ...], np.ndarray]:
-    """Resolve a linear ISO direction such as ``(a,0)`` or ``(a,a)``."""
-
+def _invariant_direction_parameter_matrix(direction_raw: str, component_count: int) -> tuple[tuple[str, ...], np.ndarray]:
     raw = str(direction_raw).strip()
     if not (raw.startswith("(") and raw.endswith(")")):
         raise ValueError("ISO invariant direction must be parenthesized")
     body = raw[1:-1]
     if ";" in body:
         raise ValueError("Gamma strain direction unexpectedly contains star arms")
-    coordinates = [value.strip() for value in body.split(",")]
-    if len(coordinates) != component_count:
-        raise ValueError(
-            "ISO invariant direction dimension does not match macroscopic irrep"
-        )
-    parameter_order: list[str] = []
+    coords = [v.strip() for v in body.split(",")]
+    if len(coords) != component_count:
+        raise ValueError("ISO invariant direction dimension does not match macroscopic irrep")
+    params: list[str] = []
     rows: list[dict[str, Fraction]] = []
-    term_pattern = re.compile(
-        r"(?:(?P<numerator>(?:\d+(?:\.\d*)?|\.\d+)(?:/\d+)?)\*?)?"
-        r"(?P<parameter>[A-Za-z][A-Za-z0-9_]*)"
-        r"(?:/(?P<denominator>\d+))?"
-    )
-    for coordinate in coordinates:
-        text = re.sub(r"\s+", "", coordinate)
+    for coord in coords:
+        text = re.sub(r"\s+", "", coord)
         if text in {"", "0", "+0", "-0"}:
             rows.append({})
             continue
@@ -155,343 +101,185 @@ def _invariant_direction_parameter_matrix(
         terms = re.findall(r"[+-][^+-]+", signed)
         if not terms or "".join(terms) != signed:
             raise ValueError("unsupported nonlinear ISO invariant direction")
-        coefficients: dict[str, Fraction] = {}
+        coeffs: dict[str, Fraction] = {}
         for term in terms:
             sign = -1 if term[0] == "-" else 1
-            match = term_pattern.fullmatch(term[1:])
-            if match is None:
+            m = _DIR_TERM_RE.fullmatch(term[1:])
+            if m is None:
                 raise ValueError("unsupported ISO invariant-direction term")
-            parameter = match.group("parameter")
-            # Fraction parses both rational tokens and finite decimal strings
-            # exactly, so an ISO-printed approximation such as ``1.732`` is
-            # retained as printed.  The independent fixed-space comparison,
-            # rather than an assumed radical, decides whether it is usable.
-            numerator = Fraction(match.group("numerator") or 1)
-            denominator = int(match.group("denominator") or 1)
-            coefficient = sign * numerator / denominator
-            coefficients[parameter] = coefficients.get(
-                parameter, Fraction(0)
-            ) + coefficient
-            if parameter not in parameter_order:
-                parameter_order.append(parameter)
-        rows.append(coefficients)
-    if not parameter_order:
+            p = m.group("parameter")
+            coeffs[p] = coeffs.get(p, Fraction(0)) + sign * Fraction(m.group("numerator") or 1) / int(m.group("denominator") or 1)
+            if p not in params:
+                params.append(p)
+        rows.append(coeffs)
+    if not params:
         return (), np.zeros((component_count, 0), dtype=float)
-    matrix = np.array(
-        [
-            [float(row.get(parameter, Fraction(0))) for parameter in parameter_order]
-            for row in rows
-        ],
-        dtype=float,
-    )
-    return tuple(parameter_order), matrix
+    return tuple(params), np.array([[float(r.get(p, Fraction(0))) for p in params] for r in rows], dtype=float)
 
 
-def canonical_strain_definitions_from_iso(
-    macroscopic_basis: object,
-) -> tuple[CanonicalStrainModeDefinition, ...]:
-    """Apply exact-embedding invariant directions to ISO rank-[12] blocks.
-
-    The wrapper deliberately keeps the macro basis and ``DISPLAY DIRECTION``
-    evidence separate. This function combines them without guessing irrep
-    labels or direction components. Printed decimal tensor coefficients remain
-    floats here and are subsequently accepted only if the whole-space metric
-    check in :func:`apply_canonical_strain_basis` passes.
-    """
-
+def canonical_strain_definitions_from_iso(macroscopic_basis: object) -> tuple[CanonicalStrainModeDefinition, ...]:
     if getattr(macroscopic_basis, "status", "unresolved") == "unresolved":
-        reason = getattr(macroscopic_basis, "reason", None) or "unknown reason"
-        raise ValueError(f"ISO macroscopic strain basis is unresolved: {reason}")
+        raise ValueError(f"ISO macroscopic strain basis is unresolved: {getattr(macroscopic_basis, 'reason', None) or 'unknown reason'}")
     if str(getattr(macroscopic_basis, "rank_signature", "")) != "[12]":
         raise ValueError("ISO macroscopic strain basis must use rank [12]")
-    coefficient_basis = tuple(
-        str(value) for value in getattr(macroscopic_basis, "coefficient_basis", ())
-    )
-    if coefficient_basis != ("xx", "yy", "zz", "yz", "xz", "xy"):
+    if tuple(str(v) for v in getattr(macroscopic_basis, "coefficient_basis", ())) != ("xx", "yy", "zz", "yz", "xz", "xy"):
         raise ValueError("ISO macroscopic strain basis uses an unknown component order")
 
-    directions_by_irrep: dict[str, list[object]] = {}
-    for direction in getattr(macroscopic_basis, "invariant_directions", ()):
-        directions_by_irrep.setdefault(str(direction.irrep_label), []).append(
-            direction
-        )
+    dirs_by_ir: dict[str, list[object]] = {}
+    for d in getattr(macroscopic_basis, "invariant_directions", ()):
+        dirs_by_ir.setdefault(str(d.irrep_label), []).append(d)
     blocks = tuple(getattr(macroscopic_basis, "blocks", ()))
-    multiplicities: dict[str, int] = {}
-    for block in blocks:
-        label = str(block.global_irrep)
-        multiplicities[label] = multiplicities.get(label, 0) + 1
+    mults: dict[str, int] = {}
+    for b in blocks:
+        mults[str(b.global_irrep)] = mults.get(str(b.global_irrep), 0) + 1
 
-    definitions: list[CanonicalStrainModeDefinition] = []
+    defs: list[CanonicalStrainModeDefinition] = []
     for block in blocks:
-        irrep = str(block.global_irrep)
-        matching = directions_by_irrep.get(irrep, [])
+        ir = str(block.global_irrep)
+        matching = dirs_by_ir.get(ir, [])
         if not matching:
             continue
-        unique_directions = {str(item.direction_raw) for item in matching}
-        if len(unique_directions) != 1:
-            raise ValueError(
-                f"ISO returned multiple invariant directions for strain irrep {irrep}"
-            )
-        invariant_direction = next(iter(unique_directions))
-        components = tuple(block.components)
-        parameters, direction_matrix = _invariant_direction_parameter_matrix(
-            invariant_direction, len(components)
-        )
-        component_matrix = []
-        for component in components:
-            vector = component.as_float_vector()
-            if vector is None or np.asarray(vector).shape != (6,):
-                raise ValueError(
-                    f"ISO strain component for {irrep} is numerically unresolved"
-                )
-            component_matrix.append(np.asarray(vector, dtype=float))
-        tensor_matrix = np.column_stack(component_matrix)
-        invariant_vectors = tensor_matrix @ direction_matrix
-        copy_suffix = (
-            f"_{int(block.copy_index)}"
-            if multiplicities[irrep] > 1 and block.copy_index is not None
-            else ""
-        )
-        for column, parameter in enumerate(parameters):
-            q_raw = np.array(invariant_vectors[:, column], copy=True)
-            sign_threshold = max(
-                1.0e-12,
-                float(np.max(np.abs(q_raw), initial=0.0)) * 1.0e-10,
-            )
-            first_nonzero = next(
-                (value for value in q_raw if abs(float(value)) > sign_threshold),
-                0.0,
-            )
-            # ISODISTORT's final one-dimensional mode convention makes the
-            # first nonzero displayed coefficient positive. For SG139 GM5+
-            # this turns ISO's parent macro component ``-xz`` into the +xz
-            # vector archived in Complete modes, CIF, and IsoVIZ.
-            if first_nonzero < 0.0:
+        udirs = {str(x.direction_raw) for x in matching}
+        if len(udirs) != 1:
+            raise ValueError(f"ISO returned multiple invariant directions for strain irrep {ir}")
+        inv_dir = next(iter(udirs))
+        comps = tuple(block.components)
+        params, dmat = _invariant_direction_parameter_matrix(inv_dir, len(comps))
+        cols = []
+        for comp in comps:
+            vec = comp.as_float_vector()
+            if vec is None or np.asarray(vec).shape != (6,):
+                raise ValueError(f"ISO strain component for {ir} is numerically unresolved")
+            cols.append(np.asarray(vec, dtype=float))
+        inv_vecs = np.column_stack(cols) @ dmat
+        suffix = f"_{int(block.copy_index)}" if mults[ir] > 1 and block.copy_index is not None else ""
+        for ci, p in enumerate(params):
+            q_raw = np.array(inv_vecs[:, ci], copy=True)
+            max_c = float(np.max(np.abs(q_raw), initial=0.0))
+            thresh = max(1.0e-12, max_c * 1.0e-10)
+            if next((v for v in q_raw if abs(float(v)) > thresh), 0.0) < 0.0:
                 q_raw *= -1.0
-            maximum_component = float(np.max(np.abs(q_raw), initial=0.0))
-            if maximum_component <= sign_threshold:
-                raise ValueError(
-                    f"ISO invariant direction for strain irrep {irrep} is zero"
-                )
-            # Website CIF conversion columns are max-component-one raw
-            # coordinates.  This step is essential for directions such as
-            # cubic ``xx+yy-2zz``: its official q_raw is (.5,.5,-1), while
-            # q_unit retains the same physical direction after normalization.
-            q_raw /= maximum_component
-            definitions.append(
-                CanonicalStrainModeDefinition(
-                    label=f"{irrep}strain{copy_suffix}({parameter})",
-                    q_raw=q_raw,
-                    irrep_label=irrep,
-                    irrep_direction=invariant_direction,
-                )
-            )
-    return tuple(definitions)
+            if max_c <= thresh:
+                raise ValueError(f"ISO invariant direction for strain irrep {ir} is zero")
+            q_raw /= max_c
+            defs.append(CanonicalStrainModeDefinition(label=f"{ir}strain{suffix}({p})", q_raw=q_raw, irrep_label=ir, irrep_direction=inv_dir))
+    return tuple(defs)
 
 
 def _matrix3(values: object, description: str) -> np.ndarray:
-    raw = getattr(values, "rotation_matrix", values)
-    matrix = np.asarray(raw, dtype=float)
-    if matrix.shape != (3, 3):
+    m = np.asarray(getattr(values, "rotation_matrix", values), dtype=float)
+    if m.shape != (3, 3):
         raise ValueError(f"{description} must be a 3x3 matrix")
-    if not bool(np.all(np.isfinite(matrix))):
+    if not bool(np.all(np.isfinite(m))):
         raise ValueError(f"{description} must contain only finite values")
-    return matrix
+    return m
 
 
 def engineering_voigt_to_tensor(values: Sequence[float] | np.ndarray) -> np.ndarray:
-    """Convert official engineering coordinates to symmetric parent-basis ``E``."""
-
     q = np.asarray(values, dtype=float)
     if q.shape != (6,):
         raise ValueError("engineering Voigt strain must contain six values")
     if not bool(np.all(np.isfinite(q))):
         raise ValueError("engineering Voigt strain must contain only finite values")
-    return np.array(
-        [
-            [q[0], q[5] / 2.0, q[4] / 2.0],
-            [q[5] / 2.0, q[1], q[3] / 2.0],
-            [q[4] / 2.0, q[3] / 2.0, q[2]],
-        ],
-        dtype=float,
-    )
+    return np.array([[q[0], q[5] / 2.0, q[4] / 2.0], [q[5] / 2.0, q[1], q[3] / 2.0], [q[4] / 2.0, q[3] / 2.0, q[2]]], dtype=float)
 
 
-def tensor_to_engineering_voigt(
-    values: object, *, symmetry_tolerance: float = 1.0e-10
-) -> np.ndarray:
-    """Convert symmetric parent-basis ``E`` to official engineering order."""
-
-    tensor = _matrix3(values, "strain tensor")
-    antisymmetric = tensor - tensor.T
-    if float(np.max(np.abs(antisymmetric))) > symmetry_tolerance:
+def tensor_to_engineering_voigt(values: object, *, symmetry_tolerance: float = 1.0e-10) -> np.ndarray:
+    t = _matrix3(values, "strain tensor")
+    if float(np.max(np.abs(t - t.T))) > symmetry_tolerance:
         raise ValueError("strain tensor must be symmetric")
-    tensor = (tensor + tensor.T) / 2.0
-    return np.array(
-        [
-            tensor[0, 0],
-            tensor[1, 1],
-            tensor[2, 2],
-            2.0 * tensor[1, 2],
-            2.0 * tensor[0, 2],
-            2.0 * tensor[0, 1],
-        ],
-        dtype=float,
-    )
+    t = (t + t.T) / 2.0
+    return np.array([t[0, 0], t[1, 1], t[2, 2], 2.0 * t[1, 2], 2.0 * t[0, 2], 2.0 * t[0, 1]], dtype=float)
 
 
-def parent_basis_metric_perturbation(
-    q: Sequence[float] | np.ndarray, parent_metric: object
-) -> np.ndarray:
-    """Return ``dG = E @ G + G @ E`` for parent-basis engineering ``q``."""
-
-    metric = _matrix3(parent_metric, "parent metric")
-    strain = engineering_voigt_to_tensor(q)
-    return strain @ metric + metric @ strain
+def parent_basis_metric_perturbation(q: Sequence[float] | np.ndarray, parent_metric: object) -> np.ndarray:
+    g = _matrix3(parent_metric, "parent metric")
+    e = engineering_voigt_to_tensor(q)
+    return e @ g + g @ e
 
 
 def _metric_congruence_action(rotation: np.ndarray) -> np.ndarray:
-    """Return the six-dimensional action ``S -> R.T @ S @ R``."""
-
-    columns: list[np.ndarray] = []
-    for index in range(6):
+    cols = []
+    for i in range(6):
         q = np.zeros(6, dtype=float)
-        q[index] = 1.0
-        symmetric = engineering_voigt_to_tensor(q)
-        columns.append(tensor_to_engineering_voigt(rotation.T @ symmetric @ rotation))
-    return np.column_stack(columns)
+        q[i] = 1.0
+        cols.append(tensor_to_engineering_voigt(rotation.T @ engineering_voigt_to_tensor(q) @ rotation))
+    return np.column_stack(cols)
 
 
 def _metric_perturbation_map(parent_metric: np.ndarray) -> np.ndarray:
-    columns = []
-    for index in range(6):
+    cols = []
+    for i in range(6):
         q = np.zeros(6, dtype=float)
-        q[index] = 1.0
-        columns.append(
-            tensor_to_engineering_voigt(
-                parent_basis_metric_perturbation(q, parent_metric)
-            )
-        )
-    return np.column_stack(columns)
+        q[i] = 1.0
+        cols.append(tensor_to_engineering_voigt(parent_basis_metric_perturbation(q, parent_metric)))
+    return np.column_stack(cols)
 
 
-def parent_basis_strain_action(
-    rotation_fractional: object, parent_lattice: object
-) -> np.ndarray:
-    """Return the induced action on parent-basis engineering strain.
-
-    It applies ``R.T @ dG @ R`` and then solves the invertible Sylvester map
-    ``E @ G + G @ E = dG``. The action is generally not orthogonal in the
-    simple engineering-Voigt metric for an oblique lattice.
-    """
-
-    rotation = _matrix3(rotation_fractional, "fractional rotation")
+def parent_basis_strain_action(rotation_fractional: object, parent_lattice: object) -> np.ndarray:
+    rot = _matrix3(rotation_fractional, "fractional rotation")
     parent = _matrix3(parent_lattice, "parent lattice")
     if abs(float(np.linalg.det(parent))) <= np.finfo(float).eps:
         raise ValueError("parent lattice must be nonsingular")
-    metric = parent @ parent.T
-    sylvester = _metric_perturbation_map(metric)
-    congruence = _metric_congruence_action(rotation)
-    return np.linalg.solve(sylvester, congruence @ sylvester)
+    sylv = _metric_perturbation_map(parent @ parent.T)
+    return np.linalg.solve(sylv, _metric_congruence_action(rot) @ sylv)
 
 
-def _validated_fractional_rotations(
-    rotations: Sequence[object],
-    parent_metric: np.ndarray,
-    metric_tolerance: float,
-) -> tuple[tuple[np.ndarray, ...], float, float]:
+def _validated_fractional_rotations(rotations: Sequence[object], parent_metric: np.ndarray, metric_tolerance: float) -> tuple[tuple[np.ndarray, ...], float, float]:
     if not rotations:
         raise ValueError("at least one fractional rotation is required")
-    validated: list[np.ndarray] = []
-    maximum_metric_error = 0.0
-    maximum_determinant_error = 0.0
-    metric_scale = max(float(np.linalg.norm(parent_metric)), 1.0)
-    for index, value in enumerate(rotations):
-        rotation = _matrix3(value, f"fractional rotation {index}")
-        metric_error = float(
-            np.linalg.norm(rotation.T @ parent_metric @ rotation - parent_metric)
-            / metric_scale
-        )
-        determinant_error = abs(abs(float(np.linalg.det(rotation))) - 1.0)
-        maximum_metric_error = max(maximum_metric_error, metric_error)
-        maximum_determinant_error = max(
-            maximum_determinant_error, determinant_error
-        )
-        if max(metric_error, determinant_error) > metric_tolerance:
-            raise ValueError(
-                f"fractional rotation {index} does not preserve the supplied parent metric"
-            )
-        if not any(
-            np.allclose(rotation, old, rtol=0.0, atol=metric_tolerance)
-            for old in validated
-        ):
-            validated.append(rotation)
-    validated.sort(key=lambda matrix: tuple(np.round(matrix, 12).reshape(-1)))
-    return tuple(validated), maximum_metric_error, maximum_determinant_error
+    valid: list[np.ndarray] = []
+    max_m_err = max_d_err = 0.0
+    scale = max(float(np.linalg.norm(parent_metric)), 1.0)
+    for i, val in enumerate(rotations):
+        rot = _matrix3(val, f"fractional rotation {i}")
+        m_err = float(np.linalg.norm(rot.T @ parent_metric @ rot - parent_metric) / scale)
+        d_err = abs(abs(float(np.linalg.det(rot))) - 1.0)
+        max_m_err, max_d_err = max(max_m_err, m_err), max(max_d_err, d_err)
+        if max(m_err, d_err) > metric_tolerance:
+            raise ValueError(f"fractional rotation {i} does not preserve the supplied parent metric")
+        if not any(np.allclose(rot, old, rtol=0.0, atol=metric_tolerance) for old in valid):
+            valid.append(rot)
+    valid.sort(key=lambda m: tuple(np.round(m, 12).reshape(-1)))
+    return tuple(valid), max_m_err, max_d_err
 
 
-def _set_identity_closure_errors(
-    matrices: Sequence[np.ndarray],
-) -> tuple[float, float]:
-    identity = np.eye(matrices[0].shape[0])
-    identity_error = min(
-        float(np.max(np.abs(matrix - identity))) for matrix in matrices
+def _set_identity_closure_errors(matrices: Sequence[np.ndarray]) -> tuple[float, float]:
+    eye = np.eye(matrices[0].shape[0])
+    id_err = min(float(np.max(np.abs(m - eye))) for m in matrices)
+    cl_err = max(
+        min(float(np.max(np.abs(a @ b - c))) for c in matrices)
+        for a in matrices for b in matrices
     )
-    closure_error = 0.0
-    for left in matrices:
-        for right in matrices:
-            product = left @ right
-            residual = min(
-                float(np.max(np.abs(product - candidate)))
-                for candidate in matrices
-            )
-            closure_error = max(closure_error, residual)
-    return identity_error, closure_error
+    return id_err, cl_err
 
 
-def _deterministic_projector_basis(
-    projector: np.ndarray, dimension: int, tolerance: float
-) -> np.ndarray:
-    vectors: list[np.ndarray] = []
-    for coordinate in range(projector.shape[0]):
-        vector = np.array(projector[:, coordinate], dtype=float, copy=True)
-        for _pass in range(2):
-            for previous in vectors:
-                vector -= previous * float(previous @ vector)
-        norm = float(np.linalg.norm(vector))
+def _deterministic_projector_basis(projector: np.ndarray, dimension: int, tolerance: float) -> np.ndarray:
+    vecs: list[np.ndarray] = []
+    for c in range(projector.shape[0]):
+        v = np.array(projector[:, c], dtype=float, copy=True)
+        for _ in range(2):
+            for prev in vecs:
+                v -= prev * float(prev @ v)
+        norm = float(np.linalg.norm(v))
         if norm <= tolerance:
             continue
-        vector /= norm
-        first = next(
-            (value for value in vector if abs(float(value)) > tolerance), 0.0
-        )
-        if first < 0.0:
-            vector *= -1.0
-        vectors.append(vector)
-        if len(vectors) == dimension:
+        v /= norm
+        if next((x for x in v if abs(float(x)) > tolerance), 0.0) < 0.0:
+            v *= -1.0
+        vecs.append(v)
+        if len(vecs) == dimension:
             break
-    if len(vectors) != dimension:
+    if len(vecs) != dimension:
         raise RuntimeError("could not construct a deterministic fixed-space basis")
-    return np.column_stack(vectors)
+    return np.column_stack(vecs)
 
 
 def compute_homogeneous_strain_modes(
-    rotations_fractional: Sequence[object],
-    parent_lattice: object,
-    *,
-    metric_tolerance: float = 1.0e-7,
-    group_tolerance: float = 1.0e-7,
-    rank_relative_tolerance: float = 1.0e-10,
-    rank_absolute_tolerance: float = 1.0e-12,
+    rotations_fractional: Sequence[object], parent_lattice: object, *,
+    metric_tolerance: float = 1.0e-7, group_tolerance: float = 1.0e-7,
+    rank_relative_tolerance: float = 1.0e-10, rank_absolute_tolerance: float = 1.0e-12,
 ) -> HomogeneousStrainModeResult:
-    """Compute ``Fix_H`` from an actual fractional embedding and parent cell.
-
-    ``rotations_fractional`` must contain the complete embedded point group in
-    the spglib convention ``x' = R @ x``. Centering-related duplicates are
-    removed before group validation. ``parent_lattice`` stores direct vectors
-    as rows.
-    """
-
     if metric_tolerance <= 0.0 or group_tolerance <= 0.0:
         raise ValueError("metric and group tolerances must be positive")
     if rank_relative_tolerance <= 0.0 or rank_absolute_tolerance <= 0.0:
@@ -499,136 +287,68 @@ def compute_homogeneous_strain_modes(
     parent = _matrix3(parent_lattice, "parent lattice")
     if abs(float(np.linalg.det(parent))) <= np.finfo(float).eps:
         raise ValueError("parent lattice must be nonsingular")
-    parent_metric = parent @ parent.T
-    rotations, metric_error, determinant_error = _validated_fractional_rotations(
-        rotations_fractional, parent_metric, metric_tolerance
-    )
-    identity_error, closure_error = _set_identity_closure_errors(rotations)
-    if identity_error > group_tolerance:
+    g = parent @ parent.T
+    rots, m_err, d_err = _validated_fractional_rotations(rotations_fractional, g, metric_tolerance)
+    id_err, cl_err = _set_identity_closure_errors(rots)
+    if id_err > group_tolerance:
         raise ValueError("fractional rotations do not contain the identity")
-    if closure_error > group_tolerance:
+    if cl_err > group_tolerance:
         raise ValueError("fractional rotations are not closed under multiplication")
 
-    sylvester = _metric_perturbation_map(parent_metric)
-    congruence_actions = tuple(
-        _metric_congruence_action(rotation) for rotation in rotations
-    )
-    strain_actions = tuple(
-        np.linalg.solve(sylvester, action @ sylvester)
-        for action in congruence_actions
-    )
-    representation_identity, representation_closure = (
-        _set_identity_closure_errors(strain_actions)
-    )
-    if representation_identity > group_tolerance * 10.0:
+    sylv = _metric_perturbation_map(g)
+    cong = tuple(_metric_congruence_action(r) for r in rots)
+    rep_id, rep_cl = _set_identity_closure_errors(tuple(np.linalg.solve(sylv, a @ sylv) for a in cong))
+    if rep_id > group_tolerance * 10.0:
         raise RuntimeError("parent-basis strain representation lacks an identity")
-    if representation_closure > group_tolerance * 10.0:
+    if rep_cl > group_tolerance * 10.0:
         raise RuntimeError("parent-basis strain representation is not closed")
 
-    # Work in y=sqrt(W)q so an ordinary Euclidean null-space basis is exactly
-    # W-orthonormal in the official engineering coordinates.
-    constraint_blocks = [
-        (action @ sylvester - sylvester) @ _INV_SQRT_VOIGT_METRIC
-        for action in congruence_actions
-    ]
-    constraints = np.vstack(constraint_blocks)
-    _left, singular, right_t = np.linalg.svd(constraints, full_matrices=True)
-    scale = float(singular[0]) if len(singular) else 0.0
-    rank_tolerance = max(rank_absolute_tolerance, rank_relative_tolerance * scale)
-    constraint_rank = int(np.sum(singular > rank_tolerance))
-    fixed_dimension = 6 - constraint_rank
-    null_basis = right_t[constraint_rank:].T
-    projector_orthonormal = null_basis @ null_basis.T
-    projector_orthonormal = (
-        projector_orthonormal + projector_orthonormal.T
-    ) / 2.0
-    basis_orthonormal = _deterministic_projector_basis(
-        projector_orthonormal,
-        fixed_dimension,
-        max(rank_absolute_tolerance, rank_relative_tolerance),
-    )
-    q_unit_matrix = _INV_SQRT_VOIGT_METRIC @ basis_orthonormal
-    gram = q_unit_matrix.T @ ENGINEERING_VOIGT_METRIC @ q_unit_matrix
-    orthonormality_error = float(
-        np.max(np.abs(gram - np.eye(fixed_dimension)), initial=0.0)
-    )
+    constraints = np.vstack([(a @ sylv - sylv) @ _INV_SQRT_VOIGT_METRIC for a in cong])
+    _, sing, vt = np.linalg.svd(constraints, full_matrices=True)
+    r_tol = max(rank_absolute_tolerance, rank_relative_tolerance * (float(sing[0]) if len(sing) else 0.0))
+    c_rank = int(np.sum(sing > r_tol))
+    f_dim = 6 - c_rank
+    null_b = vt[c_rank:].T
+    p_orth = null_b @ null_b.T
+    p_orth = (p_orth + p_orth.T) / 2.0
+    b_orth = _deterministic_projector_basis(p_orth, f_dim, max(rank_absolute_tolerance, rank_relative_tolerance))
+    q_u_mat = _INV_SQRT_VOIGT_METRIC @ b_orth
+    orth_err = float(np.max(np.abs(q_u_mat.T @ ENGINEERING_VOIGT_METRIC @ q_u_mat - np.eye(f_dim)), initial=0.0))
 
     modes: list[HomogeneousStrainMode] = []
-    global_invariance_error = 0.0
-    metric_scale = max(float(np.linalg.norm(parent_metric)), 1.0)
-    for column in range(fixed_dimension):
-        q_unit = q_unit_matrix[:, column]
-        normfactor = float(np.max(np.abs(q_unit)))
-        if normfactor <= rank_absolute_tolerance:
+    global_inv_err = 0.0
+    g_scale = max(float(np.linalg.norm(g)), 1.0)
+    for col in range(f_dim):
+        q_u = q_u_mat[:, col]
+        nf = float(np.max(np.abs(q_u)))
+        if nf <= rank_absolute_tolerance:
             raise RuntimeError("fixed-space basis contains a zero strain mode")
-        q_raw = q_unit / normfactor
-        delta_metric = parent_basis_metric_perturbation(q_unit, parent_metric)
-        delta_scale = max(float(np.linalg.norm(delta_metric)), metric_scale)
-        invariance_error = max(
-            float(
-                np.linalg.norm(
-                    rotation.T @ delta_metric @ rotation - delta_metric
-                )
-                / delta_scale
-            )
-            for rotation in rotations
-        )
-        unit_norm_error = abs(
-            float(q_unit.T @ ENGINEERING_VOIGT_METRIC @ q_unit) - 1.0
-        )
-        raw_error = abs(float(np.max(np.abs(q_raw))) - 1.0)
-        global_invariance_error = max(global_invariance_error, invariance_error)
-        modes.append(
-            HomogeneousStrainMode(
-                index=column + 1,
-                q_unit=np.array(q_unit, copy=True),
-                q_raw=np.array(q_raw, copy=True),
-                normfactor=normfactor,
-                irrep_label=None,
-                label_status="unlabeled",
-                invariance_max_relative_metric_error=invariance_error,
-                unit_norm_error=unit_norm_error,
-                raw_max_component_error=raw_error,
-            )
-        )
+        q_r = q_u / nf
+        dg = parent_basis_metric_perturbation(q_u, g)
+        d_scale = max(float(np.linalg.norm(dg)), g_scale)
+        inv_err = max(float(np.linalg.norm(r.T @ dg @ r - dg) / d_scale) for r in rots)
+        global_inv_err = max(global_inv_err, inv_err)
+        modes.append(HomogeneousStrainMode(
+            index=col + 1, q_unit=np.array(q_u, copy=True), q_raw=np.array(q_r, copy=True),
+            normfactor=nf, irrep_label=None, label_status="unlabeled",
+            invariance_max_relative_metric_error=inv_err,
+            unit_norm_error=abs(float(q_u.T @ ENGINEERING_VOIGT_METRIC @ q_u) - 1.0),
+            raw_max_component_error=abs(float(np.max(np.abs(q_r))) - 1.0),
+        ))
 
-    fixed_projector_idempotence = float(
-        np.max(
-            np.abs(
-                projector_orthonormal @ projector_orthonormal
-                - projector_orthonormal
-            )
-        )
-    )
-    fixed_projector_constraint = float(
-        np.max(np.abs(constraints @ projector_orthonormal), initial=0.0)
-    )
-    projector_engineering = (
-        _INV_SQRT_VOIGT_METRIC
-        @ projector_orthonormal
-        @ _SQRT_VOIGT_METRIC
-    )
-    diagnostics = HomogeneousStrainModeDiagnostics(
-        input_rotation_count=len(rotations_fractional),
-        point_group_order=len(rotations),
-        fixed_dimension=fixed_dimension,
-        rotation_metric_preservation_max_relative_error=metric_error,
-        rotation_determinant_max_error=determinant_error,
-        group_identity_error=identity_error,
-        group_closure_max_error=closure_error,
-        representation_identity_error=representation_identity,
-        representation_closure_max_error=representation_closure,
-        fixed_projector_idempotence_max_error=fixed_projector_idempotence,
-        fixed_projector_constraint_max_error=fixed_projector_constraint,
-        invariance_max_relative_metric_error=global_invariance_error,
-        orthonormality_max_abs_error=orthonormality_error,
+    diag = HomogeneousStrainModeDiagnostics(
+        input_rotation_count=len(rotations_fractional), point_group_order=len(rots), fixed_dimension=f_dim,
+        rotation_metric_preservation_max_relative_error=m_err, rotation_determinant_max_error=d_err,
+        group_identity_error=id_err, group_closure_max_error=cl_err,
+        representation_identity_error=rep_id, representation_closure_max_error=rep_cl,
+        fixed_projector_idempotence_max_error=float(np.max(np.abs(p_orth @ p_orth - p_orth))),
+        fixed_projector_constraint_max_error=float(np.max(np.abs(constraints @ p_orth), initial=0.0)),
+        invariance_max_relative_metric_error=global_inv_err, orthonormality_max_abs_error=orth_err,
     )
     return HomogeneousStrainModeResult(
-        modes=tuple(modes),
-        diagnostics=diagnostics,
-        projector_engineering=projector_engineering,
-        projector_orthonormal=projector_orthonormal,
-        parent_metric=np.array(parent_metric, copy=True),
+        modes=tuple(modes), diagnostics=diag,
+        projector_engineering=_INV_SQRT_VOIGT_METRIC @ p_orth @ _SQRT_VOIGT_METRIC,
+        projector_orthonormal=p_orth, parent_metric=np.array(g, copy=True),
     )
 
 
@@ -638,137 +358,70 @@ def apply_canonical_strain_basis(
     *,
     validation_tolerance: float = 5.0e-4,
 ) -> HomogeneousStrainModeResult:
-    """Replace a fallback basis with ISO's canonical parent-Gamma basis.
-
-    ``definitions`` must already have been filtered by the exact embedding's
-    invariant directions. This function does not trust labels as a numerical
-    proof: it independently requires the W-orthonormalized canonical span to
-    equal the metric-derived fixed space. The relaxed default reflects ISO's
-    printed decimal coefficients (for example ``1.732``), rather than treating
-    those display values as exact radicals.
-    """
-
     expected = fixed_space.diagnostics.fixed_dimension
     if len(definitions) != expected:
-        raise ValueError(
-            "canonical strain mode count does not equal metric fixed-space dimension"
-        )
+        raise ValueError("canonical strain mode count does not equal metric fixed-space dimension")
     if validation_tolerance <= 0.0:
         raise ValueError("canonical strain validation tolerance must be positive")
 
-    raw_columns: list[np.ndarray] = []
-    unit_columns: list[np.ndarray] = []
-    normfactors: list[float] = []
-    for definition in definitions:
-        raw = np.asarray(definition.q_raw, dtype=float)
+    raw_cols, unit_cols, nfs = [], [], []
+    for d in definitions:
+        raw = np.asarray(d.q_raw, dtype=float)
         if raw.shape != (6,) or not np.all(np.isfinite(raw)):
             raise ValueError("canonical strain q_raw must contain six finite values")
-        raw_maximum = float(np.max(np.abs(raw), initial=0.0))
-        if abs(raw_maximum - 1.0) > 1.0e-10:
-            raise ValueError(
-                "canonical strain q_raw must use max-component-one website coordinates"
-            )
-        squared_norm = float(raw @ ENGINEERING_VOIGT_METRIC @ raw)
-        if squared_norm <= np.finfo(float).eps:
+        if abs(float(np.max(np.abs(raw), initial=0.0)) - 1.0) > 1.0e-10:
+            raise ValueError("canonical strain q_raw must use max-component-one website coordinates")
+        sq = float(raw @ ENGINEERING_VOIGT_METRIC @ raw)
+        if sq <= np.finfo(float).eps:
             raise ValueError("canonical strain q_raw must be nonzero")
-        normfactor = 1.0 / np.sqrt(squared_norm)
-        raw_columns.append(np.array(raw, copy=True))
-        unit_columns.append(normfactor * raw)
-        normfactors.append(float(normfactor))
+        nf = 1.0 / np.sqrt(sq)
+        raw_cols.append(np.array(raw, copy=True))
+        unit_cols.append(nf * raw)
+        nfs.append(float(nf))
 
-    unit_matrix = np.column_stack(unit_columns)
-    y_matrix = _SQRT_VOIGT_METRIC @ unit_matrix
-    singular = np.linalg.svd(y_matrix, compute_uv=False)
-    if len(singular) != expected or float(np.min(singular, initial=1.0)) <= 1.0e-10:
+    u_mat = np.column_stack(unit_cols)
+    y_mat = _SQRT_VOIGT_METRIC @ u_mat
+    sing = np.linalg.svd(y_mat, compute_uv=False)
+    if len(sing) != expected or float(np.min(sing, initial=1.0)) <= 1.0e-10:
         raise ValueError("canonical strain modes are linearly dependent")
-    orthonormal_y, _triangular = np.linalg.qr(y_matrix)
-    canonical_projector = orthonormal_y @ orthonormal_y.T
-    projector_error = float(
-        np.max(
-            np.abs(canonical_projector - fixed_space.projector_orthonormal),
-            initial=0.0,
-        )
+    orth_y, _ = np.linalg.qr(y_mat)
+    val_err = max(
+        float(np.max(np.abs(orth_y @ orth_y.T - fixed_space.projector_orthonormal), initial=0.0)),
+        float(np.max(np.abs(u_mat.T @ ENGINEERING_VOIGT_METRIC @ u_mat - np.eye(expected)), initial=0.0)),
     )
-    gram_error = float(
-        np.max(
-            np.abs(
-                unit_matrix.T @ ENGINEERING_VOIGT_METRIC @ unit_matrix
-                - np.eye(expected)
-            ),
-            initial=0.0,
-        )
-    )
-    validation_error = max(projector_error, gram_error)
-    if validation_error > validation_tolerance:
-        raise ValueError(
-            "canonical ISO strain basis does not match the metric fixed space"
-        )
+    if val_err > validation_tolerance:
+        raise ValueError("canonical ISO strain basis does not match the metric fixed space")
 
-    modes: list[HomogeneousStrainMode] = []
-    for index, (definition, raw, unit, normfactor) in enumerate(
-        zip(
-            definitions,
-            raw_columns,
-            unit_columns,
-            normfactors,
-            strict=True,
-        ),
-        start=1,
-    ):
-        y = _SQRT_VOIGT_METRIC @ unit
-        fixed_residual = float(
-            np.linalg.norm((np.eye(6) - fixed_space.projector_orthonormal) @ y)
+    eye6 = np.eye(6)
+    modes = tuple(
+        HomogeneousStrainMode(
+            index=i, q_unit=np.array(unit, copy=True), q_raw=np.array(raw, copy=True),
+            normfactor=nf, irrep_label=d.irrep_label, label_status="canonical_iso_macro",
+            invariance_max_relative_metric_error=float(np.linalg.norm((eye6 - fixed_space.projector_orthonormal) @ (_SQRT_VOIGT_METRIC @ unit))),
+            unit_norm_error=abs(float(unit @ ENGINEERING_VOIGT_METRIC @ unit) - 1.0),
+            raw_max_component_error=abs(float(np.max(np.abs(raw))) - 1.0),
+            canonical_label=d.label, irrep_direction=d.irrep_direction,
         )
-        modes.append(
-            HomogeneousStrainMode(
-                index=index,
-                q_unit=np.array(unit, copy=True),
-                q_raw=np.array(raw, copy=True),
-                normfactor=normfactor,
-                irrep_label=definition.irrep_label,
-                label_status="canonical_iso_macro",
-                invariance_max_relative_metric_error=fixed_residual,
-                unit_norm_error=abs(
-                    float(unit @ ENGINEERING_VOIGT_METRIC @ unit) - 1.0
-                ),
-                raw_max_component_error=abs(
-                    float(np.max(np.abs(raw))) - 1.0
-                ),
-                canonical_label=definition.label,
-                irrep_direction=definition.irrep_direction,
-            )
-        )
+        for i, (d, raw, unit, nf) in enumerate(zip(definitions, raw_cols, unit_cols, nfs, strict=True), start=1)
+    )
     return HomogeneousStrainModeResult(
-        modes=tuple(modes),
-        diagnostics=fixed_space.diagnostics,
+        modes=modes, diagnostics=fixed_space.diagnostics,
         projector_engineering=fixed_space.projector_engineering,
         projector_orthonormal=fixed_space.projector_orthonormal,
         parent_metric=fixed_space.parent_metric,
-        basis_source="iso_display_distortion_rank_12",
-        export_ready=True,
-        fixed_space_validation_max_error=validation_error,
-        irrep_labels_available=True,
+        basis_source="iso_display_distortion_rank_12", export_ready=True,
+        fixed_space_validation_max_error=val_err, irrep_labels_available=True,
         irrep_label_reason="canonical labels parsed from ISO rank-[12] macroscopic blocks",
     )
 
 
 __all__ = [
-    "CHILD_LATTICE_ACTION",
-    "COLUMN_LATTICE_ACTION",
-    "ENGINEERING_VOIGT_METRIC",
-    "ENGINEERING_VOIGT_ORDER",
-    "METRIC_EQUATION",
-    "PARENT_BASIS_COORDINATE_FRAME",
-    "ROW_LATTICE_ACTION",
-    "CanonicalStrainModeDefinition",
-    "HomogeneousStrainMode",
-    "HomogeneousStrainModeDiagnostics",
-    "HomogeneousStrainModeResult",
-    "apply_canonical_strain_basis",
-    "canonical_strain_definitions_from_iso",
-    "compute_homogeneous_strain_modes",
-    "engineering_voigt_to_tensor",
-    "parent_basis_metric_perturbation",
-    "parent_basis_strain_action",
+    "CHILD_LATTICE_ACTION", "COLUMN_LATTICE_ACTION", "ENGINEERING_VOIGT_METRIC",
+    "ENGINEERING_VOIGT_ORDER", "METRIC_EQUATION", "PARENT_BASIS_COORDINATE_FRAME",
+    "ROW_LATTICE_ACTION", "CanonicalStrainModeDefinition", "HomogeneousStrainMode",
+    "HomogeneousStrainModeDiagnostics", "HomogeneousStrainModeResult",
+    "apply_canonical_strain_basis", "canonical_strain_definitions_from_iso",
+    "compute_homogeneous_strain_modes", "engineering_voigt_to_tensor",
+    "parent_basis_metric_perturbation", "parent_basis_strain_action",
     "tensor_to_engineering_voigt",
 ]
