@@ -1,0 +1,357 @@
+{
+  "iso": {
+    "target_sha256": "242b2c6ef93b00007d580eef27a4540018d94467e52e9a0cb81c4c835b37ddc8",
+    "build_id": "af9869688ee407acfad1524275ae8c619b833857",
+    "bytes": 2252880,
+    "rea_evidence_id": "ev_2af372cae59167757e4d5508655b2d7d1972a07099940a7446470f51888659f9",
+    "analysis_profile_digest": "2db2cb14444df7d8a9b7ae1cb566cd56b1896c183d88dbba6d697b6c7cc380e8",
+    "ghidra": {
+      "selected": 1961,
+      "excluded": 0,
+      "requested": 1961,
+      "written": 1957,
+      "failed": 4,
+      "external": 0,
+      "skipped": 0,
+      "remaining": 0,
+      "listed_but_not_defined_elf_functions": 33
+    },
+    "unique_defined_elf_functions": 1979,
+    "readable_elf_artifacts": {
+      "ghidra_pseudocode": 1924,
+      "ghidra_elf_cold_pseudocode": 49,
+      "exact_cold_tail_pseudocode": 2,
+      "ghidra_retry_pseudocode": 1,
+      "kuna_fma4_pseudocode": 2,
+      "kuna_condlock_pseudocode": 1
+    },
+    "failed_ghidra_functions": [
+      {
+        "name": "MAIN__",
+        "address": "0x401955",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Exception while decompiling 00401955: Response buffer size exceeded for: target-242b2c6ef93b.bin . The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_analysi"
+      },
+      {
+        "name": "__sin_fma4",
+        "address": "0x4e9600",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x004e9d78. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__cos_fma4",
+        "address": "0x4e9e40",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x004ea422. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "_dl_mcount",
+        "address": "0x590390",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... Instruction at (ram,0x005904c8) overlaps instruction at (ram,0x005904c7) . The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_pa"
+      }
+    ],
+    "followup": {
+      "initial_gap_count": 54,
+      "recovered_by_method": {
+        "ghidra_elf_cold_pseudocode": 49,
+        "exact_cold_tail_pseudocode": 2,
+        "kuna_fma4_pseudocode": 2,
+        "kuna_condlock_pseudocode": 1
+      },
+      "unresolved_addresses": []
+    }
+  },
+  "findsym": {
+    "target_sha256": "79b40ebd73ecb69997e94e6b9a90e9e51aeef21ca6a74a3f4862762af97cf198",
+    "build_id": "070363b77ccf9a7de2f41b953181b7ad4b3ef668",
+    "bytes": 2259192,
+    "rea_evidence_id": "ev_f75bfbb66a7006b9820dfc0fbe1036187dbc848c0b53b74d17370d6550dff0a9",
+    "analysis_profile_digest": "36a944839e80bfde4924387b5880a07536985e27e59d32a7b2f14a22c04d9a3b",
+    "ghidra": {
+      "selected": 1947,
+      "excluded": 0,
+      "requested": 1947,
+      "written": 1940,
+      "failed": 7,
+      "external": 0,
+      "skipped": 0,
+      "remaining": 0,
+      "listed_but_not_defined_elf_functions": 38
+    },
+    "unique_defined_elf_functions": 1960,
+    "readable_elf_artifacts": {
+      "ghidra_pseudocode": 1902,
+      "ghidra_elf_cold_pseudocode": 49,
+      "exact_cold_tail_pseudocode": 2,
+      "ghidra_retry_pseudocode": 1,
+      "kuna_fma4_pseudocode": 5,
+      "kuna_condlock_pseudocode": 1
+    },
+    "failed_ghidra_functions": [
+      {
+        "name": "find_symmetry5_",
+        "address": "0x427eea",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Exception while decompiling 00427eea: Response buffer size exceeded for: target-79b40ebd73ec.bin . The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_analysi"
+      },
+      {
+        "name": "__sin_fma4",
+        "address": "0x4c3e10",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x004c4588. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__cos_fma4",
+        "address": "0x4c4650",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x004c4c32. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__tan_fma4",
+        "address": "0x4c4ea0",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x004c52f7. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__ieee754_asin_fma4",
+        "address": "0x4cb2b0",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x004cb4b8. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__ieee754_acos_fma4",
+        "address": "0x4cb9c0",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x004cbb27. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "_dl_mcount",
+        "address": "0x576150",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... Instruction at (ram,0x00576288) overlaps instruction at (ram,0x00576287) . The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_pa"
+      }
+    ],
+    "followup": {
+      "initial_gap_count": 57,
+      "recovered_by_method": {
+        "ghidra_elf_cold_pseudocode": 49,
+        "exact_cold_tail_pseudocode": 2,
+        "kuna_fma4_pseudocode": 5,
+        "kuna_condlock_pseudocode": 1
+      },
+      "unresolved_addresses": []
+    }
+  },
+  "findsym_cifinput": {
+    "target_sha256": "5864257abdced911b570749199e73a8b9bee1990ad3c9729d7a51917035b5209",
+    "build_id": "9f9c578e54699f7fe8f1d1c4b9e5986f6f6460fa",
+    "bytes": 2143992,
+    "rea_evidence_id": "ev_e05f7e6d23e96e457215ccd0bdb8c7c073c79f12a59146f5a7b83c5fcf3c376c",
+    "analysis_profile_digest": "8c9642e5547f4df7764c409edb0c070db570f92ebc4429f6b8f653d144051d64",
+    "ghidra": {
+      "selected": 1875,
+      "excluded": 0,
+      "requested": 1875,
+      "written": 1869,
+      "failed": 6,
+      "external": 0,
+      "skipped": 0,
+      "remaining": 0,
+      "listed_but_not_defined_elf_functions": 39
+    },
+    "unique_defined_elf_functions": 1887,
+    "readable_elf_artifacts": {
+      "ghidra_pseudocode": 1830,
+      "ghidra_elf_cold_pseudocode": 49,
+      "exact_cold_tail_pseudocode": 2,
+      "kuna_fma4_pseudocode": 5,
+      "kuna_condlock_pseudocode": 1
+    },
+    "failed_ghidra_functions": [
+      {
+        "name": "__sin_fma4",
+        "address": "0x471f20",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x00472698. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__cos_fma4",
+        "address": "0x472760",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x00472d42. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__tan_fma4",
+        "address": "0x472fb0",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x00473407. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__ieee754_asin_fma4",
+        "address": "0x478110",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x00478318. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__ieee754_acos_fma4",
+        "address": "0x478820",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x00478987. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "_dl_mcount",
+        "address": "0x522990",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... Instruction at (ram,0x00522ac8) overlaps instruction at (ram,0x00522ac7) . The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_pa"
+      }
+    ],
+    "followup": {
+      "initial_gap_count": 57,
+      "recovered_by_method": {
+        "ghidra_elf_cold_pseudocode": 49,
+        "exact_cold_tail_pseudocode": 2,
+        "kuna_fma4_pseudocode": 5,
+        "kuna_condlock_pseudocode": 1
+      },
+      "unresolved_addresses": []
+    }
+  },
+  "smodes": {
+    "target_sha256": "22e746e6cac21c806f49f69172ad832fcfa7036db62df85594a7db199c692b3d",
+    "build_id": "6686f073e4dd419a5b48db5a2849ec3b75c28fa2",
+    "bytes": 1507360,
+    "rea_evidence_id": "ev_c21351cf6b3e1bb73d7affed62e72d2d1c106e7b11849c0bc80cf0f54504ac2d",
+    "analysis_profile_digest": "fee243f443df368c92934f034fb8e0c739a67eecfa01196077ddb79a8eb16fb0",
+    "ghidra": {
+      "selected": 1695,
+      "excluded": 0,
+      "requested": 1695,
+      "written": 1692,
+      "failed": 3,
+      "external": 0,
+      "skipped": 0,
+      "remaining": 0,
+      "listed_but_not_defined_elf_functions": 32
+    },
+    "unique_defined_elf_functions": 1714,
+    "readable_elf_artifacts": {
+      "ghidra_pseudocode": 1660,
+      "ghidra_elf_cold_pseudocode": 49,
+      "exact_cold_tail_pseudocode": 2,
+      "kuna_fma4_pseudocode": 2,
+      "kuna_condlock_pseudocode": 1
+    },
+    "failed_ghidra_functions": [
+      {
+        "name": "__sin_fma4",
+        "address": "0x451f00",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x00452678. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__cos_fma4",
+        "address": "0x452740",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x00452d22. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "_dl_mcount",
+        "address": "0x4f8130",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... Instruction at (ram,0x004f8268) overlaps instruction at (ram,0x004f8267) . The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_pa"
+      }
+    ],
+    "followup": {
+      "initial_gap_count": 54,
+      "recovered_by_method": {
+        "ghidra_elf_cold_pseudocode": 49,
+        "exact_cold_tail_pseudocode": 2,
+        "kuna_fma4_pseudocode": 2,
+        "kuna_condlock_pseudocode": 1
+      },
+      "unresolved_addresses": []
+    }
+  },
+  "comsubs": {
+    "target_sha256": "dfd975245f877b4510a630db8108e702c906f04d2039e515cd7b4488472a48b7",
+    "build_id": "59531b28f2d15251b683e9a9463b52e8573cc4da",
+    "bytes": 1900520,
+    "rea_evidence_id": "ev_db3d1e27ba0da4c72cecbc67c8ba465657d5dc306884fb603832a92319b91650",
+    "analysis_profile_digest": "475ab84bdbd298fec3a148b7576ee3628804e6b590e8c92ae893561f4d4b6132",
+    "ghidra": {
+      "selected": 1962,
+      "excluded": 0,
+      "requested": 1962,
+      "written": 1955,
+      "failed": 7,
+      "external": 0,
+      "skipped": 0,
+      "remaining": 0,
+      "listed_but_not_defined_elf_functions": 45
+    },
+    "unique_defined_elf_functions": 1975,
+    "readable_elf_artifacts": {
+      "ghidra_pseudocode": 1910,
+      "ghidra_elf_cold_pseudocode": 56,
+      "exact_cold_tail_pseudocode": 2,
+      "ghidra_retry_pseudocode": 1,
+      "kuna_fma4_pseudocode": 5,
+      "kuna_condlock_pseudocode": 1
+    },
+    "failed_ghidra_functions": [
+      {
+        "name": "MAIN__",
+        "address": "0x401f30",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Exception while decompiling 00401f30: Response buffer size exceeded for: target-dfd975245f87.bin . The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_analysi"
+      },
+      {
+        "name": "__sin_fma4",
+        "address": "0x46df90",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x0046e708. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__cos_fma4",
+        "address": "0x46e7d0",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x0046edb2. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__tan_fma4",
+        "address": "0x46f020",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x0046f477. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__ieee754_asin_fma4",
+        "address": "0x4762d0",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x004764d8. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "__ieee754_acos_fma4",
+        "address": "0x4769e0",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... No pcode could be generated at address: r0x00476b47. The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_payload_mib with update_"
+      },
+      {
+        "name": "_dl_mcount",
+        "address": "0x52de90",
+        "code": "execution_failure",
+        "message": "Ghidra decompilation failed: Low-level Error: Bad instruction count exceeded: ... Instruction at (ram,0x0052dfc8) overlaps instruction at (ram,0x0052dfc7) . The effective native decompiler payload allowance is 50 MiB. If the diagnostic reports payload exhaustion, in MCP raise ghidra.decompile_max_pa"
+      }
+    ],
+    "followup": {
+      "initial_gap_count": 64,
+      "recovered_by_method": {
+        "ghidra_elf_cold_pseudocode": 56,
+        "exact_cold_tail_pseudocode": 2,
+        "kuna_fma4_pseudocode": 5,
+        "kuna_condlock_pseudocode": 1
+      },
+      "unresolved_addresses": []
+    }
+  }
+}

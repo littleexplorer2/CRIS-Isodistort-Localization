@@ -8,4 +8,9 @@
 .gitignore text eol=lf
 .gitattributes text eol=lf
 # Raw observations retain original bytes, including original trailing spaces.
-evidence/** -text -whitespace
+process/** -text -whitespace
+# Keep research checksums reproducible on Windows and Linux.
+重建/** -text
+results/** -text
+# Each record has 11 TSV fields. An empty final reason requires a trailing tab.
+results/function-index.tsv -whitespace

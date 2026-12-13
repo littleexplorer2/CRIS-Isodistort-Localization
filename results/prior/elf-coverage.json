@@ -1,0 +1,91 @@
+{
+  "previous_archive_run": "20261023T051204057539Z-67b75245",
+  "old_static_audit": {
+    "scope": "Current ELF static inventory and retained SHA-bound REA pseudocode availability",
+    "semantic_status": "not_assessed_by_this_audit",
+    "original_sha256": "cf37b806c95b6be7951a46d97b0edb8e884235573d30906fcb88e3bb4424255b",
+    "binaries": {
+      "iso": {
+        "sha256": "242b2c6ef93b00007d580eef27a4540018d94467e52e9a0cb81c4c835b37ddc8",
+        "counts": {
+          "nm_code_symbol_records": 2374,
+          "nm_unique_code_addresses": 1981,
+          "elf_function_symbol_records": 2372,
+          "elf_function_unique_addresses": 1979,
+          "objdump_disassembly_entry_labels": 1980,
+          "inventory_unique_addresses": 1982,
+          "rea_pseudocode_unique_entries": 1980,
+          "missing_pseudocode_entries": 2,
+          "elf_function_entries_with_pseudocode": 1979,
+          "elf_function_entries_missing_pseudocode": 0,
+          "non_function_inventory_candidates": 3
+        }
+      },
+      "findsym": {
+        "sha256": "79b40ebd73ecb69997e94e6b9a90e9e51aeef21ca6a74a3f4862762af97cf198",
+        "counts": {
+          "nm_code_symbol_records": 2408,
+          "nm_unique_code_addresses": 1962,
+          "elf_function_symbol_records": 2406,
+          "elf_function_unique_addresses": 1960,
+          "objdump_disassembly_entry_labels": 1961,
+          "inventory_unique_addresses": 1963,
+          "rea_pseudocode_unique_entries": 1961,
+          "missing_pseudocode_entries": 2,
+          "elf_function_entries_with_pseudocode": 1960,
+          "elf_function_entries_missing_pseudocode": 0,
+          "non_function_inventory_candidates": 3
+        }
+      },
+      "findsym_cifinput": {
+        "sha256": "5864257abdced911b570749199e73a8b9bee1990ad3c9729d7a51917035b5209",
+        "counts": {
+          "nm_code_symbol_records": 2338,
+          "nm_unique_code_addresses": 1889,
+          "elf_function_symbol_records": 2336,
+          "elf_function_unique_addresses": 1887,
+          "objdump_disassembly_entry_labels": 1888,
+          "inventory_unique_addresses": 1890,
+          "rea_pseudocode_unique_entries": 1888,
+          "missing_pseudocode_entries": 2,
+          "elf_function_entries_with_pseudocode": 1887,
+          "elf_function_entries_missing_pseudocode": 0,
+          "non_function_inventory_candidates": 3
+        }
+      },
+      "smodes": {
+        "sha256": "22e746e6cac21c806f49f69172ad832fcfa7036db62df85594a7db199c692b3d",
+        "counts": {
+          "nm_code_symbol_records": 2096,
+          "nm_unique_code_addresses": 1716,
+          "elf_function_symbol_records": 2094,
+          "elf_function_unique_addresses": 1714,
+          "objdump_disassembly_entry_labels": 1715,
+          "inventory_unique_addresses": 1717,
+          "rea_pseudocode_unique_entries": 1715,
+          "missing_pseudocode_entries": 2,
+          "elf_function_entries_with_pseudocode": 1714,
+          "elf_function_entries_missing_pseudocode": 0,
+          "non_function_inventory_candidates": 3
+        }
+      },
+      "comsubs": {
+        "sha256": "dfd975245f877b4510a630db8108e702c906f04d2039e515cd7b4488472a48b7",
+        "counts": {
+          "nm_code_symbol_records": 2464,
+          "nm_unique_code_addresses": 1977,
+          "elf_function_symbol_records": 2462,
+          "elf_function_unique_addresses": 1975,
+          "objdump_disassembly_entry_labels": 1976,
+          "inventory_unique_addresses": 1978,
+          "rea_pseudocode_unique_entries": 1976,
+          "missing_pseudocode_entries": 2,
+          "elf_function_entries_with_pseudocode": 1975,
+          "elf_function_entries_missing_pseudocode": 0,
+          "non_function_inventory_candidates": 3
+        }
+      }
+    }
+  },
+  "old_export_verification_sha256": "c54f946dea14d38a3aa867311a22335989a7e0f1644e7ddbb64ac305baf80ea4"
+}

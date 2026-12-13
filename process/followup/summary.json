@@ -1,0 +1,12 @@
+{
+  "initial_gaps": 286,
+  "recovered": 286,
+  "unresolved": 0,
+  "total_elf_pseudocode": 9515,
+  "recovered_by_method": {
+    "ghidra_elf_cold_pseudocode": 252,
+    "exact_cold_tail_pseudocode": 10,
+    "kuna_fma4_pseudocode": 19,
+    "kuna_condlock_pseudocode": 5
+  }
+}

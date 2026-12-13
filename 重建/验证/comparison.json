@@ -1,0 +1,1023 @@
+{
+  "negative_controls": {
+    "proper_sub_lattice": "proper_sub_lattice: incorrect phase-kernel index",
+    "right_index_wrong_phase": "right_index_wrong_phase: translation vector fails k·t∈Z",
+    "odd_reflection_shift_distinct": true,
+    "even_reflection_shift_equivalent": true
+  },
+  "cases": {
+    "cubic-axial": {
+      "status": "match",
+      "candidate_classes": 4,
+      "native_classes": 4,
+      "candidate_dimensions": [
+        3,
+        1,
+        1,
+        1
+      ],
+      "native_exit": 0,
+      "translation_index": 1,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "2 P-1 S1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 3,
+          "parent_rotation": [
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 2",
+          "native": "83 P4/m P1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 8,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 3",
+          "native": "12 C2/m P2",
+          "primitive_index": 1,
+          "native_conventional_det": "2",
+          "native_centring_multiplicity": 2,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 4,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              -1,
+              0,
+              0
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 4",
+          "native": "148 R-3 P3",
+          "primitive_index": 1,
+          "native_conventional_det": "3",
+          "native_centring_multiplicity": 3,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 6,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "cubic-polar": {
+      "status": "match",
+      "candidate_classes": 6,
+      "native_classes": 6,
+      "candidate_dimensions": [
+        3,
+        2,
+        1,
+        2,
+        1,
+        1
+      ],
+      "native_exit": 0,
+      "translation_index": 1,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "1 P1 S1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 1,
+          "fixed_dimension": 3,
+          "parent_rotation": [
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 2",
+          "native": "6 Pm C1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 2,
+          "parent_rotation": [
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 3",
+          "native": "99 P4mm P1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 8,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 4",
+          "native": "8 Cm C2",
+          "primitive_index": 1,
+          "native_conventional_det": "2",
+          "native_centring_multiplicity": 2,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 2,
+          "parent_rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              -1,
+              0,
+              0
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 5",
+          "native": "38 Amm2 P2",
+          "primitive_index": 1,
+          "native_conventional_det": "2",
+          "native_centring_multiplicity": 2,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 4,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              -1,
+              0,
+              0
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 6",
+          "native": "160 R3m P3",
+          "primitive_index": 1,
+          "native_conventional_det": "3",
+          "native_centring_multiplicity": 3,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 6,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "cubic-trivial": {
+      "status": "match",
+      "candidate_classes": 1,
+      "native_classes": 1,
+      "candidate_dimensions": [
+        1
+      ],
+      "native_exit": 0,
+      "translation_index": 1,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "221 Pm-3m P1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 48,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              -1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "p1-gamma": {
+      "status": "match",
+      "candidate_classes": 1,
+      "native_classes": 1,
+      "candidate_dimensions": [
+        1
+      ],
+      "native_exit": 0,
+      "translation_index": 1,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "1 P1 P1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 1,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "p1-generic": {
+      "status": "match",
+      "candidate_classes": 1,
+      "native_classes": 1,
+      "candidate_dimensions": [
+        2
+      ],
+      "native_exit": 0,
+      "translation_index": 60,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "1 P1 C1",
+          "primitive_index": 60,
+          "native_conventional_det": "60",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 1,
+          "fixed_dimension": 2,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "pbar1-coupled-coordinates": {
+      "status": "match",
+      "candidate_classes": 2,
+      "native_classes": 2,
+      "candidate_dimensions": [
+        1,
+        2
+      ],
+      "native_exit": 0,
+      "translation_index": 15,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "2 P-1 P1",
+          "primitive_index": 15,
+          "native_conventional_det": "15",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 2",
+          "native": "1 P1 C1",
+          "primitive_index": 15,
+          "native_conventional_det": "15",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 1,
+          "fixed_dimension": 2,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "pbar1-equivalent-fractions": {
+      "status": "match",
+      "candidate_classes": 2,
+      "native_classes": 2,
+      "candidate_dimensions": [
+        1,
+        2
+      ],
+      "native_exit": 0,
+      "translation_index": 105,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "2 P-1 P1",
+          "primitive_index": 105,
+          "native_conventional_det": "105",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 2",
+          "native": "1 P1 C1",
+          "primitive_index": 105,
+          "native_conventional_det": "105",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 1,
+          "fixed_dimension": 2,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "pbar1-even-gamma": {
+      "status": "match",
+      "candidate_classes": 1,
+      "native_classes": 1,
+      "candidate_dimensions": [
+        1
+      ],
+      "native_exit": 0,
+      "translation_index": 1,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "2 P-1 P1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "pbar1-even-period": {
+      "status": "match",
+      "candidate_classes": 3,
+      "native_classes": 3,
+      "candidate_dimensions": [
+        1,
+        1,
+        2
+      ],
+      "native_exit": 0,
+      "translation_index": 24,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "2 P-1 P1",
+          "primitive_index": 24,
+          "native_conventional_det": "24",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 2",
+          "native": "2 P-1 P2",
+          "primitive_index": 24,
+          "native_conventional_det": "24",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "3/2",
+            "1/2"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "candidate": "class 3",
+          "native": "1 P1 C1",
+          "primitive_index": 24,
+          "native_conventional_det": "24",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 1,
+          "fixed_dimension": 2,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "pbar1-odd-gamma": {
+      "status": "match",
+      "candidate_classes": 1,
+      "native_classes": 1,
+      "candidate_dimensions": [
+        1
+      ],
+      "native_exit": 0,
+      "translation_index": 1,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "1 P1 P1",
+          "primitive_index": 1,
+          "native_conventional_det": "1",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 1,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "pbar1-odd-period": {
+      "status": "match",
+      "candidate_classes": 2,
+      "native_classes": 2,
+      "candidate_dimensions": [
+        1,
+        2
+      ],
+      "native_exit": 0,
+      "translation_index": 105,
+      "matches": [
+        {
+          "candidate": "class 1",
+          "native": "2 P-1 P1",
+          "primitive_index": 105,
+          "native_conventional_det": "105",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 2,
+          "fixed_dimension": 1,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "candidate": "class 2",
+          "native": "1 P1 C1",
+          "primitive_index": 105,
+          "native_conventional_det": "105",
+          "native_centring_multiplicity": 1,
+          "native_origin": [
+            "0",
+            "0",
+            "0"
+          ],
+          "coset_count": 1,
+          "fixed_dimension": 2,
+          "parent_rotation": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "parent_translation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "exact_matches": 11,
+  "matched_affine_classes": 24,
+  "inconclusive": [],
+  "different": []
+}
