@@ -239,6 +239,7 @@ class DatasetSettingTransform:
 
     matrix: tuple[tuple[Fraction, Fraction, Fraction], ...]
     origin_shift: tuple[Fraction, Fraction, Fraction]
+    centering_multiplicity: int = 1
 
     def as_dict(self) -> dict[str, Any]:
         def encode(value: Fraction) -> str:
@@ -250,6 +251,7 @@ class DatasetSettingTransform:
 
         return {
             "coordinate_convention": "x_official = x_local @ U + q (mod 1)",
+            "centering_multiplicity": self.centering_multiplicity,
             "local_to_official_matrix": [
                 [encode(value) for value in row] for row in self.matrix
             ],
@@ -366,11 +368,13 @@ def _parse_lattice(text: str) -> np.ndarray:
         rf"c\s*=\s*({_FLOAT})\s*,?\s*alpha\s*=\s*({_FLOAT})\s*,?\s*"
         rf"beta\s*=\s*({_FLOAT})\s*,?\s*gamma\s*=\s*({_FLOAT})"
     )
+    # Fractional mode columns refer to the *undistorted* child metric.
+    # A finite strain may give a different last cell in the report.
+    reference = text.partition("Undistorted superstructure")[2]
+    if reference:
+        text = reference.partition("Distorted superstructure")[0]
     matches = list(re.finditer(pattern, text, flags=re.IGNORECASE))
     if matches:
-        # Official pages print the parent lattice first and the undistorted
-        # supercell afterwards (sometimes once more in a Cartesian section).
-        # The final tuple is consequently the displacement-vector basis.
         return _lattice_from_parameters(*(float(value) for value in matches[-1].groups()))
     raise ValueError("lattice parameters were not found")
 
@@ -533,6 +537,16 @@ def setting_transform_from_cifs(
 
     from tests import validate_method_outputs as precision
 
+    from backend.utils.lattice import centering_multiplicity
+
+    def cell_copies(path: Path) -> int:
+        line = precision._candidate_line(path.read_text(encoding="utf-8-sig"))
+        child = precision._parse_subgroup_details_identity(line)
+        return centering_multiplicity(child.space_group_symbol[0].upper())
+
+    copies = cell_copies(official_path)
+    if copies != cell_copies(local_path):
+        raise ValueError("inconsistent child translation multiplicities")
     official = precision.parse_candidate_header(Path(official_path))
     local = precision.parse_candidate_header(Path(local_path))
     matrix = precision._multiply(local.basis, precision._inverse(official.basis))
@@ -548,7 +562,7 @@ def setting_transform_from_cifs(
         tuple(local.origin[index] - official.origin[index] for index in range(3)),
         precision._inverse(official.basis),
     )
-    return DatasetSettingTransform(matrix=matrix, origin_shift=origin_shift)
+    return DatasetSettingTransform(matrix=matrix, origin_shift=origin_shift, centering_multiplicity=copies)
 
 
 def _unique_mode_label(label: str, modes: dict[str, Mode]) -> str:
@@ -718,6 +732,9 @@ def parse_official_modes_html(source: Path | OfficialHtmlPage) -> ModeDataset:
 
 
 def parse_local_modes_text(path: Path) -> ModeDataset:
+    if path.suffix.lower() == ".html":
+        dataset = parse_official_modes_html(path)
+        return ModeDataset(dataset.atoms, dataset.lattice, dataset.modes, {**dataset.metadata, "format": "local-html"})
     text = path.read_text(encoding="utf-8-sig", errors="replace")
     lattice = _parse_lattice(text)
     atoms_by_index: dict[int, Atom] = {}
@@ -1491,6 +1508,11 @@ def compare_mode_datasets(
     maximum_gram_error = 0.0
     maximum_unit_norm_error = 0.0
     overall_subspace: dict[str, Any] | None = None
+    # Modes details and IsoVIZ (atomsinunitcell) list conventional-cell
+    # sites. As uses one primitive cell. TOPAS uses ASU representatives.
+    copies = setting_transform.centering_multiplicity if setting_transform and require_unit_norm else 1
+    if copies not in (1, 2, 3, 4):
+        raise ValueError("invalid child centering multiplicity")
     if mapping_error is None:
         for family in common_groups:
             left_labels = official_groups[family]
@@ -1514,8 +1536,8 @@ def compare_mode_datasets(
                 if len(left_gram_eigs) == len(right_gram_eigs)
                 else math.inf
             )
-            left_norms = np.linalg.norm(left_matrix, axis=0)
-            right_norms = np.linalg.norm(right_matrix, axis=0)
+            left_norms = np.linalg.norm(left_matrix, axis=0) / math.sqrt(copies)
+            right_norms = np.linalg.norm(right_matrix, axis=0) / math.sqrt(copies)
             unit_norm_error = float(
                 max(
                     np.max(np.abs(left_norms - 1.0), initial=0.0),
@@ -2029,13 +2051,16 @@ def _case_paths(
 
 
 def _file_inventory(output_root: Path, cases: Iterable[dict[str, Any]], local_root: Path | None = None) -> list[Path]:
+    from tests.validate_method_outputs import local_details_path
+
     paths = [SCRIPT_PATH, *PRODUCTION_SIGNATURE_FILES, *validation_source_paths(PROJECT_ROOT).values()]
     for case in cases:
         if case.get("folder") is None:
             continue
         official, local = _case_paths(output_root, case, local_root)
         paths.extend(official / name for name in CORE_FILENAMES)
-        paths.extend(local / name for name in (*CORE_FILENAMES, "Complete modes details.txt"))
+        paths.extend(local / name for name in CORE_FILENAMES)
+        paths.append(local_details_path(local))
     return paths
 
 
@@ -2499,7 +2524,7 @@ def _generate_live_case(
         if len(export_directories) != 1:
             raise RuntimeError(f"one selected candidate produced {len(export_directories)} export directories")
         export_directory = next(iter(export_directories))
-        expected = [export_directory / name for name in (*CORE_FILENAMES, "Complete modes details.txt")]
+        expected = [export_directory / name for name in (*CORE_FILENAMES, "Complete modes details.html")]
         missing = [str(path) for path in expected if not path.is_file()]
         if missing:
             raise RuntimeError(f"live export omitted required files: {missing}")
@@ -2666,10 +2691,14 @@ def _audit_directories(
         "resolution": {"code": "unique_match", "role": "complete_modes_details"},
         "selected_page": _official_page_record(modes_page),
     }
+    from tests.validate_method_outputs import local_details_path
+
+    local_details = local_details_path(local)
     expected_files = [
         *(official / name for name in CORE_FILENAMES),
         modes_page.path,
-        *(local / name for name in (*CORE_FILENAMES, "Complete modes details.txt")),
+        *(local / name for name in CORE_FILENAMES),
+        local_details,
     ]
     missing = [str(path.resolve()) for path in expected_files if not path.is_file()]
     if missing:
@@ -2689,7 +2718,7 @@ def _audit_directories(
             local / "subgroup.cif",
         )
         official_modes = parse_official_modes_html(modes_page)
-        local_modes = parse_local_modes_text(local / "Complete modes details.txt")
+        local_modes = parse_local_modes_text(local_details)
         modes_result = compare_mode_datasets(
             official_modes,
             local_modes,

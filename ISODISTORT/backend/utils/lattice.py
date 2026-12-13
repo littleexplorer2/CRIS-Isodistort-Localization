@@ -377,7 +377,10 @@ def reduce_monoclinic_triclinic_basis(
     basis_vectors: Sequence[Sequence[object]],
     parent_lattice_matrix: np.ndarray,
 ) -> tuple[RationalMatrix, str] | None:
-    """Canonical ITA Vol. A §9.3 / ISODISTORT cell reduction for SG 1..15.
+    """Choose a reduced representative for SG 1..15.
+
+    历史假设，未获证明：官网对等价胞选择同一代表。见
+    docs/reference_library/notes/METHODS_EVIDENCE_20261213.md。
 
     Preserves exact ITA unique-axis-b Cell Choice 1 Hall setting and every
     Seitz operation modulo 1 via the exact congruence subgroup:

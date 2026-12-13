@@ -2364,7 +2364,7 @@ def test_subgroup_label_and_filenames():
     assert subgroup_label(sg) == "LD1 C1"
     assert format_filename("LD1 C1", FORMAT_CIF) == "subgroup.cif"
     assert format_filename("LD1 C1", FORMAT_ISOVIZ) == "data.isoviz"
-    assert format_filename("LD1 C1", FORMAT_MODES) == "Complete modes details.txt"
+    assert format_filename("LD1 C1", FORMAT_MODES) == "Complete modes details.html"
     assert format_filename("LD1 C1", FORMAT_TOPAS) == "topas.str"
 
 def test_safe_name_cleans_windows_characters_without_losing_irrep_signs():
@@ -2480,7 +2480,7 @@ def test_zip_contains_only_method2_subgroups_named_by_ir_opd():
     assert any(n.startswith("LD5_P6/") for n in names)
     assert "LD1_C1/subgroup.cif" in names
     assert "LD1_C1/data.isoviz" in names
-    assert "LD1_C1/Complete modes details.txt" in names
+    assert "LD1_C1/Complete modes details.html" in names
     assert "LD1_C1/topas.str" in names
     assert "LD5_P6/subgroup.cif" in names
     # 不应出现旧版 output_dir 风格的无关文件名
@@ -2489,6 +2489,44 @@ def test_zip_contains_only_method2_subgroups_named_by_ir_opd():
     assert "distorted_" not in joined
     assert ".json" not in joined
     assert len(names) == 8  # 2 子群 × 4 格式
+
+def test_complete_modes_html_is_offline_escaped_and_has_readable_vectors():
+    import html
+    from backend.export.distortion_formats import render_format
+
+    spec = _combined_displacive_strain_spec()
+    spec.note = '</pre><script>alert("A&B")</script>'
+    page = render_format(FORMAT_MODES, spec).decode("utf-8")
+    assert page.count("<pre>") == page.count("</pre>") == 1
+    assert "<script" not in page and "src=" not in page
+    body = html.unescape(page.split("<pre>")[1].split("</pre>")[0])
+    assert spec.note in body
+    for title in ("Parent structure", "Subgroup details", "Undistorted superstructure",
+                  "Distorted superstructure", "Displacive mode definitions",
+                  "Displacive mode amplitudes", "Parent-cell strain mode definitions",
+                  "Parent-cell strain mode amplitudes"):
+        assert title in body
+    definitions = body.split("Displacive mode definitions")[1].split("Displacive mode amplitudes")[0]
+    assert definitions.count(" normfactor =") == len(spec.mode_keys) > 0
+    for key in spec.mode_keys:
+        assert f"{spec.mode_labels[key]} normfactor =" in definitions
+    assert "As" in body and "Ap" in body and "dmax" in body
+
+
+def test_strain_only_reports_have_no_phantom_displacement_tables():
+    from backend.export.distortion_formats import render_format
+
+    spec = _p1_export_spec()
+    cif = render_format(FORMAT_CIF, spec).decode()
+    viz = render_format(FORMAT_ISOVIZ, spec).decode()
+    page = render_format(FORMAT_MODES, spec).decode()
+    assert "_iso_displacivemode_number    0" in cif
+    assert "_iso_coordinate_label" not in cif
+    assert "!strainmodelist" in viz and "!displacivemodelist" not in viz
+    assert "Displacive mode definitions" not in page
+    assert "Parent-cell strain mode definitions" in page
+    assert page.count(" normfactor =") == len(spec.strain_data.result.modes)
+
 
 def test_cif_only_zip_has_no_other_formats():
     spec = SubgroupExportSpec(

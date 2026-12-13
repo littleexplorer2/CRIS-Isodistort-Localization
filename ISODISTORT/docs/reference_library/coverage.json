@@ -1,6 +1,6 @@
 {
   "schema": "cris-theory-coverage/v1",
-  "as_of": "2026-10-15",
+  "as_of": "2026-12-13",
   "scope_source": "OfficialHelp",
   "meaning": "Topic coverage and mathematical contracts, not certification of all code branches, binary tables, GUI or all official versions.",
   "capabilities": [
@@ -27,7 +27,8 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "语法、字典和可逆序列化合同；未穷尽解析器和全部格式消费者。",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     },
     {
       "id": "C02",
@@ -54,6 +55,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:grid-duality"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:translation_new"
         }
       ],
       "repository_modules": [
@@ -65,7 +70,7 @@
       "qualification": "证明基变换、整数指数、平移相位相容；需正确输入原胞。",
       "input_scope_audit": "2026-10-17: exact dual-lattice and symbolic generic little co-group audit; no production-mode or infinite-scope certification.",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
     },
     {
       "id": "C03",
@@ -86,6 +91,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:shared-mapping"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -109,6 +118,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:symmetry"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -141,12 +154,23 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:grid-duality"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:translation_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/tables",
         "ISODISTORT/backend/utils/lattice.py",
-        "ISODISTORT/tests/verify_parametric_k_grid.py"
+        "ISODISTORT/tests/verify_parametric_k_grid.py",
+        "ISODISTORT/backend/utils/opd_format.py",
+        "ISODISTORT/backend/utils/text_parser.py",
+        "ISODISTORT/backend/wrappers/iso_wrapper.py"
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "证明倒易作用和相位阶数；必须使用真正平移格。",
@@ -169,6 +193,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:micro"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -177,7 +205,7 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "证明实化和等变嵌入；实/复/四元数型、数据库基身份仍是输入义务。",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
     },
     {
       "id": "C07",
@@ -195,17 +223,26 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/wrappers/smodes_wrapper.py",
         "ISODISTORT/backend/method4/distortion_engine.py",
-        "ISODISTORT/backend/method2/distortion_mapper.py"
+        "ISODISTORT/backend/method2/distortion_mapper.py",
+        "ISODISTORT/backend/method2/superspace.py"
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "证明完全可约、字符投影、最小二乘；重复实例列不由子空间唯一决定。",
       "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
     },
     {
       "id": "C08",
@@ -218,6 +255,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:physical"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -242,6 +283,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:micro"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -263,6 +308,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:physical"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -288,6 +337,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:stabilizer"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:fixed_new"
         }
       ],
       "repository_modules": [
@@ -313,6 +366,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:validation"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:fixed_new"
         }
       ],
       "repository_modules": [
@@ -321,7 +378,7 @@
       "implementation_status": "conditional_or_not_audited",
       "qualification": "完备性相对于指定特殊 k 表与单 irrep 输入域。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
     },
     {
       "id": "C13",
@@ -340,17 +397,26 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:stabilizer"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:fixed_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method2",
-        "ISODISTORT/backend/method3/coupled_routes.py"
+        "ISODISTORT/backend/method3/coupled_routes.py",
+        "ISODISTORT/backend/utils/opd_format.py"
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "直和的稳定子交已证明；随机 OPD 采样不是穷尽。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
       "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
     },
     {
       "id": "C14",
@@ -367,6 +433,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:stabilizer"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inverse_new"
         }
       ],
       "repository_modules": [
@@ -392,6 +462,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -418,6 +492,14 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -428,7 +510,8 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "证明平均平方贡献与 As/Ap 换算；列、符号、normfactor 是独立合同。",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     },
     {
       "id": "C17",
@@ -447,6 +530,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:strain"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -455,7 +542,7 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "SPD 解唯一与右作用已证明；不等于所有斜晶格官网规范已认证。",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
     },
     {
       "id": "C18",
@@ -475,6 +562,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:micro"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:methods"
         }
       ],
       "repository_modules": [
@@ -501,6 +592,14 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:micro"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:methods"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
         }
       ],
       "repository_modules": [
@@ -525,6 +624,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -532,7 +635,8 @@
         "ISODISTORT/backend/export"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "Ba 在固定空间保证至少 H；官网 Generate 菜单不属本地当前产品范围。"
+      "qualification": "Ba 在固定空间保证至少 H；官网 Generate 菜单不属本地当前产品范围。",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     },
     {
       "id": "C21",
@@ -545,6 +649,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:derived"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:fixed_new"
         }
       ],
       "repository_modules": [
@@ -552,7 +660,7 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "畴数及指数分解有证明；后端模块存在不代表本地提供官网 Domains UI。",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
     },
     {
       "id": "C22",
@@ -638,6 +746,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
         }
       ],
       "repository_modules": [
@@ -647,7 +759,8 @@
       "implementation_status": "conditional_or_not_audited",
       "qualification": "序列化左逆合同和模式重参数化；实际多工具互操作须另行验收。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     },
     {
       "id": "C26",
@@ -666,6 +779,14 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:validation"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -675,7 +796,8 @@
       "implementation_status": "conditional_or_not_audited",
       "qualification": "固定模型扰动与协方差已证明；ESD 帮助/版本史冲突，离散模型变化不适用线性误差界。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "optimization_and_fix_note": "notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     }
   ],
   "implementation_audit": "audit/implementation_audit.json",
@@ -689,5 +811,11 @@
   "test_layout_revision": {
     "date": "2026-10-19",
     "scope": "Audit tools moved to tests root; production algorithms, tolerances and proof qualifications unchanged."
+  },
+  "methods_review": {
+    "review": "notes/METHODS_EVIDENCE_20261213.md",
+    "export_formats": "notes/EXPORT_FORMATS_20261213.md",
+    "lean": "audit/CrystalMethods.lean",
+    "scope": "Conditional proofs, 18 Lean lemmas, finite conformance checks only. Prior topic status remains bounded to its cited implementation review."
   }
 }

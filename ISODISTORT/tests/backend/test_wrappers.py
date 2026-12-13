@@ -427,6 +427,40 @@ def test_parse_subgroup_table_keeps_letter_opd_and_raw_basis():
     assert rows[2]["origin_raw"] == "(1/2,-1/2,0)"
     assert rows[2]["origin"] == [0.5, -0.5, 0.0]
 
+def test_iso_star_order_pairs_negative_arms_and_retains_unlisted_coordinates():
+    from backend.wrappers.iso_wrapper import IsoWrapper
+
+    iso = object.__new__(IsoWrapper)
+    table = ("DT (0,a,0) (0,a,0), (0,-a,0), (a,0,0), (-a,0,0),\n"
+             "           (0,0,a), (0,0,-a)\n")
+    row = "1 P1 48 3 P1 (0,0;0,0;a,0) (1,0,0),(0,1,0),(0,0,3) (0,0,0)\n"
+    iso._run_session = lambda commands, **kw: table if "DISPLAY KPOINT" in commands else row
+    sg, = iso.list_subgroups(221, "DT", "DT1", ["1/3"])
+    assert sg.k_coordinates == ["0", "1/3", "0"]
+    assert sg.k_active_raw.strip() == "(0,0,1/3)"
+
+
+def test_wrapped_subgroup_origin_and_affine_opd_components_are_lossless():
+    row = "2 P-1 64 8 C1 (a+b,-a+b;0,0) (1,-1,1),(0,2,1),(-2,0,1) (0,1/2,1"
+    rows = parse_subgroup_table(row + "\n" + " " * 61 + "/2)\n")
+    assert len(rows) == 1
+    assert rows[0]["origin_raw"] == "(0,1/2,1/2)"
+    assert rows[0]["opd_vector"] == [2, 0, 0, 0]
+    with pytest.raises(ValueError, match="incomplete"):
+        parse_subgroup_table(row + "\nSubgroup Max Index Size Dir Basis Vectors Origin")
+
+
+def test_iso_fixed_width_directions_require_a_contiguous_full_family():
+    # A three-digit dimension leaves only one column for the serial number.
+    lines = [f"1 P1 2 1 {('12D'+str(i))[:4]} (a,{i}b) (1,0,0),(0,1,0),(0,0,1) (0,0,0)"
+             for i in range(1, 13)]
+    rows = parse_subgroup_table("\n".join(lines))
+    assert [r["opd_symbol"] for r in rows] == [f"12D{i}" for i in range(1, 13)]
+    assert rows[0]["ambiguous_iso_symbol"] and rows[-1]["ambiguous_iso_symbol"]
+    with pytest.raises(ValueError, match="ambiguous"):
+        parse_subgroup_table("\n".join(lines[1:]))
+
+
 def test_subgroup_from_row_uses_iso_basis_raw():
     """Display tokens come from iso output, not a memorized official OPD table."""
     from backend.wrappers.iso_wrapper import IsoWrapper

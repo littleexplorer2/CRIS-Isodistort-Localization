@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import io
 import json
 import math
@@ -31,7 +32,7 @@ from .displacive_export import DisplaciveExportData, ParentOrbitType
 
 FORMAT_CIF, FORMAT_ISOVIZ, FORMAT_MODES, FORMAT_TOPAS = "cif", "isoviz", "modes", "topas"
 SUPPORTED_FORMATS = (FORMAT_CIF, FORMAT_ISOVIZ, FORMAT_MODES, FORMAT_TOPAS)
-_FORMAT_FILENAMES = {FORMAT_CIF: "subgroup.cif", FORMAT_ISOVIZ: "data.isoviz", FORMAT_MODES: "Complete modes details.txt", FORMAT_TOPAS: "topas.str"}
+_FORMAT_FILENAMES = {FORMAT_CIF: "subgroup.cif", FORMAT_ISOVIZ: "data.isoviz", FORMAT_MODES: "Complete modes details.html", FORMAT_TOPAS: "topas.str"}
 _FORMAT_ALIASES = {
     "cif": FORMAT_CIF, "ciffile": FORMAT_CIF, "structurefile": FORMAT_CIF, "cif file": FORMAT_CIF,
     "isoviz": FORMAT_ISOVIZ, "isovizdistortion": FORMAT_ISOVIZ, "interactive": FORMAT_ISOVIZ, "save interactive distortion": FORMAT_ISOVIZ,
@@ -355,7 +356,23 @@ def render_isoviz(spec: SubgroupExportSpec) -> str:
 
 
 def render_complete_modes(spec: SubgroupExportSpec) -> str:
-    """Write Complete modes details as a self-contained ``.txt``."""
+    """Return the plain-text Python view of the same mode data."""
+    return _mode_report(spec, tabular=False)
+
+
+def _complete_modes_html(spec: SubgroupExportSpec) -> str:
+    """Standalone local report. No scripts, remote styles or archived assets."""
+    body = html.escape(_mode_report(spec, tabular=True))
+    title = "ISODISTORT: complete modes details"
+    return (
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="generator" content="CRIS local ISODISTORT">'
+        f'<title>{title}</title></head>\n<body><h1>{title}</h1>\n'
+        f'<pre>{body}</pre>\n</body></html>\n'
+    )
+
+
+def _mode_report(spec: SubgroupExportSpec, *, tabular: bool) -> str:
     spec.assert_displacive_export_ready()
     if spec.displacive_data is not None:
         from .isodistort_cif import _validated_subgroup_sites  # noqa: PLC0415
@@ -379,6 +396,16 @@ def render_complete_modes(spec: SubgroupExportSpec) -> str:
 
     def append_superstructure(title: str, struct: Structure) -> None:
         lat = struct.lattice
+        if tabular:
+            lines.extend([
+                title,
+                f"a={lat.a:.9f}, b={lat.b:.9f}, c={lat.c:.9f}, alpha={lat.alpha:.9f}, beta={lat.beta:.9f}, gamma={lat.gamma:.9f}",
+                "atom        x               y               z             occ",
+            ])
+            for j, site in enumerate(struct, start=1):
+                xyz = " ".join(f"{float(x):15.9f}" for x in site.frac_coords)
+                lines.append(f"{site.species_string + str(j):<10} {xyz} {sum(site.species.values()):10.7f}")
+            return
         lines.extend([
             title,
             f"  a={lat.a:.5f}  b={lat.b:.5f}  c={lat.c:.5f}  alpha={lat.alpha:.5f}  beta={lat.beta:.5f}  gamma={lat.gamma:.5f}",
@@ -386,14 +413,28 @@ def render_complete_modes(spec: SubgroupExportSpec) -> str:
             *(f"{i:6d} {s.species_string:<4s} {float(s.frac_coords[0]):10.6f} {float(s.frac_coords[1]):10.6f} {float(s.frac_coords[2]):10.6f}" for i, s in enumerate(struct, start=1)),
         ])
 
-    if strain is None and spec.displacive_data is None:
+    if tabular:
+        metadata, lines = lines[4:], []
+        if spec.parent_structure is not None:
+            append_superstructure(f"Parent structure ({spec.parent_sg} {spec.parent_symbol})", spec.parent_structure)
+        lines.extend(["", "Subgroup details", *metadata])
+    if not tabular and strain is None and spec.displacive_data is None:
         append_superstructure("Lattice parameters of the supercell:", sc)
     else:
         append_superstructure("Undistorted superstructure:", sc)
         lines.append("")
         append_superstructure("Distorted superstructure:", resolve_strained_export_structure(spec))
 
-    if strain is not None:
+    structures = lines
+    lines = []
+    if tabular and strain is not None:
+        lines.extend(["", "Parent-cell strain mode definitions", "e1    e2    e3    e4    e5    e6"])
+        for mode, _, _ in strain.items():
+            lines.append(f"{strain.full_label(mode, spec.parent_symbol)} normfactor = {float(mode.normfactor):.12g}")
+            lines.append("  " + "  ".join(f"{float(v): .12g}" for v in mode.q_raw))
+        lines.extend(["", "Parent-cell strain mode amplitudes", "mode    amplitude"])
+        lines.extend(f"{strain.full_label(mode, spec.parent_symbol)}  {amp:.12g}" for mode, _, amp in strain.items())
+    elif strain is not None:
         lines.extend([
             "", "Parent-cell homogeneous strain mode definitions",
             "Parent-lattice-basis engineering order q = (E11, E22, E33, 2E23, 2E13, 2E12).",
@@ -416,6 +457,13 @@ def render_complete_modes(spec: SubgroupExportSpec) -> str:
             "  " + "  ".join(f"{n}={float(v):.10g}" for n, v in zip(ENGINEERING_VOIGT_ORDER, strain.applied_engineering_q(), strict=True)),
         ])
 
+    strain_lines = lines
+    lines = structures
+    if tabular and not spec.mode_displacements_sc:
+        lines.extend(["", "(no displacive modes available for this subgroup)", *strain_lines])
+        return "\n".join(lines) + "\n"
+    if not tabular:
+        lines.extend(strain_lines)
     lines.extend([
         "", "Displacive mode definitions (every atom in the unit cell)",
         "Mode vectors are given in unitless superlattice coordinates; the largest component of each mode is scaled to 1.0. normfactor makes the sum of squares of Cartesian changes over one primitive unit cell equal to 1.0 (Angstrom for displacive modes); rows displayed for a centered conventional cell include its centering-equivalent atoms.",
@@ -432,6 +480,8 @@ def render_complete_modes(spec: SubgroupExportSpec) -> str:
     bmat = np.asarray(sc.lattice.matrix, dtype=float)
     auth_modes = {r.key: r for r in spec.displacive_data.modes()} if spec.displacive_data is not None else {}
     amp_rows: list[str] = []
+    if tabular:
+        lines.append("atom        x        y        z        dx       dy       dz")
     for label, disp in spec.mode_displacements_sc.items():
         arr = np.asarray(disp, dtype=float)
         if arr.size == 0:
@@ -447,12 +497,28 @@ def render_complete_modes(spec: SubgroupExportSpec) -> str:
         else:
             unit, norm, as_amp = auth.raw_fractional, auth.normfactor_per_angstrom, auth.amplitude_as_angstrom
             dmax = abs(as_amp) / auth.max_amplitude_angstrom
-        lines.extend(["", f"Mode {label}  {(spec.mode_labels or {}).get(label, label)}", f"  normfactor = {norm:.6g} Angstrom^-1"])
+        pretty = (spec.mode_labels or {}).get(label, label)
+        if tabular:
+            lines.extend(["", f"{pretty} normfactor = {norm:.12g}"])
+            for j, vec in enumerate(unit, start=1):
+                if amp_rows and not np.any(vec):
+                    continue
+                atom = sc[j - 1]
+                values = " ".join(f"{float(x): .12g}" for x in (*atom.frac_coords, *vec))
+                lines.append(f"{atom.species_string + str(j):<10} {values}")
+            short = pretty[pretty.index("["):] if "[" in pretty else pretty
+            amp_rows.append(f"{short}  {as_amp:.12g}  {as_amp * scale_ap:.12g}  {dmax:.12g}")
+            continue
+        lines.extend(["", f"Mode {label}  {pretty}", f"  normfactor = {norm:.6g} Angstrom^-1"])
         for j, vec in enumerate(unit, start=1):
             if np.max(np.abs(vec)) >= 1e-10:
                 lines.append(f"  atom {j:4d}  {sc[j - 1].species_string:<4s}  ({float(vec[0]): .6f}, {float(vec[1]): .6f}, {float(vec[2]): .6f})")
         amp_rows.append(f"  {label:<16s}  As={as_amp:10.6f}  Ap={as_amp * scale_ap:10.6f}  dmax={dmax:10.6f} Angstrom")
 
+    if tabular:
+        lines.extend(["", "Displacive mode amplitudes", "mode    As        Ap        dmax",
+                      *amp_rows, *strain_lines])
+        return "\n".join(lines) + "\n"
     lines.extend(["", "Mode amplitudes (As = supercell-normalized, Ap = parent-cell-normalized)",
                   "Ap = As * sqrt(Vp/Vs); dmax is the largest Cartesian atomic displacement.", *(amp_rows or ["  (none)"])])
     return "\n".join(lines) + "\n"
@@ -635,7 +701,7 @@ def render_format(fmt: str, spec: SubgroupExportSpec) -> bytes:
     if fmt == FORMAT_ISOVIZ:
         return render_isoviz(spec).encode("utf-8")
     if fmt == FORMAT_MODES:
-        return render_complete_modes(spec).encode("utf-8")
+        return _complete_modes_html(spec).encode("utf-8")
     if fmt == FORMAT_TOPAS:
         return render_topas(spec).encode("utf-8")
     raise ValueError(f"未知格式: {fmt}")

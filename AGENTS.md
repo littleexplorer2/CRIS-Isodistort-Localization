@@ -9,12 +9,11 @@
   `webpage_info/README.md` 下载新的官网页面。未下载的列表保持空白，禁止用本地输出补。
   新的正式官网结果由采集器写入 `official_output/`，候选路径来自真实官网响应，结果只供独立比较。
   实验采集使用 `实验采集存档/`。本仓库内 `ISODISTORT/resources/isobyu/` 和 `GD/` 只读。
-- 与 CRIS 同级的 `GD/` 服从其自身规则；禁止修改 tianren 参考笔记本及
+- 独立的 `GD/` 服从其自身规则；禁止修改 tianren 参考笔记本及
   `D:\OneDrive\...` 原始数据。
 - 可改主体：`ISODISTORT/`（除 `resources/isobyu/`）。两处官网结果树的职责与隔离遵循上述约定。
 - ISODISTORT 与仓库集成测试共用根目录内的实体 `.venv`，除非用户明确要求，不重建环境。普通
-  Python 命令使用 `.\.venv\Scripts\python.exe`；本机从 OneDrive 内的解释器调用
-  WSL 会触发 `Wsl/E_ACCESSDENIED`，需要 WSL 的 ISODISTORT 命令改用根目录
+  Python 命令使用 `.\.venv\Scripts\python.exe`；需要 WSL 的 ISODISTORT 命令改用根目录
   `.\run_cris.ps1 <Python 参数>`，包括网页入口与相关测试；其依赖仍只从 `.venv`
   加载。项目仅使用该实体 `.venv`，不要另行创建环境。
 - 根部署器与仓库编排测试统一放在 `tests_repo/`；科学测试和比较工具统一放在

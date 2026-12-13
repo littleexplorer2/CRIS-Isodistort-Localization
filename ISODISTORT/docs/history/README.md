@@ -1,5 +1,14 @@
 # 说明性文档可恢复归档
 
+## 2026-12-13 四种方法改订前快照
+
+[methods-before-20261213.zip](methods-before-20261213.zip) 保存旧版论文源文件、PDF、
+算法说明、能力和审计记录。SHA-256 为
+`32cd3e7668b07596e5864d1582c4c1dfa1fa38f2cfd4a5cb5fd2a20163c14351`。
+已核对 ZIP CRC 及解压后的逐项字节。恢复时先核对包哈希，再向新的空目录解压，
+按包内 `_RECOVERY_SHA256.json` 核验每个原路径、长度和哈希。旧版只供追溯，
+现行结论见[差异与能力表](../reference_library/notes/METHODS_EVIDENCE_20261213.md)。
+
 ## 2026-10-20：Method 2 母相上下文及新增列表登记前快照
 
 [method2-context-before-20261020.zip](method2-context-before-20261020.zip)

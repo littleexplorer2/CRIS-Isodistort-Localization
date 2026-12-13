@@ -242,12 +242,12 @@ def _mode_blocks(spec: Any, layout: _AtomLayout) -> list[str]:
             lines.append(f"  {mode.index}  {amp:9.5f}  {float(strain.max_amplitude):8.5f}    {irrep_nums[str(mode.irrep_label)]} {label} ")
             lines.append("  " + "  ".join(f"{float(v):8.5f}" for v in np.asarray(mode.q_unit, dtype=float)) + " ")
 
-    lines.extend(["", "#parentatom/dispmodenum/amp/maxamp/irrepnum/modelabel/(modevector_for_each_subatom)_for_each_mode ", "!displacivemodelist "])
     disp, labels, amps = spec.mode_displacements_sc or {}, spec.mode_labels or {}, spec.amplitudes or {}
     if not disp:
         lines.append("")
         return lines
 
+    lines.extend(["", "#parentatom/dispmodenum/amp/maxamp/irrepnum/modelabel/(modevector_for_each_subatom)_for_each_mode ", "!displacivemodelist "])
     auth_modes = {row.key: row for row in auth_rows}
     stem_to_idx = {stem: i for i, (stem, _) in enumerate(layout.types, start=1)}
     n_child = len(layout.child_type_idx)

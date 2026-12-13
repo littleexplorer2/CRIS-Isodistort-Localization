@@ -19,7 +19,10 @@ from backend.models.iso_mode_models import (
     validate_microscopic_mode_source,
     validate_signed_cartesian_columns,
 )
-from backend.utils.lattice import as_fraction, centering_primitive_matrix
+from backend.utils.lattice import (
+    as_fraction, centering_primitive_matrix, determinant, inverse, rational_matrix,
+    real_translation_character_sign, wavevector_translation_phases,
+)
 from backend.utils.opd_format import k_star_fraction_vectors, resolve_active_k_star_coordinates
 from backend.wrappers import BushMode, DistortionMode, MicroscopicDomainExtensionEvidence, SubgroupInfo
 from backend.wrappers.iso_wrapper import (
@@ -120,6 +123,81 @@ def _snap_to_exact_translation(parent_delta: np.ndarray, lattice: _ExactTranslat
 
 def _has_exact_unit_phase(k_arms: Sequence[Sequence[Fraction]], translation: Sequence[Fraction]) -> bool:
     return all(sum(Fraction(arm[i]) * Fraction(translation[i]) for i in range(3)).denominator == 1 for arm in k_arms)
+
+
+def _common_character(arms, translation, *, signed: bool) -> int:
+    """One real displacement can be transported only by a common real phase."""
+    if _has_exact_unit_phase(arms, translation):
+        return 1
+    if signed:
+        try:
+            if all(real_translation_character_sign(k, translation) == -1 for k in arms):
+                return -1
+        except ValueError:
+            return 0
+    return 0
+
+
+def _project_printed_column(arrows, half_steps, translations, arms):
+    """Least-squares reconstruction on one translation orbit, one source column.
+
+    The phase tuples distinguish characters even for a centered parent.
+    Conjugates are required for a real field. Only accept the orthogonal
+    projection when every transported print interval contains it.
+    """
+    phases = set()
+    for arm in arms:
+        values = wavevector_translation_phases(arm, translations)
+        for sign in (1, -1):
+            phases.add(tuple((sign * v) % 1 for v in values))
+    if not phases or not translations:
+        raise ValueError("a nonempty character system is required")
+    basis = np.exp(2j * np.pi * np.asarray(sorted(phases), dtype=float).T)
+    count = len(translations)
+    # Reduced arguments in [0, 2π], two complex dot products of lengths
+    # N and r, plus the phase evaluation. This guard covers roundoff only.
+    eps = 32 * (count + len(phases)) * np.finfo(float).eps
+    if np.max(np.abs(basis.conj().T @ basis / count - np.eye(len(phases)))) > eps:
+        raise ValueError("translation characters are not orthogonal on this orbit")
+    projected = basis @ (basis.conj().T @ arrows / count)
+    noise = eps * max(1.0, float(np.max(np.abs(arrows))))
+    # Exact rows (integer/rational tokens) are equality constraints.
+    # The character columns all have the same norm. The minimum-norm
+    # coefficient correction thus minimizes the change in sample space.
+    for axis in range(arrows.shape[1]):
+        exact = half_steps[:, axis] == 0
+        error = arrows[exact, axis] - projected[exact, axis]
+        if np.any(np.abs(error) > noise):
+            correction = np.linalg.lstsq(basis[exact], error, rcond=None)[0]
+            projected[:, axis] += basis @ correction
+    if not np.isfinite(projected).all() or np.max(np.abs(projected.imag)) > noise:
+        raise ValueError("real character projection is not numerically resolved")
+    if np.any(np.abs(projected.real - arrows) > half_steps + noise):
+        raise ValueError("mode character projection falls outside ISO print precision")
+    # Retain exact zeros and rational source entries.
+    return np.where(np.abs(projected.real - arrows) <= noise, arrows, projected.real)
+
+
+def _translation_orbits(positions, indices, parent_lattice, child_basis, tolerance):
+    """Certify each complete set of parent translations modulo the child cell."""
+    basis = rational_matrix(child_basis)
+    order = abs(determinant(basis) / determinant(parent_lattice.basis))
+    if order.denominator != 1:
+        raise ValueError("nonintegral child translation index")
+    dual = tuple(zip(*inverse(basis), strict=True))
+    remaining = set(indices)
+    while remaining:
+        start = min(remaining)
+        orbit = {}
+        for j in sorted(remaining):
+            t = _snap_to_exact_translation(positions[j] - positions[start], parent_lattice, tolerance)
+            if t is not None:
+                orbit[j] = t
+        residues = {tuple(v % 1 for v in wavevector_translation_phases(t, dual)) for t in orbit.values()}
+        if len(residues) != order or len(orbit) != order:
+            raise ValueError("incomplete or duplicate translation orbit for mode reconstruction")
+        remaining.difference_update(orbit)
+        yield list(orbit), list(orbit.values())
 
 
 def verify_mapped_microscopic_columns(
@@ -249,6 +327,7 @@ class DistortionMapper:
             op_data.append((np.eye(3), np.zeros(3)))
 
         result: dict[str, np.ndarray] = {}
+        translation_groups = {}
         for mode in modes:
             key = str(mode.amplitude_key or mode.irrep_label)
             if not key:
@@ -309,17 +388,30 @@ class DistortionMapper:
                 if not bushes:
                     continue
                 reps: list[tuple[np.ndarray, np.ndarray]] = []
-                for b in bushes:
+                radii = []
+                reconstruct = (
+                    prov is not None and p_tlat is not None and bool(active_k)
+                    and prov.source_active_k_resolution_kind == "exact_column_support"
+                    and mode.microscopic_domain_extension is None
+                    and any(any(row) for row in prov.source_component_half_steps)
+                )
+                if reconstruct and len(bushes) != len(prov.source_component_half_steps):
+                    raise ValueError("ISO print precision does not cover this orbit")
+                for row_index, b in enumerate(bushes):
                     if len(b.displacements) != 1:
                         raise ValueError("DISPLAY BUSH displacement columns must be split before child-cell mapping")
                     pt, arrow = self._resolve_rep_point(b, structure, p_indices, site_info=sinfo), np.asarray(b.displacements[0], dtype=float)
                     if pt.shape != (3,) or arrow.shape != (3,):
                         raise ValueError("BUSH point and displacement must be 3-vectors")
                     reps.extend((pt @ rot.T + tr, arrow @ rot.T) for rot, tr in op_data)
+                    if reconstruct:
+                        half = np.asarray(prov.source_component_half_steps[row_index], dtype=float)
+                        radii.extend(half @ np.abs(rot.T) for rot, _ in op_data)
 
                 g_children = [i for i, pi in enumerate(child_parent_idx) if pi in p_set]
                 if not g_children:
                     continue
+                half_steps = np.zeros_like(parent_arrows) if reconstruct else None
                 rep_pts, rep_arrows = np.asarray([p for p, _ in reps], dtype=float), np.asarray([a for _, a in reps], dtype=float)
                 diff = child_as_parent[g_children][:, None, :] - rep_pts[None, :, :]
                 t_delta = diff @ t_inv
@@ -328,7 +420,9 @@ class DistortionMapper:
                 else:
                     hit_sub = np.array([[float(t_metric.get_distance_and_image(t_delta[ci, ri], np.zeros(3))[0]) <= cartesian_tolerance for ri in range(len(reps))] for ci in range(len(g_children))], dtype=bool)
 
-                hit_phase = np.zeros_like(hit_sub)
+                # Certified arm support can be a superset. A sign is safe only
+                # if it holds for *every* arm, including all conjugates.
+                signs = hit_sub.astype(np.int8)
                 if phase_arms and p_tlat is not None:
                     p_cart = np.asarray(p_tlat.metric.matrix, dtype=float)
                     p_delta = diff @ p_tlat.inverse
@@ -342,24 +436,46 @@ class DistortionMapper:
                                 dlcm = math.lcm(ab[0].denominator, ab[1].denominator, ab[2].denominator)
                                 num_rows.append([int(x * dlcm) for x in ab])
                                 dens.append(dlcm)
-                            ok = np.all((p_int[pr, pc].astype(np.int64) @ np.asarray(num_rows, dtype=np.int64).T) % np.asarray(dens, dtype=np.int64) == 0, axis=1)
-                            hit_phase[pr[ok], pc[ok]] = True
+                            coefficients = p_int[pr, pc]
+                            bound = int(np.max(np.abs(coefficients))) * max(sum(map(abs, row)) for row in num_rows)
+                            safe = max(bound, *dens, *(abs(x) for row in num_rows for x in row)) < 2**62
+                            dtype = np.int64 if safe else object
+                            integers = coefficients.astype(dtype) if safe else np.array(
+                                [[int(x) for x in row] for row in coefficients], dtype=object)
+                            denominators = np.asarray(dens, dtype=dtype)
+                            phases = (integers @ np.asarray(num_rows, dtype=dtype).T) % denominators
+                            unit = np.all(phases == 0, axis=1)
+                            signs[pr[unit], pc[unit]] = 1
+                            if active_k:
+                                opposite = np.all(2 * phases == denominators, axis=1)
+                                signs[pr[opposite], pc[opposite]] = -1
                     else:
                         rr, rc = np.nonzero(~hit_sub)
                         for ci, ri in zip(rr.tolist(), rc.tolist(), strict=True):
-                            if (et := _snap_to_exact_translation(diff[ci, ri], p_tlat, cartesian_tolerance)) is not None and _has_exact_unit_phase(phase_arms, et):
-                                hit_phase[ci, ri] = True
+                            if (et := _snap_to_exact_translation(diff[ci, ri], p_tlat, cartesian_tolerance)) is not None:
+                                signs[ci, ri] = _common_character(phase_arms, et, signed=bool(active_k))
 
-                matched = hit_sub | hit_phase
                 for ci, cidx in enumerate(g_children):
-                    cols = np.flatnonzero(matched[ci])
+                    cols = np.flatnonzero(signs[ci])
                     if cols.size == 0:
                         raise ValueError(f"DISPLAY BUSH table does not cover child atom {cidx} in Wyckoff orbit {letter!r}")
-                    m_arrows = rep_arrows[cols]
+                    m_arrows = rep_arrows[cols] * signs[ci, cols, None]
                     ref = m_arrows[0]
                     if cols.size > 1 and float(np.max(np.linalg.norm((m_arrows[1:] - ref) @ parent_lat, axis=1))) > cartesian_tolerance:
                         raise ValueError(f"DISPLAY BUSH representatives assign conflicting arrows to child atom {cidx}")
                     parent_arrows[cidx], assigned[cidx] = ref, True
+                    if half_steps is not None:
+                        half_steps[cidx] = radii[cols[0]]
+                if half_steps is not None:
+                    cache_key = (psg, tuple(g_children))
+                    if cache_key not in translation_groups:
+                        translation_groups[cache_key] = tuple(_translation_orbits(
+                            child_as_parent, g_children, p_tlat, prov.source_subgroup_basis, cartesian_tolerance,
+                        ))
+                    for indices, translations in translation_groups[cache_key]:
+                        parent_arrows[indices] = _project_printed_column(
+                            parent_arrows[indices], half_steps[indices], translations, phase_arms,
+                        )
 
             if not np.any(assigned):
                 raise ValueError(f"DISPLAY BUSH mode {key!r} did not map to any child atom")

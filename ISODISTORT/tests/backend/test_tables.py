@@ -36,6 +36,14 @@ def test_dt_unchanged():
     out = official_kparams_to_iso(139, "DT", ["1/4"], iso_kp)
     assert out == ["1/4"]
 
+def test_unlisted_parameterized_point_uses_the_iso_affine_basis():
+    from backend.tables.kpoints_official import official_special_k_coords
+
+    assert official_special_k_coords(221, "DT", ["0", "a", "0"], ["1/7"]) == ["0", "1/7", "0"]
+    assert official_special_k_coords(1, "GP", ["b+g", "a+g", "a+b"], ["1/7", "2/7", "3/7"]) == ["5/7", "4/7", "3/7"]
+    assert official_special_k_coords(1, "GP", ["1/7", "2/7", "3/7"], ["1/7", "2/7", "3/7"]) == ["1/7", "2/7", "3/7"]
+
+
 def test_no_override_passthrough():
     iso_kp = KPointInfo(
         label="Z", coordinates=["0", "0", "1/2"], parameters=[], is_special=True

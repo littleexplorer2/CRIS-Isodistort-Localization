@@ -24,7 +24,7 @@ py -3.10 setup_cris.py install --project isodistort
 .\run_cris.ps1 ISODISTORT\main_web.py
 ```
 
-它从根 `.venv` 读取依赖，并用记录的基础 Python 启动 WSL，避免本机曾出现的 OneDrive/venv 启动限制。无需激活虚拟环境。终端会显示实际 URL 并尝试打开浏览器；通常从 `http://127.0.0.1:8000/` 开始，端口占用时寻找空闲端口，以终端地址为准。
+它从根 `.venv` 读取依赖，并用记录的基础 Python 启动 WSL，项目根目录从启动脚本的位置推导。无需激活虚拟环境。终端会显示实际 URL 并尝试打开浏览器；通常从 `http://127.0.0.1:8000/` 开始，端口占用时寻找空闲端口，以终端地址为准。
 
 在网页中：
 
@@ -149,9 +149,16 @@ Method 1–4 都提供 **Filter**、排序及筛选表下载。`Show filtered ro
 ```text
 subgroup.cif                子群结构和模式元数据，可交给 VESTA
 data.isoviz                 IsoVIZ 交互输入
-Complete modes details.txt  本地完整模式文本；官网对应材料通常是 HTML
+Complete modes details.html 本地生成的完整模式详情，可离线打开
 topas.str                   TOPAS 结构输入
 ```
+
+`modes` 仍是完整模式详情的格式键。新文件采用 UTF-8 HTML，数值表在 `pre` 中，
+含本地来源标记，无外部脚本。读取旧存档时，验证工具仍识别历史 TXT。
+依赖原 TXT 文件名的脚本需更新。字段、单位、零位移和超空间分支见
+[四种导出格式](docs/reference_library/notes/EXPORT_FORMATS_20261213.md)。
+参数点的波矢按 ISO 给出的仿射坐标和有序星臂展开。若方向代号被截短且不能唯一反查，
+列表仍可显示该行，依赖该选择器的求解或导出会拒绝执行。
 
 ZIP 名形如 `isodistort_method2.zip`。Method 1 候选目录形如 `GM1+_P1_SG139/`，Method 2 形如 `LD1_C1/`；这些只是命名示例，不代表本次必有该候选。Method 3 先有 `M3-<摘要>/` 案例目录，再含候选目录。短名冲突时追加完整身份摘要，不能用目录名代替科学身份。
 

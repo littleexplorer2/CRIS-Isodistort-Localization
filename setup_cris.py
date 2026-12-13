@@ -752,8 +752,8 @@ def _check_wsl(report: DoctorReport) -> bool:
         output or "WSL shell check failed",
         (
             "Run this doctor through .\\run_cris.ps1 setup_cris.py doctor "
-            "--project isodistort; the OneDrive .venv Python process is denied "
-            "WSL access and administrator rights do not fix that process-path restriction."
+            "--project isodistort; the current Python process was denied "
+            "WSL access. Check the launcher and WSL policy."
             if _is_wsl_access_denied(output)
             else "Set a working default Linux distribution and retry."
         ),

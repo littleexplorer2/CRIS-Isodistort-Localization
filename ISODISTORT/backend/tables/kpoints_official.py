@@ -123,6 +123,14 @@ def official_kparams_to_iso(parent_sg: int,
     return converted
 
 
+def iso_star_coordinates(point: KPointInfo, values: Sequence[str] | None) -> tuple[tuple[str, ...], ...]:
+    """Evaluate every arm with the same ordered ISO variables, including offsets."""
+    if len(point.parameters) != len(values or ()):
+        raise ValueError("ISO k parameter count does not match the wavevector")
+    return tuple(tuple(str(Fraction(_substitute_k_component(c, point.parameters, values or ())))
+                       for c in arm) for arm in (point.star or (point.coordinates,)))
+
+
 def official_special_k_coords(
     parent_sg: int,
     k_label: str,
@@ -143,7 +151,11 @@ def official_special_k_coords(
             return [str(c).strip() for c in coords]
         values = [str(v).strip() for v in (k_parameters or [])]
         return [_substitute_k_component(c, params, values) for c in coords]
-    return [str(c) for c in (fallback or [])]
+    coords = [str(c) for c in (fallback or [])]
+    names = k_coordinate_parameters(coords)
+    if names and k_parameters:
+        return [_substitute_k_component(c, names, k_parameters) for c in coords]
+    return coords
 
 
 def _substitute_k_component(

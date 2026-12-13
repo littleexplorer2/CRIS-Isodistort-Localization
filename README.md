@@ -8,10 +8,10 @@ ISODISTORT 的独立比较工具位于 `ISODISTORT/tests/validation/`，用于�
 
 ## 已有环境：直接开始
 
-已安装依赖时，可在 PowerShell 中进入桌面上的 CRIS 工作区并启动 ISODISTORT。
+本机将三个项目平行放在 `E:\CRIS`、`E:\CRIS_REA` 和 `E:\CRIS_download`。其他机器可整体改用另一父目录。已安装依赖时，在 PowerShell 进入实际的 CRIS 目录。
 
 ```powershell
-Set-Location -LiteralPath (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'CRIS')
+Set-Location -LiteralPath 'E:\CRIS'
 .\run_cris.ps1 setup_cris.py doctor --project isodistort
 .\run_cris.ps1
 ```
@@ -85,7 +85,7 @@ py -3.10 setup_cris.py install
 
 诊断的 `PASS` 表示该项部署检查通过，`WARN` 需按提示判断，`FAIL` 表示运行条件未满足。有 `FAIL` 时退出码为 1；仅 `PASS/WARN` 时为 0。可加 `--json` 输出机器报告。部署检查通过不等于科学结果已通过验证。
 
-`run_cris.ps1` 从 `.venv/pyvenv.cfg` 找到基础 Python，再加载实体 `.venv` 内的依赖，以避开本机曾出现的 OneDrive/WSL 启动限制。它不创建另一套环境，也不要求先激活 `.venv`。需要 WSL 的网页、脚本和测试统一使用这个入口。
+`run_cris.ps1` 从 `.venv/pyvenv.cfg` 找到基础 Python，再加载实体 `.venv` 内的依赖，以隔离 WSL 启动进程与项目依赖。它不创建另一套环境，也不要求先激活 `.venv`。需要 WSL 的网页、脚本和测试统一使用这个入口。
 
 若 PowerShell 的执行策略阻止启动本地脚本，可运行：
 
@@ -98,13 +98,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1
 在与目标机器相同的操作系统、CPU 架构和 Python 版本上先下载依赖：
 
 ```powershell
-py -3.10 setup_cris.py download --wheelhouse C:\cris-wheels
+py -3.10 setup_cris.py download --wheelhouse E:\cris-wheels
 ```
 
 把完整目录复制到离线机器，再在 CRIS 根目录执行：
 
 ```powershell
-py -3.10 setup_cris.py install --wheelhouse C:\cris-wheels
+py -3.10 setup_cris.py install --wheelhouse E:\cris-wheels
 ```
 
 开发环境在两条命令中都加 `--dev`。默认下载兼容 wheel，支持源码构建的部署可使用 `--allow-source`。在 Windows 上还需单独准备 WSL。
@@ -126,7 +126,8 @@ CRIS/
     docs/                               使用之外的计划、证据、理论与清单
     output/                             本地运行和验证产物
   tests_repo/                           仓库部署、架构与打包检查
-CRIS_download/                          同级的独立官网采集工作区
+CRIS_REA/                               同级研究工作区，分支 codex/cris-rea
+CRIS_download/                          同级官网采集工具，分支 codex/cris-download，数据仅在本机
   experiment_data/                      只读实验输入
   webpage_info/                         官网页面存档
   output_compare/                       官网历史输出（只读）
@@ -140,7 +141,7 @@ CRIS_download/                          同级的独立官网采集工作区
 - **机器验证报告**：放在 `ISODISTORT/output/validation/`；正式操作见[手工验证说明](ISODISTORT/docs/MANUAL_VALIDATION.md)。
 - **官网采集与实验**由同级工作区负责。采集技能与命令见 [CRIS_download](../CRIS_download/README.md)。
 
-GD 的转换器可从同级 `CRIS` 调用 ISODISTORT 的会话接口，GD 的拟合使用自身 Python 环境。项目根目录由入口文件位置推导。移动后请核对快捷方式目标和 `.venv/pyvenv.cfg` 中的基础解释器。
+GD 可放在其他目录。用本项目的 run_cris.ps1 启动 isodistort_to_gd.py 时，启动器将 CRIS_ROOT 传给子进程，退出即恢复。GD 拟合仍使用自身 Python 环境。项目根目录由入口文件位置推导。移动后请核对快捷方式目标和 `.venv/pyvenv.cfg` 中的基础解释器。
 
 仓库命令统一使用 `run_cris.ps1` 或 `.\.venv\Scripts\python.exe -m <模块>`。如果迁移后 `pip.exe` 或 `pytest.exe` 仍指向旧解释器，可用 `.\.venv\Scripts\python.exe -m pip` 或 `.\.venv\Scripts\python.exe -m pytest`。需要重建环境时，可使用根安装器的 `--recreate`。
 

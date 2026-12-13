@@ -6,12 +6,16 @@
 
 ## 工程检查
 
+GD 未与 CRIS 平行放置时，运行门禁前将 GD_ROOT 设为实际的 GD 根目录。启动器会为转换器设置当前检出的 CRIS_ROOT。
+
 在 CRIS 根目录运行以下命令。若 PowerShell 执行策略阻止脚本运行，可给本次调用使用 `-ExecutionPolicy Bypass`。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m pytest tests_repo -q --tb=line
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m pytest ISODISTORT/tests -q --tb=line
-.\.venv\Scripts\python.exe -m pytest ..\GD\tests_dev\test_isodistort_to_gd.py -q --tb=line
+Set-Location -LiteralPath 'E:\CRIS'
+$env:GD_ROOT = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'GD'
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m pytest tests_repo -q --tb=line
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m pytest ISODISTORT/tests -q --tb=line
+.\run_cris.ps1 -m pytest (Join-Path $env:GD_ROOT 'tests_dev\test_isodistort_to_gd.py') -q --tb=line
 git -c core.safecrlf=false diff --check
 ```
 
@@ -65,8 +69,8 @@ Method 3/4 旧机器清单已撤销可执行案例；完整旧文件只在历史
 本地独立求解、导出并冻结之后，才可以调用公共只读比较入口：
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.validation compare --local "<本地冻结CIF>" --reference "<官网CIF>" --json
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.validation batch --local-dir "<本地目录>" --reference-dir "<官网目录>" --json
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.validation compare --local "<本地冻结CIF>" --reference "<官网CIF>" --json
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.validation batch --local-dir "<本地目录>" --reference-dir "<官网目录>" --json
 ```
 
 母相、方法、k/nmod、IR/OPD、完整子群身份、单位/坐标/归一化、实际外部读取、配置/源码/依赖
@@ -81,8 +85,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.
 解析/调用错误退出码为 2。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.validation compare --local "<本地冻结CIF>" --reference "<官网CIF>" --reference-sha256 "<独立登记SHA256>" --strict --json
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.validation batch --local-dir "<本地目录>" --reference-dir "<官网目录>" --hash-manifest "<参考相对路径到可信SHA256的JSON>" --strict --json
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.validation compare --local "<本地冻结CIF>" --reference "<官网CIF>" --reference-sha256 "<独立登记SHA256>" --strict --json
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\run_cris.ps1 -m tests.validation batch --local-dir "<本地目录>" --reference-dir "<官网目录>" --hash-manifest "<参考相对路径到可信SHA256的JSON>" --strict --json
 ```
 
 `tests/validation/backend/provenance/` 提供共享文件快照、哈希、运行环境及原子 JSON 写入服务；

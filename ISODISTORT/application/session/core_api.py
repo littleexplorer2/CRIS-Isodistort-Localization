@@ -101,7 +101,7 @@ from backend.utils.lattice import (
     reduce_monoclinic_triclinic_basis,
     same_lattice_in_point_group_orbit,
 )
-from backend.utils.opd_format import _centering_letter, format_k_active
+from backend.utils.opd_format import _centering_letter
 from backend.utils.parent_header import parent_wyckoff_display
 from backend.utils.schoenflies import hm_symbol, schoenflies_symbol
 from backend.utils.text_parser import parse_basis_token, parse_fraction
@@ -499,10 +499,12 @@ class IsoDistort:
             return
         tagged = list(official_kparams)
         for sg in subgroups:
-            sg.k_parameters = tagged
+            sg.k_parameters = list(tagged)
             if coords := official_special_k_coords(int(sg.parent_sg or 0), sg.k_point_label or "", sg.k_coordinates or [], tagged):
+                if sg.k_coordinates and coords != sg.k_coordinates:
+                    raise ValueError("Coordinate convention change would alter the selected ISO k vector")
                 sg.k_coordinates = coords
-            sg.k_active_raw = format_k_active(sg.opd_dir_raw or "", sg.k_coordinates or ["0", "0", "0"], sg.parent_sg or None, None)
+            # Keep the source arm order already resolved in the ISO coordinate frame.
 
     def _scope_species(self, type_name: str, *, scope: dict | None = None) -> set[str]:
         all_sp = set(self.species())
@@ -532,7 +534,7 @@ class IsoDistort:
         return "monoclinic axes a(b)c, monoclinic cell choice 1, orthorhombic axes abc, origin choice 2, hexagonal axes, SSG standard setting"
 
     def _canonicalize_subgroup_cells(self, subgroups: list) -> None:
-        """Apply official ISODISTORT / ITA Vol. A §9.3 monoclinic & triclinic cell reduction."""
+        """Reduce the child cell within the allowed Hall-setting class."""
         lat = getattr(getattr(self, "structure", None), "lattice", None)
         if lat is None:
             return
@@ -861,7 +863,7 @@ class IsoDistort:
             for kp in kps:
                 if (entry := override.get(kp.label.strip())) is not None:
                     kp.kovalev, kp.coordinates = entry[0], list(entry[1])
-                    kp.parameters = sorted({c for c in entry[1] if re.search(r"[a-zA-Z]", c)})
+                    kp.parameters = list(entry[2])
                     kp.is_special = not kp.parameters
         return kps
 

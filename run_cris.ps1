@@ -30,7 +30,7 @@ if ($args.Count -eq 0) {
     $pythonArguments = @($args)
 }
 
-$environmentNames = @("VIRTUAL_ENV", "PYTHONNOUSERSITE", "PYTHONPATH", "PATH")
+$environmentNames = @("CRIS_ROOT", "VIRTUAL_ENV", "PYTHONNOUSERSITE", "PYTHONPATH", "PATH")
 $originalEnvironment = @{}
 foreach ($name in $environmentNames) {
     $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, "Process")
@@ -38,9 +38,8 @@ foreach ($name in $environmentNames) {
 
 $pythonExitCode = 1
 try {
-    # On OneDrive installations, a Python executable whose image is inside the
-    # CRIS directory can receive Wsl/E_ACCESSDENIED. Start the recorded base
-    # Python outside the repository while loading packages from CRIS/.venv.
+    # Resolve sibling projects from this checkout even if the caller is elsewhere.
+    $env:CRIS_ROOT = $crisRoot
     $env:VIRTUAL_ENV = $venvRoot
     $env:PYTHONNOUSERSITE = "1"
     $pythonPathEntries = @($sitePackages, (Join-Path $crisRoot "ISODISTORT"))

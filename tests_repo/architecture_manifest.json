@@ -143,6 +143,7 @@
   "external_consumers": [
     {
       "path": "../GD/isodistort_to_gd.py",
+      "root_environment": "GD_ROOT",
       "required": false,
       "session_factories": [
         "application.session.IsoDistort"

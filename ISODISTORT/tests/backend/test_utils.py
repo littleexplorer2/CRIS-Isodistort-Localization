@@ -27,6 +27,7 @@ from backend.utils.lattice import multiply
 from backend.utils.lattice import rational_matrix
 from backend.utils.lattice import real_translation_character_sign
 from backend.utils.lattice import same_lattice
+from backend.utils.lattice import translation_lattice_from_cosets
 from backend.utils.lattice import wavevector_translation_phases
 from backend.utils.opd_format import active_k_star_coordinates
 from backend.utils.opd_format import format_k_active
@@ -1337,3 +1338,47 @@ def test_reduce_monoclinic_triclinic_basis_preserves_volume_obtuse_angle_and_con
     l_orig = np.asarray(tri_skew, dtype=float) @ parent_lat
     l_tri = np.asarray([[float(v) for v in row] for row in tri_red]) @ parent_lat
     assert sum(np.linalg.norm(v) for v in l_tri) < sum(np.linalg.norm(v) for v in l_orig)
+
+
+def test_all_hall_settings_preserve_products_metric_and_translation_duality():
+    """Use exact twelfths for affine translations after checking reconstruction."""
+    numbers = set()
+    for hall in range(1, 531):
+        db = spglib.get_symmetry_from_database(hall)
+        numbers.add(spglib.get_spacegroup_type(hall).number)
+        rotations = db["rotations"].astype(np.int64)
+        nums = np.rint(12 * db["translations"]).astype(np.int64)
+        # Database rational reconstruction only. Later equations are integral.
+        assert np.max(np.abs(nums / 12 - db["translations"])) < 1e-12, hall
+        identity = np.eye(3, dtype=np.int64)
+        pure = nums[np.all(rotations == identity, axis=(1, 2))]
+        basis = translation_lattice_from_cosets(
+            [tuple(Fraction(int(v), 12) for v in t) for t in pure])
+        assert abs(determinant(basis)) * len(pure) == 1
+        for k in [(1, 0, 0), (1, 1, 0), (1, 1, 1), (2, -1, 3)]:
+            phases = wavevector_translation_phases(k, basis)
+            assert all(p.denominator == 1 for p in phases) == bool(np.all((pure @ k) % 12 == 0))
+        # Distinct Seitz operations and every ordered pair modulo Z^3.
+        def keys(rots, translations):
+            return {tuple(row) for row in np.column_stack((rots.reshape(-1, 9), translations % 12))}
+        original = keys(rotations, nums)
+        assert len(original) == len(nums)
+        metric = sum(r.T @ r for r in rotations)
+        for r, t in zip(rotations, nums, strict=True):
+            assert keys(r @ rotations, nums @ r.T + t) == original, hall
+            assert np.array_equal(r.T @ metric @ r, metric)
+            assert abs(determinant(rational_matrix(r.tolist()))) == 1
+    assert numbers == set(range(1, 231))
+
+
+def test_real_and_axial_fields_and_tensor_strain_under_inversion():
+    # An inversion fixes all symmetric strains, reverses polar displacements
+    # and preserves axial rotations. Time reversal changes the magnetic sign.
+    r = -np.eye(3, dtype=int)
+    v = np.array([1, -2, 3])
+    e = np.outer(v, v)
+    assert np.array_equal(r @ e @ r.T, e)
+    assert np.array_equal(r @ v, -v)
+    axial = int(determinant(rational_matrix(r.tolist()))) * (r @ v)
+    assert np.array_equal(axial, v)
+    assert np.array_equal(-axial, -v)

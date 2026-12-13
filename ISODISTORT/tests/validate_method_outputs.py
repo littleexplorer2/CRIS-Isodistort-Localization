@@ -59,8 +59,17 @@ CORE_LOCAL_FILES = (
     "subgroup.cif",
     "data.isoviz",
     "topas.str",
-    "Complete modes details.txt",
+    "Complete modes details.html",
 )
+
+
+def local_details_path(folder: Path) -> Path:
+    """Read archived plain text only if there is no current HTML report."""
+    current = folder / CORE_LOCAL_FILES[-1]
+    historical = current.with_suffix(".txt")
+    return historical if not current.exists() and historical.is_file() else current
+
+
 LIVE12_CHECKPOINT_SCHEMA = 4
 ISO_DATA_BASENAMES = (
     "const.dat",
@@ -1738,7 +1747,8 @@ def _add_issue(
 
 
 def _check_formats(summary: AuditSummary, case: str, candidate: str, folder: Path, parametric: bool) -> None:
-    for name in CORE_LOCAL_FILES:
+    details = local_details_path(folder)
+    for name in (*CORE_LOCAL_FILES[:-1], details.name):
         path = folder / name
         if not path.is_file():
             _add_issue(summary, "error", "missing-local-format", case, candidate, f"missing {name}")
@@ -1749,7 +1759,10 @@ def _check_formats(summary: AuditSummary, case: str, candidate: str, folder: Pat
     markers = {
         "data.isoviz": ("!isoversion", "!atomcoordlist"),
         "topas.str": ("space_group", "'{{{distorted parameters"),
-        "Complete modes details.txt": ("Complete modes details", "Subgroup:"),
+        details.name: (
+            ("<pre>", "Subgroup details", "Undistorted superstructure", "Distorted superstructure", "</pre>")
+            if details.suffix == ".html" else ("Complete modes details", "Subgroup:")
+        ),
     }
     for name, required in markers.items():
         path = folder / name
@@ -1757,6 +1770,10 @@ def _check_formats(summary: AuditSummary, case: str, candidate: str, folder: Pat
             continue
         text = path.read_text(encoding="utf-8-sig", errors="replace")
         missing = [marker for marker in required if marker not in text]
+        if name == details.name and details.suffix == ".html" and "Displacive mode definitions" not in text:
+            cif = folder / "subgroup.cif"
+            if not cif.is_file() or not re.search(r"(?m)^_iso_displacivemode_number\s+0\s*$", cif.read_text(encoding="utf-8-sig")):
+                missing.append("Displacive mode definitions")
         if missing:
             _add_issue(
                 summary,
@@ -1768,7 +1785,6 @@ def _check_formats(summary: AuditSummary, case: str, candidate: str, folder: Pat
             )
     if not parametric:
         return
-    details = folder / "Complete modes details.txt"
     if details.is_file():
         text = details.read_text(encoding="utf-8-sig", errors="replace")
         if _count_local_displacive_modes(text) == 0:
@@ -1778,7 +1794,7 @@ def _check_formats(summary: AuditSummary, case: str, candidate: str, folder: Pat
                 "empty-parametric-modes",
                 case,
                 candidate,
-                "Complete modes details.txt contains no displacive parameter-k modes",
+                f"{details.name} contains no displacive parameter-k modes",
             )
     isoviz = folder / "data.isoviz"
     if isoviz.is_file():
@@ -1815,6 +1831,11 @@ def _count_local_displacive_modes(text: str) -> int:
     displacive block.  Counting every line that begins with ``Mode`` therefore
     overstates the microscopic basis whenever strain modes are present.
     """
+    if "<pre>" in text:
+        section = html.unescape(text.split("<pre>", 1)[1].split("</pre>", 1)[0])
+        section = section.partition("Displacive mode definitions")[2]
+        section = section.partition("Displacive mode amplitudes")[0].partition("Parent-cell strain mode definitions")[0]
+        return len(re.findall(r"(?m)^\S.*?\s+normfactor\s*=\s*[-+0-9.]", section))
     section_match = re.search(
         r"(?m)^(?:Displacive mode definitions|Mode definitions)\b.*$",
         text,
@@ -2015,7 +2036,7 @@ def _compare_mode_counts(
             error["message"],
         )
         return
-    details = local_folder / "Complete modes details.txt"
+    details = local_details_path(local_folder)
     if not details.is_file():
         return
     local_text = details.read_text(encoding="utf-8-sig", errors="replace")

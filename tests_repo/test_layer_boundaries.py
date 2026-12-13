@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -333,8 +334,11 @@ def test_external_consumer_gate_preserves_public_contracts_and_unrelated_private
 
 @pytest.mark.parametrize("consumer", MANIFEST.get("external_consumers", []), ids=lambda item: item["path"])
 def test_registered_external_consumers_use_public_session_contracts(consumer):
+    configured = os.environ.get(consumer.get("root_environment", ""), "").strip()
     path = (ROOT / consumer["path"]).resolve()
-    if not path.is_file() and not consumer.get("required", True):
+    if configured:
+        path = Path(configured).expanduser().resolve() / path.name
+    if not path.is_file() and not configured and not consumer.get("required", True):
         pytest.skip(f"Optional sibling consumer is unavailable: {path}")
     assert path.is_file(), path
     if consumer.get("forbid_private_session_members"):

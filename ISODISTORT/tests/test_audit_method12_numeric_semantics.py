@@ -84,6 +84,25 @@ def _dataset(
         },
     )
 
+def test_centered_cell_norm_uses_one_primitive_copy_and_rejects_double_scaling() -> None:
+    from fractions import Fraction
+
+    atoms = [numeric.Atom("Eu", np.array(pos)) for pos in ([0., 0., 0.], [.5, .5, 0.])]
+    key = "gm1+[eu:dsp]a1(a)"
+    field = np.array([[.25, 0., 0.], [.25, 0., 0.]])
+    dataset = _dataset(atoms, {key: field})
+    transform = numeric.DatasetSettingTransform(
+        matrix=tuple(tuple(Fraction(int(i == j)) for j in range(3)) for i in range(3)),
+        origin_shift=(Fraction(0),) * 3,
+        centering_multiplicity=2,
+    )
+    for scale, expected in [(1., "pass"), (2 ** -.5, "fail")]:
+        observed = _dataset(atoms, {key: field * scale})
+        result = numeric.compare_mode_datasets(
+            dataset, observed, setting_transform=transform, require_unit_norm=True)
+        assert result["status"] == expected
+
+
 def test_global_sign_and_degenerate_rotation_are_semantically_equivalent() -> None:
     atoms = [
         numeric.Atom("Eu", np.array([0.0, 0.0, 0.0])),
@@ -167,6 +186,33 @@ def test_topas_parser_composes_shared_displacement_aliases(tmp_path: Path) -> No
         next(iter(left.modes.values())).vectors,
         next(iter(right.modes.values())).vectors,
     )
+
+def test_modes_report_uses_reference_lattice_even_with_nonzero_strain(tmp_path):
+    from tests.audit_method12_numeric_semantics import parse_local_modes_text
+    from tests.validate_method_outputs import local_details_path
+
+    old = tmp_path / "Complete modes details.txt"
+    old.write_text("historical", encoding="utf-8")
+    assert local_details_path(tmp_path) == old
+    report = old.with_suffix(".html")
+    report.write_text("""<html><body><pre>Parent structure
+a=2, b=2, c=2, alpha=90, beta=90, gamma=90
+Undistorted superstructure
+a=4, b=5, c=6, alpha=90, beta=90, gamma=90
+Distorted superstructure
+a=4.2, b=5, c=6, alpha=90, beta=90, gamma=90
+Displacive mode definitions
+P1[0,0,0]GM1(a)[Fe1:a:dsp]A(a) normfactor = 0.25
+Fe1 0 0 0 1 0 0
+Displacive mode amplitudes
+[0,0,0]GM1(a)[Fe1:a:dsp]A(a) 0.1 0.1 0.1
+</pre></body></html>""", encoding="utf-8")
+    assert local_details_path(tmp_path) == report
+    dataset = parse_local_modes_text(report)
+    assert dataset.lattice[0, 0] == 4
+    assert dataset.metadata["parsed_amplitude_rows"] == 1
+    assert dataset.metadata["format"] == "local-html"
+
 
 def test_topas_different_asu_representatives_are_proven_through_complete_modes() -> None:
     label = "x1[al:e:dsp]a1(a)"

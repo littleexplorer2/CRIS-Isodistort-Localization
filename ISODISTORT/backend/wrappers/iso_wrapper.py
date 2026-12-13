@@ -32,7 +32,7 @@ from backend.models.iso_mode_models import (
     microscopic_float_column_digest,
     validate_microscopic_mode_source,
 )
-from backend.tables.kpoints_official import official_special_k_coords
+from backend.tables.kpoints_official import iso_star_coordinates, official_special_k_coords
 from backend.utils import (
     MissingSubgroupDatabaseError,
     OutputParseError,
@@ -192,6 +192,7 @@ class KPointInfo:
     parameters: list[str]
     is_special: bool
     kovalev: str | None = None
+    star: tuple[tuple[str, ...], ...] = ()
 
     def __post_init__(self) -> None:
         self.parameters = k_coordinate_parameters(self.coordinates)
@@ -230,6 +231,7 @@ class SubgroupInfo:
     method3_embedding_id: str | None = None
     mode_identity_status: ModeIdentityStatus = "not_checked"
     mode_identity_failures: tuple[ModeIdentityFailure, ...] = ()
+    ambiguous_iso_symbol: bool = False
 
     def describe(self) -> str:
         return f"#{self.index}: SG {self.space_group_number} {self.space_group_symbol} k={self.k_point_label} IR={self.irrep_label} OPD={self.opd_symbol}"
@@ -660,7 +662,7 @@ class IsoWrapper(BaseWrapper):
         matching = [r for r in rows if int(getattr(r, "space_group_number", 0)) == int(invariant.subgroup_number) and int(getattr(r, "size", 0)) == int(invariant.size)]
         cands = {
             _InvariantDirectionTransport(str(r.opd_symbol).strip(), 1, str(r.opd_dir_raw).strip())
-            for r in matching if str(r.opd_symbol).strip() and self._direction_subspaces_same_component_order(invariant.direction_raw, r.opd_dir_raw)
+            for r in matching if not getattr(r, "ambiguous_iso_symbol", False) and str(r.opd_symbol).strip() and self._direction_subspaces_same_component_order(invariant.direction_raw, r.opd_dir_raw)
         }
         if not cands:
             cands = {
@@ -693,7 +695,7 @@ class IsoWrapper(BaseWrapper):
         sel = self._direction_vector_selector(invariant.direction_raw)
         if self._legacy_iso_vector_transport_is_safe(sel):
             return _InvariantDirectionTransport(sel, 1, str(invariant.direction_raw).strip())
-        if (subgroup is not None and str(invariant.irrep_label).strip() == str(subgroup.irrep_label or "").strip()
+        if (subgroup is not None and not getattr(subgroup, "ambiguous_iso_symbol", False) and str(invariant.irrep_label).strip() == str(subgroup.irrep_label or "").strip()
                 and int(invariant.subgroup_number) == int(subgroup.space_group_number or 0)
                 and int(invariant.size) == int(subgroup.size or 0) and str(subgroup.opd_symbol or "").strip()
                 and self._direction_subspaces_same_component_order(invariant.direction_raw, subgroup.opd_dir_raw)):
@@ -1041,15 +1043,15 @@ class IsoWrapper(BaseWrapper):
         sg = int(parent_sg)
         cache = getattr(self, "_kpoints_cache", None)
         if cache is not None and sg in cache:
-            return [KPointInfo(kp.label, list(kp.coordinates), list(kp.parameters), kp.is_special, kp.kovalev) for kp in cache[sg]]
-        stdout = self._run_session(f"VALUE PARENT {sg}\nSHOW KPOINT\nDISPLAY KPOINT\n")
+            return [KPointInfo(kp.label, list(kp.coordinates), list(kp.parameters), kp.is_special, kp.kovalev, kp.star) for kp in cache[sg]]
+        stdout = self._run_session(f"VALUE PARENT {sg}\nSHOW KPOINT\nSHOW STAR\nDISPLAY KPOINT\n")
         try:
             res = [KPointInfo(**row) for row in parse_kpoint_table(stdout)]
         except (ValueError, IndexError) as exc:
             raise OutputParseError("iso", f"解析 k 点列表失败: {exc}") from exc
         if cache is not None:
             cache[sg] = res
-        return [KPointInfo(kp.label, list(kp.coordinates), list(kp.parameters), kp.is_special, kp.kovalev) for kp in res]
+        return [KPointInfo(kp.label, list(kp.coordinates), list(kp.parameters), kp.is_special, kp.kovalev, kp.star) for kp in res]
 
     def list_irreps(self, parent_sg: int, k_point: str, k_parameters: Sequence[str] | None = None) -> list[IrrepInfo]:
         cmds = [f"VALUE PARENT {parent_sg}", f"VALUE KPOINT {k_point}"]
@@ -1074,7 +1076,10 @@ class IsoWrapper(BaseWrapper):
         cmds = [f"VALUE PARENT {parent_sg}", f"VALUE KPOINT {k_point}", f"VALUE IRREP {irrep_label}"]
         if k_parameters:
             cmds.append(self._kvalue_command(k_parameters))
-        if opd_symbol:
+        # A four-character Dir can match multiple records. Resolve it against
+        # the entire family before filtering, never by the truncated label.
+        filter_after = bool(opd_symbol and len(opd_symbol) >= 4)
+        if opd_symbol and not filter_after:
             cmds.append(f"VALUE DIRECTION {opd_symbol}")
         cmds.extend(("SHOW SUBGROUP", "SHOW INDEX", "SHOW SIZE", "SHOW DIRECTION VEC", "SHOW BASIS", "SHOW ORIGIN", "SHOW MAXIMAL", "DISPLAY ISOTROPY"))
         extra = "\n" if generate_if_missing else "n\n"
@@ -1093,9 +1098,17 @@ class IsoWrapper(BaseWrapper):
             if detect_blocked_generation(stdout):
                 summary = "\n".join(stdout.splitlines()[-30:]) if stdout else "(无输出)"
                 raise WrapperRunError("iso", 1, f"k 点 {k_point} 的参数未正确指定（parameters not selected for k vector），k_parameters={k_parameters}。iso 输出末尾：\n{summary}")
-        kcoords = official_special_k_coords(parent_sg, k_point, [], k_parameters)
+        if filter_after:
+            rows = [r for r in rows if r["opd_symbol"] == opd_symbol]
+        if not rows:
+            return []
+        point = next((p for p in self.list_k_points(parent_sg) if p.label == k_point), None)
+        if point is None:
+            raise OutputParseError("iso", f"Missing coordinate template for {k_point}")
+        star = iso_star_coordinates(point, k_parameters)
+        kcoords = list(star[0])
         kparams = list(k_parameters) if k_parameters else []
-        return [self._subgroup_from_row(r, index=start_index + i, k_point=k_point, irrep_label=irrep_label, k_parameters=kparams, k_coordinates=kcoords, parent_sg=parent_sg) for i, r in enumerate(rows)]
+        return [self._subgroup_from_row(r, index=start_index + i, k_point=k_point, irrep_label=irrep_label, k_parameters=kparams, k_coordinates=kcoords, parent_sg=parent_sg, iso_star=star if point.star else ()) for i, r in enumerate(rows)]
 
     @staticmethod
     def _include_irrep(ir: IrrepInfo, distortion_types) -> bool:
@@ -1110,6 +1123,7 @@ class IsoWrapper(BaseWrapper):
     def _subgroup_from_row(
         row: dict, *, index: int, k_point: str, irrep_label: str,
         k_parameters: list[str] | None = None, k_coordinates: list[str] | None = None, parent_sg: int = 0,
+        iso_star: tuple[tuple[str, ...], ...] = (),
     ) -> SubgroupInfo:
         coords = list(k_coordinates or [])
         dir_raw, basis_raw, origin_raw = row.get("opd_dir_raw") or "", row.get("basis_raw") or "", row.get("origin_raw") or ""
@@ -1120,7 +1134,8 @@ class IsoWrapper(BaseWrapper):
             origin=row["origin"], k_point_label=k_point, irrep_label=irrep_label,
             k_parameters=list(k_parameters) if k_parameters else [], k_coordinates=coords, parent_sg=parent_sg,
             opd_dir_raw=dir_raw, basis_raw=basis_raw, origin_raw=origin_raw,
-            k_active_raw=format_k_active(dir_raw, coords or ["0", "0", "0"], parent_sg or None, None),
+            ambiguous_iso_symbol=row.get("ambiguous_iso_symbol", False),
+            k_active_raw=format_k_active(dir_raw, coords or ["0", "0", "0"], parent_sg or None, None, iso_star=iso_star),
         )
 
     def enumerate_all_special_subgroups(self, parent_sg: int, distortion_types=None) -> list[SubgroupInfo]:
@@ -1128,10 +1143,7 @@ class IsoWrapper(BaseWrapper):
         for kp in self.list_k_points(parent_sg):
             if not kp.is_special:
                 continue
-            try:
-                irreps = [ir for ir in self.list_irreps(parent_sg, kp.label) if self._include_irrep(ir, distortion_types)]
-            except WrapperRunError:
-                continue
+            irreps = [ir for ir in self.list_irreps(parent_sg, kp.label) if self._include_irrep(ir, distortion_types)]
             if not irreps:
                 continue
             cmds = [f"VALUE PARENT {parent_sg}", f"VALUE KPOINT {kp.label}", "SHOW SUBGROUP", "SHOW INDEX", "SHOW SIZE", "SHOW DIRECTION VEC", "SHOW BASIS", "SHOW ORIGIN", "SHOW MAXIMAL"]
@@ -1139,13 +1151,15 @@ class IsoWrapper(BaseWrapper):
                 cmds.extend((f"VALUE IRREP {ir.label}", "DISPLAY ISOTROPY", "DISPLAY SETTING"))
             chunks = self._run_session("\n".join(cmds) + "\n").split(_ISO_SENTINEL)
             kcoords = official_special_k_coords(parent_sg, kp.label, kp.coordinates)
+            if len(chunks) < len(irreps) + 1:
+                raise OutputParseError("iso", f"Incomplete special-point inventory for {kp.label}")
             for ir, chunk in zip(irreps, chunks[1:], strict=False):
                 try:
                     rows = parse_subgroup_table(chunk)
                 except (ValueError, IndexError) as exc:
                     raise OutputParseError("iso", f"解析 {kp.label}/{ir.label} 子群表失败: {exc}") from exc
                 for r in rows:
-                    subgroups.append(self._subgroup_from_row(r, index=len(subgroups), k_point=kp.label, irrep_label=ir.label, k_coordinates=kcoords, parent_sg=parent_sg))
+                    subgroups.append(self._subgroup_from_row(r, index=len(subgroups), k_point=kp.label, irrep_label=ir.label, k_coordinates=kcoords, parent_sg=parent_sg, iso_star=kp.star))
         return subgroups
 
     def calc_distortion_modes(self, parent_sg: int, subgroup: SubgroupInfo, wyckoff_letters: Sequence[str]) -> list[DistortionMode]:
@@ -1190,6 +1204,8 @@ class IsoWrapper(BaseWrapper):
         return modes
 
     def get_domains(self, parent_sg: int, subgroup: SubgroupInfo, k_parameters: Sequence[str] | None = None) -> list[DomainInfo]:
+        if getattr(subgroup, "ambiguous_iso_symbol", False):
+            raise ValueError("ISO Dir is truncated and cannot uniquely select a domain table")
         kp = subgroup.k_parameters if k_parameters is None else k_parameters
         cmds = [f"VALUE PARENT {parent_sg}", f"VALUE KPOINT {subgroup.k_point_label}", f"VALUE IRREP {subgroup.irrep_label}"]
         if kp:

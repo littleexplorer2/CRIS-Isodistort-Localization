@@ -157,14 +157,16 @@ def test_run_cris_restores_caller_environment() -> None:
     assert powershell is not None
     launcher = str(setup_cris.ROOT / "run_cris.ps1").replace("'", "''")
     probe = f"""
+$env:CRIS_ROOT = 'outer-root'
 $env:VIRTUAL_ENV = 'outer-venv'
 $env:PYTHONNOUSERSITE = 'outer-no-user-site'
 $env:PYTHONPATH = 'outer-python-path'
 $beforePath = $env:PATH
-& '{launcher}' -c "print('child-ok')"
+& '{launcher}' -c "import os, pathlib; assert pathlib.Path(os.environ['CRIS_ROOT']) == pathlib.Path.cwd(); print('child-ok')"
 $childExit = $LASTEXITCODE
 [ordered]@{{
     child_exit = $childExit
+    cris_root = $env:CRIS_ROOT
     virtual_env = $env:VIRTUAL_ENV
     python_no_user_site = $env:PYTHONNOUSERSITE
     python_path = $env:PYTHONPATH
@@ -191,6 +193,7 @@ $childExit = $LASTEXITCODE
     payload = json.loads(lines[-1])
     assert payload == {
         "child_exit": 0,
+        "cris_root": "outer-root",
         "virtual_env": "outer-venv",
         "python_no_user_site": "outer-no-user-site",
         "python_path": "outer-python-path",

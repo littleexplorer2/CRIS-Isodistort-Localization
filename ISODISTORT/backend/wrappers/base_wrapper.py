@@ -208,7 +208,7 @@ def _is_wsl_access_denied(text: str) -> bool:
 def _wsl_access_denied_hint() -> str:
     return (
         "Windows 拒绝当前 Python 进程访问 WSL (Wsl/E_ACCESSDENIED)。"
-        "本机从 OneDrive 内的 .venv\\Scripts\\python.exe 启动时会稳定触发该限制；"
+        "请先确认已从实际工作区启动并检查 WSL 进程策略。若为路径限制，"
         "这不是缺少管理员权限，也不应通过反复重启 WSL 处理。请在 CRIS 根目录使用 "
         ".\\run_cris.ps1 <原 Python 参数>，例如 .\\run_cris.ps1 ISODISTORT\\main_web.py。"
     )

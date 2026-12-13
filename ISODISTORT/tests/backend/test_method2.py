@@ -1747,6 +1747,58 @@ def test_partial_mapping_does_not_repeat_a_nonunit_k_phase():
     with pytest.raises(ValueError, match="does not cover child atom"):
         _map_partial_fixture(parent, sites, subgroup, mode, basis)
 
+def test_certified_half_phase_transports_the_opposite_arrow():
+    fixture = _active_arm_mapping_fixture(
+        irrep="X1+", k_coordinates=("0", "1/2", "0"),
+        direction="VECTOR,A,0", active_k_coordinates=(("0", "1/2", "0"),),
+        basis=[[1, 0, 0], [0, 2, 0], [0, 0, 1]],
+        points=(("0", "0", "0"),), arrows=((1, 0, 0),),
+    )
+    assert np.allclose(sorted(_map_partial_fixture(*fixture)[:, 0]), [-1., 1.])
+
+
+def test_rounded_column_is_projected_only_with_a_complete_translation_character():
+    from backend.method2.distortion_mapper import _project_printed_column
+
+    points = [(Fraction(j), Fraction(0), Fraction(0)) for j in range(3)]
+    arm = (Fraction(1, 3), Fraction(0), Fraction(0))
+    raw = np.array([[0.577, 0, 0], [0.577, 0, 0], [-1.155, 0, 0]])
+    radii = np.array([[0.0005, 0, 0]] * 3)
+    fixed = _project_printed_column(raw, radii, points, [arm])
+    assert np.allclose(fixed.sum(axis=0), 0.0, atol=1e-14)
+    assert np.allclose(fixed[:, 0] / max(abs(fixed[:, 0])), [0.5, 0.5, -1.0], atol=1e-14)
+    assert np.all(abs(raw - fixed) <= radii)
+    with pytest.raises(ValueError, match="print"):
+        _project_printed_column(raw, radii / 10, points, [arm])
+    with pytest.raises(ValueError, match="orthogonal"):
+        _project_printed_column(raw, radii, [points[0], points[0], points[1]], [arm])
+    # A second, independently allowed harmonic must not be removed.
+    zero = (Fraction(0),) * 3
+    np.testing.assert_allclose(_project_printed_column(raw, radii, points, [arm, zero]), raw, atol=1e-14)
+
+    # A twelve-site cosine must keep the two exact extrema. Orthogonal
+    # projection without the exact rows would change them as well.
+    grid = [(Fraction(j), Fraction(0), Fraction(0)) for j in range(12)]
+    exact = np.cos(2 * np.pi * np.arange(12) / 12)
+    observed = np.column_stack([np.round(exact, 3), np.zeros((12, 2))])
+    bounds = np.zeros_like(observed)
+    bounds[np.abs(observed[:, 0]) == 0.866, 0] = 0.0005
+    recovered = _project_printed_column(observed, bounds, grid, [(Fraction(1, 12), 0, 0)])
+    np.testing.assert_allclose(recovered[:, 0], exact, atol=1e-14)
+    np.testing.assert_array_equal(recovered[bounds == 0], observed[bounds == 0])
+
+
+def test_single_real_column_cannot_transport_a_third_phase():
+    fixture = _active_arm_mapping_fixture(
+        irrep="DT1", k_coordinates=("0", "1/3", "0"),
+        direction="VECTOR,0,0,A,0", active_k_coordinates=(("1/3", "0", "0"), ("2/3", "0", "0")),
+        basis=[[3, 0, 0], [0, 1, 0], [0, 0, 1]],
+        points=(("0", "0", "0"),), arrows=((1, 0, 0),),
+    )
+    with pytest.raises(ValueError, match="does not cover child atom"):
+        _map_partial_fixture(*fixture)
+
+
 def test_x_active_arm_provenance_allows_only_inactive_axis_repetition():
     fixture = _active_arm_mapping_fixture(
         irrep="X1+",
@@ -2372,6 +2424,20 @@ def test_rootless_whole_space_replacement_accepts_nondiagonal_basis_change():
     assert set(replaced.supercell_displacements) == {"canonical-x", "canonical-y"}
     assert np.array_equal(replaced.supercell_displacements["canonical-x"], arrays["canonical-x"])
     assert all(mode.mode_identity.status == "verified" for mode in replaced.modes)
+
+def test_fixed_generators_use_transitive_orbits_and_site_stabilizers():
+    # A mirror fixes z=0. Exchanging the two sites leaves exactly common x,y.
+    mirror = np.diag([1., 1., -1.])
+    actions = [(np.array(perm), rot) for perm in ([0, 1], [1, 0]) for rot in (np.eye(3), mirror)]
+    generators = superspace_module._fixed_displacement_generators(actions, ["orbit", "orbit"])
+    basis = np.stack(generators["orbit"])
+    assert basis.shape == (2, 2, 3)
+    assert np.allclose(basis[:, 0], basis[:, 1])
+    assert np.allclose(basis[:, :, 2], 0)
+    assert np.linalg.matrix_rank(basis.reshape(2, -1)) == 2
+    with pytest.raises(ValueError, match="orbit"):
+        superspace_module._fixed_displacement_generators(actions, ["first", "second"])
+
 
 def test_rootless_whole_space_replacement_rejects_cross_orbit_and_missing_column():
     supplement, microscopic, arrays = _rootless_basis_fixture()

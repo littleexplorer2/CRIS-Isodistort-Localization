@@ -1,6 +1,6 @@
 {
   "schema": "cris-theory-code-audit/v1",
-  "date": "2026-10-16",
+  "date": "2026-12-13",
   "report": "THEORY_CODE_AUDIT.md",
   "scope": "Critical-contract inspection plus independent counterexamples and regression; not line-by-line formal or all-crystal certification.",
   "findings": [
@@ -36,7 +36,8 @@
         "ISODISTORT/backend/export",
         "ISODISTORT/tests/validation/backend/cif"
       ],
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     },
     {
       "id": "C02",
@@ -65,6 +66,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:grid-duality"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:translation_new"
         }
       ],
       "repository_modules": [
@@ -96,6 +101,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:shared-mapping"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -119,6 +128,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:symmetry"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -150,12 +163,23 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:grid-duality"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:translation_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/tables",
         "ISODISTORT/backend/utils/lattice.py",
-        "ISODISTORT/tests/verify_parametric_k_grid.py"
+        "ISODISTORT/tests/verify_parametric_k_grid.py",
+        "ISODISTORT/backend/utils/opd_format.py",
+        "ISODISTORT/backend/utils/text_parser.py",
+        "ISODISTORT/backend/wrappers/iso_wrapper.py"
       ],
       "input_scope_audit": "2026-10-17: exact dual-lattice and symbolic generic little co-group audit; no production-mode or infinite-scope certification."
     },
@@ -177,6 +201,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:micro"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -202,12 +230,21 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/wrappers/smodes_wrapper.py",
         "ISODISTORT/backend/method4/distortion_engine.py",
-        "ISODISTORT/backend/method2/distortion_mapper.py"
+        "ISODISTORT/backend/method2/distortion_mapper.py",
+        "ISODISTORT/backend/method2/superspace.py"
       ]
     },
     {
@@ -223,6 +260,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:physical"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -247,6 +288,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:micro"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -268,6 +313,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:physical"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:induce_new"
         }
       ],
       "repository_modules": [
@@ -293,6 +342,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:stabilizer"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:fixed_new"
         }
       ],
       "repository_modules": [
@@ -318,6 +371,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:validation"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:fixed_new"
         }
       ],
       "repository_modules": [
@@ -344,11 +401,20 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:stabilizer"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:fixed_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method2",
-        "ISODISTORT/backend/method3/coupled_routes.py"
+        "ISODISTORT/backend/method3/coupled_routes.py",
+        "ISODISTORT/backend/utils/opd_format.py"
       ],
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
     },
@@ -369,6 +435,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:stabilizer"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inverse_new"
         }
       ],
       "repository_modules": [
@@ -394,6 +464,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -420,6 +494,14 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -428,7 +510,8 @@
         "ISODISTORT/backend/method2/search.py",
         "ISODISTORT/application/session/core_api.py"
       ],
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     },
     {
       "id": "C17",
@@ -449,6 +532,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:strain"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
@@ -476,6 +563,10 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:micro"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:methods"
         }
       ],
       "repository_modules": [
@@ -501,6 +592,14 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:micro"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:methods"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
         }
       ],
       "repository_modules": [
@@ -524,12 +623,17 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method4/distortion_engine.py",
         "ISODISTORT/backend/export"
-      ]
+      ],
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     },
     {
       "id": "C21",
@@ -544,6 +648,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:derived"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:fixed_new"
         }
       ],
       "repository_modules": [
@@ -636,13 +744,18 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:modes"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/export",
         "ISODISTORT/tests/validation/backend/comparison"
       ],
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     },
     {
       "id": "C26",
@@ -663,13 +776,22 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:validation"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:column_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:decompose_new"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method4",
         "ISODISTORT/tests/validation/backend/comparison"
       ],
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
     }
   ],
   "validation": {
@@ -774,5 +896,11 @@
     "scope": "Current test locations only; historical test counts and scientific qualifications are unchanged.",
     "mapping": "ISODISTORT/output/validation/test_layout_20261019/definition_mapping.json",
     "original_archive": "ISODISTORT/docs/history/test-layout-before-20261019.zip"
+  },
+  "methods_review": {
+    "review": "notes/METHODS_EVIDENCE_20261213.md",
+    "export_formats": "notes/EXPORT_FORMATS_20261213.md",
+    "lean": "audit/CrystalMethods.lean",
+    "scope": "Conditional proofs, 18 Lean lemmas, finite conformance checks only. Prior topic status remains bounded to its cited implementation review."
   }
 }

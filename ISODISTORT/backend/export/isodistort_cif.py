@@ -783,7 +783,8 @@ def _iso_mode_loops(spec: Any, sites: list[dict]) -> list[str]:
         lines.extend(f"   {i} {labels.get(k, k)}  {_f5(float(amps.get(k, 0.0)))}" for i, k in enumerate(disp, start=1))
         lines.append("")
     data = getattr(spec, "displacive_data", None)
-    lines.extend(_coordinate_loops(sites) if data is None else _validated_displacive_loops(data))
+    if disp:
+        lines.extend(_coordinate_loops(sites) if data is None else _validated_displacive_loops(data))
     lines.extend(["_iso_magneticmode_number    0", "", "", "_iso_rotationalmode_number    0", "", "", "_iso_occupancymode_number    0", ""])
     strain = getattr(spec, "strain_data", None)
     lines.extend([f"_iso_strainmode_number    {len(strain.result.modes) if strain is not None else 0}", ""])

@@ -1,8 +1,8 @@
 # ISODISTORT 理论参考资料库
 
-本库为 CRIS 的科学计算提供可追踪的文献、数学合同和证明入口。检索截止日为
-2026-10-15，使用 Exa、Consensus、Undermind，并以作者官网、原始论文、出版社及
-IUCr 标准复核。检索平台的摘要或回答本身不作为数学依据。
+本库为 CRIS 的科学计算提供可追踪的文献、数学合同和证明入口。初版书目检索于
+2026-10-15。2026-12-13 通过 Google Scholar 补查四种方法的依据，回读原文与官网帮助，
+核读范围和指纹见[证据说明](notes/METHODS_EVIDENCE_20261213.md)。检索摘要不作为证明。
 
 ## 两份论文
 
@@ -23,7 +23,9 @@ IUCr 标准复核。检索平台的摘要或回答本身不作为数学依据。
 ## 查找与审核
 
 - [架构迁移合同与证明](notes/ARCHITECTURE_CONTRACTS_20261019.md)：行/列基、Seitz 共轭、GD 倒易变换反例、不可变模式快照、归一化适用域和事务/证据不变量。
-- [Method 1/2 算法修复与复杂度优化证明](notes/ALGORITHM_OPTIMIZATION_AND_FIXES_20261210.md)：PIR 维数上界、Method 2 位移+$\Gamma$ 应变并集、$T_P/T_H$ 原始平移轨道闭包、正规化子反相畴消歧、精确整数 HNF 子格规范化、精确整数 Seitz 闭包与算子范数最近格点证书。
+- [四种方法的勘误与功能表](notes/METHODS_EVIDENCE_20261213.md) 按 26 类能力说明公式、程序责任、精度及适用范围。
+- [四种导出格式](notes/EXPORT_FORMATS_20261213.md) 给出实测字段、关联键、单位、重建和拒绝条件。
+- [Lean 证明](audit/CrystalMethods.lean) 给出群作用、平移格与残差恒等式的可执行证明。
 
 - [注释书目](notes/ANNOTATED_SOURCES.md)：逐条说明支持内容、实际核验材料及限制。
 - [能力覆盖清单](coverage.json)：26 个主题与来源、证明标签、本地模块的对应关系。

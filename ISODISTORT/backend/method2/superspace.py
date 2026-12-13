@@ -686,8 +686,37 @@ def _ordered_complete_microscopic_space(modes: Sequence[DistortionMode]) -> list
     return [m for _, _, qms in sorted(ordered_q) for m in qms]
 
 
+def _fixed_displacement_generators(
+    actions: Sequence[tuple[np.ndarray, np.ndarray]], orbit_ids: Sequence[str],
+) -> dict[str, list[np.ndarray]]:
+    """Apply the Reynolds projector to three generators per child orbit.
+
+    Every Cartesian degree of freedom is a linear combination of group
+    translates of these generators. P D(g) = P, so this spans Fix(H) even
+    when the SMODES seeds fail to span a degenerate little-group space.
+    """
+    if not actions:
+        raise ValueError("a complete child action is required")
+    generators: dict[str, list[np.ndarray]] = {}
+    seen: set[int] = set()
+    for i, oid in enumerate(orbit_ids):
+        if not oid or i in seen:
+            continue
+        orbit = {int(targets[i]) for targets, _ in actions}
+        if i not in orbit or orbit & seen or any(orbit_ids[j] != oid for j in orbit):
+            raise ValueError("child operations do not preserve a physical parent orbit")
+        seen.update(orbit)
+        columns = np.zeros((3, len(orbit_ids), 3))
+        for targets, rotation in actions:
+            columns[:, targets[i], :] += rotation.T
+        columns /= len(actions)
+        generators.setdefault(oid, []).extend(col for col in columns if np.any(col))
+    return {oid: cols for oid, cols in generators.items() if cols}
+
+
 def _replace_rootless_supplement_basis(
     supplement: ParametricModeResult, microscopic_modes: Sequence[DistortionMode], microscopic_displacements: Mapping[str, np.ndarray], child_lattice: np.ndarray,
+    *, fixed_generators: Mapping[str, list[np.ndarray]] | None = None,
 ) -> ParametricModeResult:
     ref_m, cand_m = list(supplement.modes), list(microscopic_modes)
     if not ref_m or not cand_m:
@@ -697,6 +726,8 @@ def _replace_rootless_supplement_basis(
         raise ValueError("rootless basis replacement requires physical orbit IDs")
     if cand_o != ref_o:
         raise ValueError(f"rootless microscopic columns cross or omit physical orbits: reference={sorted(ref_o)}, candidate={sorted(cand_o)}")
+    if fixed_generators is not None and set(fixed_generators) != cand_o:
+        raise ValueError("microscopic columns do not cover all nonzero child-fixed parent orbits")
     rkeys, ckeys = [str(m.amplitude_key or m.irrep_label) for m in ref_m], [str(m.amplitude_key or m.irrep_label) for m in cand_m]
     if any(not k for k in rkeys + ckeys) or len(rkeys) != len(set(rkeys)) or len(ckeys) != len(set(ckeys)):
         raise ValueError("rootless mode amplitude keys must be nonempty and unique")
@@ -717,9 +748,18 @@ def _replace_rootless_supplement_basis(
         shapes = {a.shape for a in r_arrs + c_arrs}
         if len(shapes) != 1 or next(iter(shapes), ()) != (r_arrs[0].shape[0], 3):
             raise ValueError("rootless fixed-space columns use incompatible atom frames")
-        val = validate_cartesian_subspaces(r_arrs, c_arrs, lat)
-        if not val.matched or len(ref) != len(cand) or val.reference_rank != len(ref) or val.candidate_rank != len(cand):
+        reference = r_arrs if fixed_generators is None else fixed_generators[oid]
+        val = validate_cartesian_subspaces(reference, c_arrs, lat)
+        if not val.matched or val.reference_rank != len(cand) or val.candidate_rank != len(cand):
             raise ValueError(f"rootless ISO space is not the complete child-fixed space for orbit {oid!r}: {val.reason or 'rank_or_dimension_mismatch'}")
+        if fixed_generators is not None:
+            # The seed space may be proper. It must still be independent and
+            # entirely contained in the independently projected fixed space.
+            sub = validate_cartesian_subspaces(r_arrs, r_arrs, lat)
+            if sub.reference_rank != len(ref) or not validate_cartesian_subspaces(c_arrs, c_arrs + r_arrs, lat).matched:
+                raise ValueError(f"SMODES columns are dependent or outside the child-fixed space for orbit {oid!r}")
+        elif len(ref) != len(cand):
+            raise ValueError(f"reference is not an independent complete child-fixed space for orbit {oid!r}")
         toks: set[str] = set()
         for m, arr in zip(cand, c_arrs, strict=True):
             if m.mode_identity is None or m.microscopic_provenance is None:
@@ -742,6 +782,7 @@ def _replace_rootless_supplement_basis(
 def _canonicalize_rootless_supplement(
     parent: Structure, symmetry_info: dict, subgroup: SubgroupInfo, supplement: ParametricModeResult,
     raw_microscopic_modes: Sequence[DistortionMode], rootless_letters: Sequence[str], rootless_orbit_ids: Sequence[str],
+    *, fixed_generators: Mapping[str, list[np.ndarray]] | None = None,
 ) -> ParametricModeResult:
     from backend.method2.distortion_mapper import DistortionMapper  # noqa: PLC0415
     from backend.utils.affine_embeddings import embedding_from_identity, parent_affine_group  # noqa: PLC0415
@@ -755,7 +796,10 @@ def _canonicalize_rootless_supplement(
         parent, sites, cands, basis, cartesian_tolerance=get_config().symmetry_cartesian_tolerance_angstrom,
         subgroup_operations=emb.operations, subgroup_translation_lattice=[[float(v) for v in r] for r in emb.lattice], subgroup_context=subgroup,
     )
-    canonical = _replace_rootless_supplement_basis(supplement, cands, mapped, np.asarray(build_supercell(parent, basis).lattice.matrix, dtype=float))
+    canonical = _replace_rootless_supplement_basis(
+        supplement, cands, mapped, np.asarray(build_supercell(parent, basis).lattice.matrix, dtype=float),
+        fixed_generators=fixed_generators,
+    )
     pcomp = (hm_symbol(int(symmetry_info.get("space_group_number") or 0)) or "P1").replace(" ", "")
     labels: dict[str, str] = {}
     for m in canonical.modes:
@@ -1804,7 +1848,12 @@ def compute_parametric_modes(
     qctx = _parametric_microscopic_query_context(psg, subgroup, prim_iso_p)
     try:
         raw_micro = iso.calc_embedding_microscopic_distortion_modes(psg, subgroup, req_lets) if exact_fs else iso.calc_parametric_microscopic_distortion_modes(psg, subgroup, req_lets, primary_k_parameters=prim_iso_p or ())
-        canonical = _canonicalize_rootless_supplement(parent, symmetry_info, subgroup, unresolved, raw_micro, req_lets, [o for o in site_by_o if o in (req_orbits or allowed_o)])
+        orbit_ids = [o_of_p.get(int(i), "") for i in parent_idx]
+        fixed = _fixed_displacement_generators(d_actions, [oid if oid in allowed_o else "" for oid in orbit_ids]) if nmod == 0 else None
+        canonical = _canonicalize_rootless_supplement(
+            parent, symmetry_info, subgroup, unresolved, raw_micro, req_lets,
+            [o for o in site_by_o if o in (req_orbits or allowed_o)], fixed_generators=fixed,
+        )
     except (AttributeError, IsodistortError, ValueError, IndexError, np.linalg.LinAlgError) as exc:
         return _with_unresolved_identity_reason(unresolved, f"parameter_k_microscopic_canonicalization_rejected; criterion={type(exc).__name__}: {exc}; {qctx}")
     return replace(canonical, note=(canonical.note + ("; complete exact-fixed-space ISO basis installed" if exact_fs else "; complete commensurate parameter-k ISO basis installed")).strip("; "))

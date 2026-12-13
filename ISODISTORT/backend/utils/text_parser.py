@@ -1,5 +1,6 @@
 """Text parsers for ISOTROPY ``iso`` (v9.6.1, ``SCREEN 200``) and ``findsym`` outputs."""
 import re
+from collections import Counter
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from typing import Any
@@ -156,16 +157,17 @@ def parse_vector_token(token: str, letter_value: float = 1.0) -> list[float]:
     inner = token.strip().strip("()").strip().replace(";", ",")
     if not inner:
         return []
+    # This preview evaluates every free parameter at the same value. Preserve
+    # the full symbolic selector separately for rank and support decisions.
+    components = inner.split(",")
+    names = k_coordinate_parameters(components)
     out: list[float] = []
-    for raw in inner.split(","):
-        part = raw.strip()
-        if not part:
-            continue
-        m = re.fullmatch(r"([+-]?(?:\d+(?:\.\d+)?(?:/\d+)?)?)([a-zA-Z]*)", part)
-        if m and (m.group(1) or m.group(2)):
-            sign = -1.0 if m.group(1).startswith("-") else 1.0
-            coeff = m.group(1).lstrip("+-")
-            out.append(sign * (parse_fraction(coeff) if coeff else 1.0) * letter_value)
+    for component in components:
+        parsed = parse_affine_coordinate(component, names)
+        if parsed is None:
+            raise ValueError(f"invalid OPD component {component!r}")
+        coeffs, offset = parsed
+        out.append(float(offset) + float(sum(coeffs)) * letter_value)
     return out
 
 
@@ -186,15 +188,25 @@ def _is_kpoint_label(token: str) -> bool:
 
 def parse_kpoint_table(text: str) -> list[dict[str, Any]]:
     kpoints: list[dict[str, Any]] = []
-    for line in text.splitlines():
+    # SHOW STAR wraps only the last column. Keep the ISO order since it
+    # identifies the semicolon-separated blocks of a physical direction.
+    for line in re.sub(r",\s*\n[ \t]+(?=\()", ",", text).splitlines():
         parts = line.strip().split()
         if len(parts) < 2 or not _is_kpoint_label(parts[0]):
             continue
-        coords = [c for c in "".join(parts[1:]).strip("()").split(",") if c]
+        columns = "".join(parts[1:])
+        first, sep, rest = columns.partition(")")
+        coords = first.lstrip("(").split(",")
         if len(coords) != 3 or not all(_KOORD_COMPONENT_RE.match(c) for c in coords):
             continue
         params = k_coordinate_parameters(coords)
         kpoints.append({"label": parts[0], "coordinates": coords, "parameters": params, "is_special": not params})
+        if sep and rest:
+            arms = tuple(tuple(v.split(",")) for v in re.findall(r"\(([^()]*)\)", rest))
+            if (not arms or arms[0] != tuple(coords) or any(len(a) != 3 for a in arms)
+                    or ",".join("(" + ",".join(a) + ")" for a in arms) != rest):
+                raise ValueError(f"invalid ISO star for {parts[0]}")
+            kpoints[-1]["star"] = arms
     return kpoints
 
 
@@ -211,17 +223,58 @@ def parse_irrep_table(text: str) -> list[dict[str, Any]]:
                 break
             if tok.lower() in {"yes", "no"}:
                 active = tok.lower() == "yes"
-        # 3D crystallographic point groups |P| <= 48; physical irreps up to 96 with Kramers doubling.
+        # Finite point group induction gives dim_C <= |P| <= 48.
+        # Realification can double this; no magnetic spinor assumption.
         if dim is not None and 1 <= dim <= 96:
             irreps.append({"label": parts[0], "dimension": dim, "active": active})
     return irreps
 
 
+def _isotropy_records(text: str):
+    """SCREEN wraps the last column, even halfway through a rational number."""
+    pending = ""
+    start = re.compile(r"^\s*\d+\s+\S+\s+(?:(?:yes|no)\s+)?\d+\s+\d+\s+\S+\s+\(")
+    for line in text.splitlines():
+        if pending:
+            if not re.fullmatch(r"\s+[-+0-9,./)]+", line):
+                raise ValueError(f"incomplete ISO subgroup row: {pending!r}")
+            line = pending + line.strip()
+        elif not start.match(line):
+            continue
+        if match := _SUBGROUP_ROW_RE.fullmatch(line):
+            pending = ""
+            yield match
+        else:
+            pending = line.rstrip()
+    if pending:
+        raise ValueError(f"incomplete ISO subgroup row: {pending!r}")
+
+
+def _resolve_fixed_width_directions(rows: list[dict[str, Any]]) -> None:
+    """Recover display ordinals only in a complete, sequential ISO family.
+
+    A four-column Dir field can truncate the rightmost digits. Never use
+    a colliding prefix as an unambiguous selector for a new calculation.
+    """
+    families: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        if m := re.fullmatch(r"(\d+D|[A-Z]+)\d+", row["opd_symbol"]):
+            families.setdefault(m[1], []).append(row)
+    for prefix, group in families.items():
+        counts = Counter(row["opd_symbol"] for row in group)
+        if not any(len(label) == 4 and count > 1 for label, count in counts.items()):
+            continue
+        for number, row in enumerate(group, 1):
+            label = f"{prefix}{number}"
+            if row["opd_symbol"] != label[:4]:
+                raise ValueError(f"ambiguous ISO direction family {prefix!r}")
+            row["ambiguous_iso_symbol"] = counts[row["opd_symbol"]] > 1 or len(label) > 4
+            row["opd_symbol"] = label
+
+
 def parse_subgroup_table(text: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for line in text.splitlines():
-        if not (m := _SUBGROUP_ROW_RE.match(line)):
-            continue
+    for m in _isotropy_records(text):
         dirvec, basis, origin = m.group("dirvec"), m.group("basis"), m.group("origin")
         rows.append({
             "space_group_number": int(m.group("sg")),
@@ -237,6 +290,7 @@ def parse_subgroup_table(text: str) -> list[dict[str, Any]]:
             "origin": parse_coords_token(origin),
             "origin_raw": origin,
         })
+    _resolve_fixed_width_directions(rows)
     return rows
 
 

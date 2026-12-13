@@ -348,20 +348,44 @@ def k_star_tuples(k_coordinates: Sequence[str | float], parent_sg: int) -> list[
     return [format_tuple(k_coordinates), *(format_tuple(arm) for arm in ordered[1:])]
 
 
+@lru_cache(maxsize=4096)
+def _ordered_real_arms(star: tuple[tuple[str, ...], ...], parent_sg: int) -> tuple[str, ...]:
+    """Retain the first representative of each ±k pair in ISO order."""
+    centering = _centering_letter(parent_sg)
+    arms = [_k_to_fractions(arm) for arm in star]
+    orbit = k_star_fraction_vectors(arms[0], parent_sg)
+    remaining = list(orbit)
+    representatives = []
+    for arm in arms:
+        idx = next((i for i, v in enumerate(remaining) if _k_equivalent_exact(arm, v, centering)), None)
+        if idx is None:
+            raise ValueError("ISO star has repeated or incompatible arms at the selected k parameters")
+        remaining.pop(idx)
+        if not any(_k_equivalent_exact(tuple(-v for v in arm), prev, centering) for prev in representatives):
+            representatives.append(arm)
+    if remaining:
+        raise ValueError("ISO star omits reciprocal point-group images")
+    return tuple(format_tuple(arm) for arm in representatives)
+
+
 def format_k_active(
     opd_dir_raw: str,
     k_coordinates: Sequence[str | float],
     parent_sg: int | None = None,
     k_active_raw: str | None = None,
+    *,
+    iso_star: tuple[tuple[str, ...], ...] = (),
 ) -> str:
     if k_active_raw:
         text = k_active_raw.strip()
         return text if text.startswith(" ") else f" {text}"
-    star = k_star_tuples(k_coordinates, parent_sg or 1)
+    star = _ordered_real_arms(iso_star, parent_sg or 1) if iso_star else k_star_tuples(k_coordinates, parent_sg or 1)
     inner = (opd_dir_raw or "").strip()
     if inner.startswith("(") and inner.endswith(")"):
         inner = inner[1:-1]
     arms = inner.split(";") if inner else [""]
+    if iso_star and inner and len(arms) != len(star):
+        raise ValueError("OPD block count does not match the ordered real k-star")
     if len(arms) <= 1 or len(star) == 1:
         return " " + star[0]
     if len(arms) == len(star):

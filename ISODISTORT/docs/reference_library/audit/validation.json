@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-03T04:51:06.089497+00:00",
+  "checked_at": "2026-12-13T03:35:26.863272+00:00",
   "status": "passed_document_integrity_checks",
   "source_records": 50,
   "cited_records": 42,
@@ -16,16 +16,16 @@
   "compiled_documents": [
     {
       "file": "latex/unsupported_algorithm_proofs.pdf",
-      "pages": 13,
-      "sha256": "3dc854fff4bdd75f062c0c3e8415811150f1408d4ab9c975ae2769d2871cae15",
-      "text_characters": 21315,
+      "pages": 14,
+      "sha256": "512f22be79ba677e4e1d31914257d0fa8f9e8565f9df9109b9fafcd07318241d",
+      "text_characters": 22653,
       "citations_resolved": true
     },
     {
       "file": "latex/isodistort_theoretical_foundations.pdf",
-      "pages": 14,
-      "sha256": "253e74a2056580a9d411e34579925a1dae914f741aba0b095b76af9dd5470d0b",
-      "text_characters": 24803,
+      "pages": 18,
+      "sha256": "33e9d2536228323666e83e25fa26e7fac6861c4f1e81902b2f15ff97d19ec331",
+      "text_characters": 32377,
       "citations_resolved": true
     }
   ],

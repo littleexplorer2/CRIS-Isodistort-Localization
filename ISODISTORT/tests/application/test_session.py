@@ -2419,6 +2419,20 @@ def test_negative_amplitude_at_api_level(tmp_path):
     if not found:
         pytest.skip("该母相无可计算位移模式")
 
+def test_k_menu_counts_free_parameters_instead_of_symbolic_components():
+    from backend.wrappers import KPointInfo
+
+    api = object.__new__(_basics_IsoDistort)
+    api.structure = object()
+    api.symmetry_info = {"space_group_number": 139}
+    api._iso = SimpleNamespace(list_k_points=lambda _: [
+        KPointInfo("Y", ["a+1/2", "-a+1/2", "0"], ["a"], False)
+    ])
+    point, = api.list_k_points()
+    assert point.parameters == ["a"]
+    assert api._resolve_k_vector("Y", ["1/4"]) == [.25, .75, 0]
+
+
 def test_method1_options_repeatable(tmp_path):
     """API 层 method1_options 两次调用：选项列表一致（可重复性）。"""
     cif = _robustness_CIFS_DIR / "sg139.cif"
@@ -3524,9 +3538,12 @@ def test_snapshot_rejects_changed_or_incomplete_result(corruption):
         session.displacement_snapshot()
 
 def test_cris_to_gd_preserves_displacement_and_reciprocal_pairing(monkeypatch):
-    gd = TESTS_ROOT.parent.parent.parent / "GD"
+    configured = os.environ.get("GD_ROOT", "").strip()
+    gd = Path(configured).expanduser().resolve() if configured else TESTS_ROOT.parent.parent.parent / "GD"
     if not (gd / "isodistort_to_gd.py").is_file():
-        pytest.skip("Sibling GD converter is not available")
+        if configured:
+            pytest.fail(f"GD_ROOT lacks isodistort_to_gd.py: {gd}")
+        pytest.skip("Optional GD converter is not available")
     monkeypatch.syspath_prepend(str(gd))
     from isodistort_to_gd import bundle_from_displacement_snapshot
     session = _calculated_session()
@@ -4540,7 +4557,7 @@ def test_eual4_ld1_c1_parametric_complete_modes():
         assert names == [
             "LD1_C1/subgroup.cif",
             "LD1_C1/data.isoviz",
-            "LD1_C1/Complete modes details.txt",
+            "LD1_C1/Complete modes details.html",
             "LD1_C1/topas.str",
             "export_candidate_status.json",
             "export_candidate_status.txt",
