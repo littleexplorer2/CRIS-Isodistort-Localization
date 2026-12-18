@@ -1219,6 +1219,26 @@ def test_parent_header_schoenflies():
     assert hm_symbol(68) == "Ccca"
 
 
+@pytest.mark.parametrize("header, data", [
+    ("******Irrep (ML) Dim Active Lan Lif", "X2+ 12 no 0 1"),
+    ("Irrep Active Lif Dim Lan", "X2+ No 1 12 0"),
+    ("***Irrep (ML) k vector  Dim Active Lan Lif", "X2+ (1/2,0,0) 12 no 0 1"),
+    ("Irrep k-vector Dim Active", "X2+ (1/2, 0, 0) 12 NO"),
+])
+def test_parse_irrep_table_follows_column_names(header, data):
+    from backend.utils import parse_irrep_table
+
+    assert parse_irrep_table(f"{header}\n{data}\n*") == [
+        {"label": "X2+", "dimension": 12, "active": False}
+    ]
+
+
+def test_parse_irrep_table_unknown_activity_is_not_positive():
+    from backend.utils import parse_irrep_table
+
+    assert parse_irrep_table("Irrep Dim\nGP1GQ1 2")[0]["active"] is None
+
+
 def test_parse_irrep_table_accepts_high_dimension_physical_irreps():
     """Minimal counterexample: dim=16/24/48 PIRs (D4h/D6h/Oh general point) were dropped by dim<=12."""
     from backend.utils.text_parser import parse_irrep_table
@@ -1382,3 +1402,35 @@ def test_real_and_axial_fields_and_tensor_strain_under_inversion():
     axial = int(determinant(rational_matrix(r.tolist()))) * (r @ v)
     assert np.array_equal(axial, v)
     assert np.array_equal(-axial, -v)
+
+
+@pytest.mark.parametrize("sg,mirror", [(76, 78), (78, 76)])
+@pytest.mark.parametrize("hand", [1, -1])
+def test_crystal_combination_screw_handedness(sg, mirror, hand):
+    from backend.utils.affine_embeddings import parent_affine_group, enumerate_target_affine_embeddings
+    from backend.utils.lattice import rational_matrix
+    from pymatgen.core import Lattice, Structure
+
+    s = Structure.from_spacegroup(sg, Lattice.tetragonal(4, 6), ["Na", "Cl"],
+                                  [[.11, .23, .19], [.184, .301, .077]])
+    parent = parent_affine_group(s)
+    basis = rational_matrix(np.diag([hand, 1, 1]).tolist())
+    for target in (sg, mirror):
+        hits = enumerate_target_affine_embeddings(parent, basis, target, s.lattice.matrix)
+        assert len(hits) == int(target == sg)
+        if hits:
+            result = standardized_embedding_identity(hits[0], parent, s.lattice.matrix, sg)
+            assert result is not None
+            assert np.linalg.det(np.asarray(result["basis"], dtype=float)) > 0
+
+
+def test_crystal_combination_origin_choice_parent():
+    from backend.utils.affine_embeddings import parent_affine_group
+    from pymatgen.core import Lattice, Structure
+
+    data = spglib.get_symmetry_from_database(229)
+    sites = [(r @ v + t) % 1 for v in ([.11, .243, .175], [.19, .378, .217])
+             for r, t in zip(data["rotations"], data["translations"], strict=True)]
+    parent = parent_affine_group(Structure(Lattice.orthorhombic(4, 5, 6), ["Na"]*8 + ["Cl"]*8, sites))
+    assert parent.hall_number == 229
+    assert all((2*x) % 1 == 0 for x in parent.standard_origin)

@@ -551,24 +551,41 @@ def build_site_irrep_projectors(table: OrientedSiteCharacterTable, catalog: IsoP
         raise ValueError("site point group contains duplicate rotation matrices")
     ident = _identity3()
     zero_mat: ExactMatrix3 = ((Fraction(0),) * 3,) * 3
-    inverses: list[int] = []
+    if ident not in m2i:
+        raise ValueError("site point group is missing the identity")
+    products = []
+    inverses = []
     for left in matrices:
-        inv_i = next((i for i, right in enumerate(matrices) if _matmul(left, right) == ident and _matmul(right, left) == ident), None)
-        if inv_i is None:
+        try:
+            row = tuple(m2i[_matmul(left, right)] for right in matrices)
+        except KeyError as error:
+            raise ValueError("site point group is not closed under multiplication") from error
+        if m2i[ident] not in row:
             raise ValueError("site point group is not closed under inverses")
-        inverses.append(inv_i)
-        if any(_matmul(left, right) not in m2i for right in matrices):
-            raise ValueError("site point group is not closed under multiplication")
+        inverses.append(row.index(m2i[ident]))
+        products.append(row)
 
     order = Fraction(len(matrices))
     projectors: list[SiteIrrepProjector] = []
-    for ir in table.irreps:
-        dim = ir.characters[m2i[ident]]
-        if dim <= 0:
-            raise ValueError(f"site irrep {ir.label!r} has invalid dimension")
-        cnorm = sum((v * v for v in ir.characters), Fraction(0)) / order
-        if cnorm <= 0 or cnorm.denominator != 1:
-            raise ValueError(f"site irrep {ir.label!r} has invalid character norm")
+    for index, ir in enumerate(table.irreps):
+        # Necessary checks on the characters themselves (main proof, sec:realcount).
+        # A malformed irrep may have zero overlap with every polar vector.
+        chi = ir.characters
+        dim = chi[m2i[ident]]
+        if dim <= 0 or any(x.denominator != 1 or abs(x) > dim for x in chi):
+            raise ValueError(f"site irrep {ir.label!r} has an invalid rational character")
+        if any(chi[i] != chi[j] for i, j in enumerate(inverses)) or any(
+            chi[k] != chi[products[j][i]]
+            for i, row in enumerate(products) for j, k in enumerate(row)
+        ):
+            raise ValueError(f"site irrep {ir.label!r} is not a real class function")
+        cnorm = sum(v * v for v in chi) / order
+        indicator = sum(chi[row[i]] for i, row in enumerate(products)) / order
+        if (cnorm, indicator) not in {(1, 1), (2, 0), (4, -2)} or dim % cnorm:
+            raise ValueError(f"site irrep {ir.label!r} has inconsistent real character invariants")
+        for previous in table.irreps[:index]:
+            if ir.label == previous.label or sum(a * b for a, b in zip(chi, previous.characters, strict=True)):
+                raise ValueError(f"site irrep {ir.label!r} has a duplicate label or nonorthogonal characters")
         coeff = dim / (cnorm * order)
         proj: ExactMatrix3 = tuple(
             tuple(sum((coeff * ir.characters[inverses[i]] * m[r][c] for i, m in enumerate(matrices)), Fraction(0)) for c in range(3))

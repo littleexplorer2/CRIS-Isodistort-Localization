@@ -129,7 +129,7 @@ def _centering_letter(space_group_number: int) -> str:
 
 
 @lru_cache(maxsize=256)
-def _reciprocal_point_rotations(space_group_number: int) -> tuple[tuple[tuple[Fraction, Fraction, Fraction], ...], ...]:
+def reciprocal_point_rotations(space_group_number: int) -> tuple[tuple[tuple[Fraction, Fraction, Fraction], ...], ...]:
     seen: set[tuple[tuple[int, int, int], ...]] = set()
     out: list[tuple[tuple[Fraction, Fraction, Fraction], ...]] = []
     for op in _cached_space_group(int(space_group_number)).symmetry_ops:
@@ -222,7 +222,7 @@ def _zero_one_flips_exact(v: tuple[Fraction, Fraction, Fraction]) -> list[tuple[
 def _k_star_fraction_vectors_cached(k0: tuple[Fraction, Fraction, Fraction], parent_sg: int) -> tuple[tuple[Fraction, Fraction, Fraction], ...]:
     centering = _centering_letter(parent_sg)
     arms: list[tuple[Fraction, Fraction, Fraction]] = [k0]
-    for rot in _reciprocal_point_rotations(parent_sg):
+    for rot in reciprocal_point_rotations(parent_sg):
         kp = _canonical_k_exact(_fraction_matrix_vector(rot, k0), centering)
         if not any(_k_equivalent_exact(kp, s, centering) for s in arms):
             arms.append(kp)

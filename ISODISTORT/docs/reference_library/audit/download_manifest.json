@@ -76,18 +76,6 @@
     "doi_candidates": []
   },
   {
-    "id": "Coupled1991",
-    "status": "cached_local",
-    "url": "https://iso.byu.edu/1991%20Stokes%20a.pdf",
-    "final_url": "https://iso.byu.edu/1991%20Stokes%20a.pdf",
-    "local_file": "pdf/Coupled1991.pdf",
-    "bytes": 724619,
-    "sha256": "72f8d382147ca614a49ea45309fe796be701af1846cd5f92d62ee266a2e9183f",
-    "checked_at": "2026-10-15T13:19:58.739747+00:00",
-    "text_characters": 16,
-    "doi_candidates": []
-  },
-  {
     "id": "Stokes2016",
     "status": "cached_local",
     "url": "https://iso.byu.edu/2016%20Stokes.pdf",
@@ -286,12 +274,6 @@
     "doi_candidates": []
   },
   {
-    "id": "PerezMato2010",
-    "status": "unavailable",
-    "url": "https://test1.cryst.ehu.eus/html/resources/bcs_workshop2022/Mode%20crystallography%20of%20distorted%20structures.pdf",
-    "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1000)>"
-  },
-  {
     "id": "Magnetic2012",
     "status": "downloaded",
     "url": "https://jana.fzu.cz/workshops/wmag2.pdf",
@@ -486,12 +468,6 @@
     "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1000)>"
   },
   {
-    "id": "Amplimodes2009",
-    "status": "unavailable",
-    "url": "https://journals.iucr.org/paper?S0021889809028064=",
-    "error": "HTTP Error 403: Forbidden"
-  },
-  {
     "id": "IsoIr",
     "status": "downloaded",
     "url": "https://iso.byu.edu/irtables.php",
@@ -517,9 +493,19 @@
   },
   {
     "id": "Wagner2009",
-    "status": "unavailable",
-    "url": "https://doi.org/10.1107/S0108768109015614",
-    "error": "HTTP Error 403: Forbidden"
+    "status": "cached_local",
+    "url": "https://journals.iucr.org/b/issues/2009/03/00/bk5084/bk5084.pdf",
+    "final_url": "https://journals.iucr.org/b/issues/2009/03/00/bk5084/bk5084.pdf",
+    "local_file": "pdf/Wagner2009.pdf",
+    "bytes": 2312797,
+    "sha256": "3ce09c0cd7387dfd81b48782f145403852f9bcd0dac7f44e0c011dac1bd80865",
+    "checked_at": "2026-12-17T18:25:44.239971+00:00",
+    "text_characters": 97330,
+    "doi_candidates": [
+      "10.1107/s0108768109015614"
+    ],
+    "retrieval": "IUCr 期刊 PDF",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
   },
   {
     "id": "ITCGeometry",
@@ -532,5 +518,2036 @@
     "status": "unavailable",
     "url": "https://dictionary.iucr.org/Superstructure",
     "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "PerezMato2010",
+    "status": "downloaded",
+    "url": "https://test1.cryst.ehu.eus/html/resources/bcs_workshop2022/Mode%20crystallography%20of%20distorted%20structures.pdf",
+    "final_url": "https://test1.cryst.ehu.eus/html/resources/bcs_workshop2022/Mode%20crystallography%20of%20distorted%20structures.pdf",
+    "local_file": "pdf/PerezMato2010.pdf",
+    "bytes": 2166426,
+    "sha256": "bf99189523d9e9b6550818bf096a4e6431aa815880ee2ca62ce56c7d5d3a46cc",
+    "checked_at": "2026-12-17T14:57:20.914973+00:00",
+    "text_characters": 246914,
+    "doi_candidates": [
+      "10.1107/S0108767310016247"
+    ]
+  },
+  {
+    "id": "Amplimodes2009",
+    "status": "downloaded",
+    "url": "https://www.cryst.ehu.eus/html/lekeitio-docs/amplimodesI.pdf",
+    "final_url": "https://www.cryst.ehu.eus/html/lekeitio-docs/amplimodesI.pdf",
+    "local_file": "pdf/Amplimodes2009.pdf",
+    "bytes": 340096,
+    "sha256": "b2ee89009ca5bc137c3fdefd4250996d0bd1aef6d55a72271c05eb98464791b2",
+    "checked_at": "2026-12-17T14:57:19.756372+00:00",
+    "text_characters": 104662,
+    "doi_candidates": []
+  },
+  {
+    "id": "IUCrCrystal",
+    "status": "unavailable",
+    "url": "https://dictionary.iucr.org/Crystal",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "IUCrQuasi",
+    "status": "unavailable",
+    "url": "https://dictionary.iucr.org/Quasicrystal",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "ITAOverview",
+    "status": "unavailable",
+    "url": "https://it.iucr.org/Aa/",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "ITEOverview",
+    "status": "unavailable",
+    "url": "https://it.iucr.org/Ea/",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "SpgMagTypes",
+    "status": "downloaded",
+    "url": "https://spglib.readthedocs.io/en/v2.8.0/magnetic_dataset.html",
+    "final_url": "https://spglib.readthedocs.io/en/v2.8.0/magnetic_dataset.html",
+    "local_file": "snapshots/SpgMagTypes.html",
+    "bytes": 40419,
+    "sha256": "418ff29d2e9b7cc49e1d92e87688df00abfb8e24edf3bb837464fb193d6a8523",
+    "checked_at": "2026-12-17T16:00:15.280303+00:00",
+    "text_characters": 4753,
+    "doi_candidates": []
+  },
+  {
+    "id": "IUCrTwin",
+    "status": "unavailable",
+    "url": "https://dictionary.iucr.org/Twinning",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "HatchPlane1984",
+    "status": "downloaded",
+    "url": "https://iso.byu.edu/1984%20Hatch.pdf",
+    "final_url": "https://iso.byu.edu/1984%20Hatch.pdf",
+    "local_file": "pdf/HatchPlane1984.pdf",
+    "bytes": 1110371,
+    "sha256": "334a1e87f5d03e65e918dffe15d7b1131bc3f6e8f0bce336667de8250c5596cd",
+    "checked_at": "2026-12-17T16:19:16.984026+00:00",
+    "text_characters": 11,
+    "doi_candidates": []
+  },
+  {
+    "id": "HatchLayer1985",
+    "status": "downloaded",
+    "url": "https://iso.byu.edu/1985%20Hatch%20b.pdf",
+    "final_url": "https://iso.byu.edu/1985%20Hatch%20b.pdf",
+    "local_file": "pdf/HatchLayer1985.pdf",
+    "bytes": 783934,
+    "sha256": "3efdf363fdd044ad3568ae11e93c1d60e3e323400978d89f7572f1d7ec4d6a98",
+    "checked_at": "2026-12-17T16:19:16.905630+00:00",
+    "text_characters": 5,
+    "doi_candidates": []
+  },
+  {
+    "id": "Reconstruct2002",
+    "status": "downloaded",
+    "url": "https://iso.byu.edu/2002%20Stokes%20b.pdf",
+    "final_url": "https://iso.byu.edu/2002%20Stokes%20b.pdf",
+    "local_file": "pdf/Reconstruct2002.pdf",
+    "bytes": 149798,
+    "sha256": "5fe85baf80b67d30cf0f34740a05238b3010bd75ea374f43f234e18d1484f348",
+    "checked_at": "2026-12-17T16:19:16.553654+00:00",
+    "text_characters": 98692,
+    "doi_candidates": [
+      "10.1103/PhysRevB.65.144114"
+    ]
+  },
+  {
+    "id": "Campbell2018",
+    "status": "downloaded",
+    "url": "https://iso.byu.edu/2018%20Campbell.pdf",
+    "final_url": "https://iso.byu.edu/2018%20Campbell.pdf",
+    "local_file": "pdf/Campbell2018.pdf",
+    "bytes": 764731,
+    "sha256": "6886552b7e3e15b097363d403ad3af473532771fa8a6ff9a5e2b2ab447fb217f",
+    "checked_at": "2026-12-17T16:21:27.033759+00:00",
+    "text_characters": 141669,
+    "doi_candidates": [
+      "10.1107/S2053273318009713"
+    ]
+  },
+  {
+    "id": "ModelTheory2024",
+    "status": "downloaded",
+    "url": "https://plato.stanford.edu/entries/modeltheory-fo/",
+    "final_url": "https://plato.stanford.edu/entries/modeltheory-fo/",
+    "local_file": "snapshots/ModelTheory2024.html",
+    "bytes": 75220,
+    "sha256": "f1a199281ffde0a4ae82d43823708c7dc1a45bbb53b294dcf1b62d6dd6440711",
+    "checked_at": "2026-12-17T16:21:26.451390+00:00",
+    "text_characters": 51480,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB006",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1107/s1600576721009353",
+    "final_url": "https://doi.org/10.1107/s1600576721009353",
+    "local_file": "pdf/IsoB006.pdf",
+    "bytes": 1848300,
+    "sha256": "accddf276663b7d074e4fc6143799c5a4500f31c597e02336e06e9fb89ed21b6",
+    "checked_at": "2026-12-17T17:05:11.054302+00:00",
+    "text_characters": 62099,
+    "doi_candidates": [
+      "10.1107/S1600576721009353"
+    ]
+  },
+  {
+    "id": "IsoB013",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2016%20Lewis.pdf",
+    "final_url": "https://iso.byu.edu/2016%20Lewis.pdf",
+    "local_file": "pdf/IsoB013.pdf",
+    "bytes": 4464128,
+    "sha256": "8b7be92008be69a14523b563c7bb8d2c3317813614ecabe48b3439f8b57ab094",
+    "checked_at": "2026-12-17T17:05:11.116255+00:00",
+    "text_characters": 79366,
+    "doi_candidates": [
+      "10.1021/jacs.6b04947"
+    ]
+  },
+  {
+    "id": "IsoB014",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2015%20Campbell.pdf",
+    "final_url": "https://iso.byu.edu/2015%20Campbell.pdf",
+    "local_file": "pdf/IsoB014.pdf",
+    "bytes": 1183432,
+    "sha256": "ad8c5c127f876badf30438bb5eb9011025e84544dd6f2c9cb8812b3193d36ce3",
+    "checked_at": "2026-12-17T17:05:11.075591+00:00",
+    "text_characters": 48077,
+    "doi_candidates": [
+      "10.1103/PhysRevB.92.014118"
+    ]
+  },
+  {
+    "id": "IsoB015",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2014%20Mshumi.pdf",
+    "final_url": "https://iso.byu.edu/2014%20Mshumi.pdf",
+    "local_file": "pdf/IsoB015.pdf",
+    "bytes": 2190598,
+    "sha256": "e843a765fb9b08be9737f3e240be7038063c1493466080cdd0ff61ad800636da",
+    "checked_at": "2026-12-17T17:05:11.135704+00:00",
+    "text_characters": 57960,
+    "doi_candidates": [
+      "10.1016/j.actamat.2014.03.029"
+    ]
+  },
+  {
+    "id": "IsoB017",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2013%20Howard.pdf",
+    "final_url": "https://iso.byu.edu/2013%20Howard.pdf",
+    "local_file": "pdf/IsoB017.pdf",
+    "bytes": 469578,
+    "sha256": "f67a0d5b0bc996695d312308ef216f983bdc0df86296011edf227a40b52a4af6",
+    "checked_at": "2026-12-17T17:05:11.046181+00:00",
+    "text_characters": 49660,
+    "doi_candidates": [
+      "10.1107/S205251921302993X"
+    ]
+  },
+  {
+    "id": "IsoB021",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/1308.5715",
+    "final_url": "https://arxiv.org/pdf/1308.5715",
+    "local_file": "pdf/IsoB021.pdf",
+    "bytes": 2773585,
+    "sha256": "8ea6d8c6b8d961c81f4b27cbff82628044aef8dffa9718cc68f8d1ca135625d8",
+    "checked_at": "2026-12-17T17:05:11.347204+00:00",
+    "text_characters": 103910,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB022",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/1204.4756",
+    "final_url": "https://arxiv.org/pdf/1204.4756",
+    "local_file": "pdf/IsoB022.pdf",
+    "bytes": 3509698,
+    "sha256": "3c4feeadf2d033789b188fd9726757cfe41bcce426e99522b2376f8d8c2e2bd3",
+    "checked_at": "2026-12-17T17:05:11.242134+00:00",
+    "text_characters": 66984,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB024",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/1107.4300",
+    "final_url": "https://arxiv.org/pdf/1107.4300",
+    "local_file": "pdf/IsoB024.pdf",
+    "bytes": 3035221,
+    "sha256": "3eac32fc510034fe43a779abf8b863738ca586f0f9b6736f6844efd74ea10e2a",
+    "checked_at": "2026-12-17T17:05:11.868220+00:00",
+    "text_characters": 39765,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB025",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/935",
+    "final_url": "https://physics.byu.edu/docs/publication/935",
+    "local_file": "pdf/IsoB025.pdf",
+    "bytes": 535339,
+    "sha256": "a955495a87bc4066e67fa66196b021f099ddb6f70f9141c32a78e5222bdb4dd6",
+    "checked_at": "2026-12-17T17:05:11.315458+00:00",
+    "text_characters": 96323,
+    "doi_candidates": [
+      "10.1103/PhysRevB.84.085204"
+    ]
+  },
+  {
+    "id": "IsoB029",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/938",
+    "final_url": "https://physics.byu.edu/docs/publication/938",
+    "local_file": "pdf/IsoB029.pdf",
+    "bytes": 122087,
+    "sha256": "e9f21d64055305a6c5657ae4f24cd017482e4e1661c4515248fe5631f77b81df",
+    "checked_at": "2026-12-17T17:05:11.260235+00:00",
+    "text_characters": 57556,
+    "doi_candidates": [
+      "10.1103/PhysRevB.77.144112"
+    ]
+  },
+  {
+    "id": "IsoB032",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2007%20Stokes%20b.pdf",
+    "final_url": "https://iso.byu.edu/2007%20Stokes%20b.pdf",
+    "local_file": "pdf/IsoB032.pdf",
+    "bytes": 74366,
+    "sha256": "59b8875a03d073c6533beb3cb26217e6643e113c907e949725673d43aaa42583",
+    "checked_at": "2026-12-17T17:05:11.342182+00:00",
+    "text_characters": 22499,
+    "doi_candidates": [
+      "10.1103/PhysRevB.76.012102"
+    ]
+  },
+  {
+    "id": "IsoB035",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/941",
+    "final_url": "https://physics.byu.edu/docs/publication/941",
+    "local_file": "pdf/IsoB035.pdf",
+    "bytes": 222078,
+    "sha256": "bac799806bb6f494a7b95cf859202c6571f7123046e6e5412b40e036ab7ea1d6",
+    "checked_at": "2026-12-17T17:05:11.421856+00:00",
+    "text_characters": 76883,
+    "doi_candidates": [
+      "10.1103/PhysRevB.72.014105"
+    ]
+  },
+  {
+    "id": "IsoB036",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2005%20Hatch.pdf",
+    "final_url": "https://iso.byu.edu/2005%20Hatch.pdf",
+    "local_file": "pdf/IsoB036.pdf",
+    "bytes": 191357,
+    "sha256": "c2f545cc3867d22a511a300b78a55ac51db54229a975137da074d100ac7fde0d",
+    "checked_at": "2026-12-17T17:05:11.426375+00:00",
+    "text_characters": 59007,
+    "doi_candidates": [
+      "10.1103/PhysRevB.71.184109"
+    ]
+  },
+  {
+    "id": "IsoB038",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2005%20Howard.pdf",
+    "final_url": "https://iso.byu.edu/2005%20Howard.pdf",
+    "local_file": "pdf/IsoB038.pdf",
+    "bytes": 707110,
+    "sha256": "ef0cffbf1e803c1b5948f406415d69bb02aa1c4d71d29837b308e05461369391",
+    "checked_at": "2026-12-17T17:05:11.549549+00:00",
+    "text_characters": 164099,
+    "doi_candidates": [
+      "10.1107/S0108767304024493"
+    ]
+  },
+  {
+    "id": "IsoB039",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2004%20Howard.pdf",
+    "final_url": "https://iso.byu.edu/2004%20Howard.pdf",
+    "local_file": "pdf/IsoB039.pdf",
+    "bytes": 421985,
+    "sha256": "2320765f09c31ca4510bfb68b621c4c169825621b024c92ffd5018f050c41bab",
+    "checked_at": "2026-12-17T17:05:11.481228+00:00",
+    "text_characters": 93859,
+    "doi_candidates": [
+      "10.1107/S0108768104019901"
+    ]
+  },
+  {
+    "id": "IsoB040",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/945",
+    "final_url": "https://physics.byu.edu/docs/publication/945",
+    "local_file": "pdf/IsoB040.pdf",
+    "bytes": 450334,
+    "sha256": "e30dc2670495d462ac4ad4573d0f73c6def663cf5d8d6742f9c8614341feb5f3",
+    "checked_at": "2026-12-17T17:05:11.518871+00:00",
+    "text_characters": 28976,
+    "doi_candidates": [
+      "10.1103/PhysRevB.69.174111"
+    ]
+  },
+  {
+    "id": "IsoB041",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/946",
+    "final_url": "https://physics.byu.edu/docs/publication/946",
+    "local_file": "pdf/IsoB041.pdf",
+    "bytes": 276007,
+    "sha256": "f04355d7eb70409bd36e0c1f024a3205851129ede9c0644a35b2f835040dcde3",
+    "checked_at": "2026-12-17T17:05:11.548043+00:00",
+    "text_characters": 73903,
+    "doi_candidates": [
+      "10.1063/1.1611634",
+      "10.1063/1.1611634兴"
+    ]
+  },
+  {
+    "id": "IsoB042",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/947",
+    "final_url": "https://physics.byu.edu/docs/publication/947",
+    "local_file": "pdf/IsoB042.pdf",
+    "bytes": 165493,
+    "sha256": "820c62534e544c34dba16bfda4bb699dfd30c1cfb13f6458b819a5878cc7d3c6",
+    "checked_at": "2026-12-17T17:05:11.619640+00:00",
+    "text_characters": 40211,
+    "doi_candidates": [
+      "10.1103/PhysRevLett.91.025701"
+    ]
+  },
+  {
+    "id": "IsoB047",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/949",
+    "final_url": "https://physics.byu.edu/docs/publication/949",
+    "local_file": "pdf/IsoB047.pdf",
+    "bytes": 93715,
+    "sha256": "7e9e6cc72f3352133dd7832fde92b53cd2c0fafb4784d5dfa6ab70e101f79100",
+    "checked_at": "2026-12-17T17:05:11.649204+00:00",
+    "text_characters": 68211,
+    "doi_candidates": [
+      "10.1103/PhysRevB.66.224302"
+    ]
+  },
+  {
+    "id": "IsoB048",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2002%20Stokes%20c.pdf",
+    "final_url": "https://iso.byu.edu/2002%20Stokes%20c.pdf",
+    "local_file": "pdf/IsoB048.pdf",
+    "bytes": 208646,
+    "sha256": "5be5d15bda68382f79d6f26785c1d8ed53f0dfa9468a69a2dff170c94732cdc8",
+    "checked_at": "2026-12-17T17:05:11.674688+00:00",
+    "text_characters": 49929,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB049",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/950",
+    "final_url": "https://physics.byu.edu/docs/publication/950",
+    "local_file": "pdf/IsoB049.pdf",
+    "bytes": 32754,
+    "sha256": "d1a44d0068290a97665a2662de6f2fe48391b16b7a245f73bed89c9daacd30f2",
+    "checked_at": "2026-12-17T17:05:11.644358+00:00",
+    "text_characters": 18714,
+    "doi_candidates": [
+      "10.1103/PhysRevB.66.092106"
+    ]
+  },
+  {
+    "id": "IsoB050",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/952",
+    "final_url": "https://physics.byu.edu/docs/publication/952",
+    "local_file": "pdf/IsoB050.pdf",
+    "bytes": 44843,
+    "sha256": "27766a8c14c877d04e3e3b086248dec8ccd77d972d4aa5a348fe68b8eec7cc0f",
+    "checked_at": "2026-12-17T17:05:11.732272+00:00",
+    "text_characters": 17700,
+    "doi_candidates": [
+      "10.1103/PhysRevB.65.212101"
+    ]
+  },
+  {
+    "id": "IsoB052",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/954",
+    "final_url": "https://physics.byu.edu/docs/publication/954",
+    "local_file": "pdf/IsoB052.pdf",
+    "bytes": 43784,
+    "sha256": "160887f3e4d78923c55c117e56cd8023ef695e7fd61f4d43987fa117902f841a",
+    "checked_at": "2026-12-17T17:05:11.739502+00:00",
+    "text_characters": 22006,
+    "doi_candidates": [
+      "10.1103/PhysRevB.65.064105"
+    ]
+  },
+  {
+    "id": "IsoB054",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/physics/0112012",
+    "final_url": "https://arxiv.org/pdf/physics/0112012",
+    "local_file": "pdf/IsoB054.pdf",
+    "bytes": 102034,
+    "sha256": "7b64b6c005cbd054c747d13b7285d741ac3fdce9e1c7c0559fec09751f5e3add",
+    "checked_at": "2026-12-17T17:05:11.809027+00:00",
+    "text_characters": 17928,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB056",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/956",
+    "final_url": "https://physics.byu.edu/docs/publication/956",
+    "local_file": "pdf/IsoB056.pdf",
+    "bytes": 56731,
+    "sha256": "e1d382e940327394add923940bb1b429c53415a94b42f9c3409973d32fad10f3",
+    "checked_at": "2026-12-17T17:05:11.792497+00:00",
+    "text_characters": 28881,
+    "doi_candidates": [
+      "10.1103/PhysRevB.64.060104"
+    ]
+  },
+  {
+    "id": "IsoB058",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/958",
+    "final_url": "https://physics.byu.edu/docs/publication/958",
+    "local_file": "pdf/IsoB058.pdf",
+    "bytes": 91304,
+    "sha256": "2d22ffce896f5fbba463662662b19318ec6ac17b3a3861ee1f859752a47a877a",
+    "checked_at": "2026-12-17T17:05:11.937519+00:00",
+    "text_characters": 45084,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB059",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/959",
+    "final_url": "https://physics.byu.edu/docs/publication/959",
+    "local_file": "pdf/IsoB059.pdf",
+    "bytes": 63214,
+    "sha256": "ae5ddbdcffae8c43babd447d89283603c6f30989c5e211c4b89ca66f16fd48a1",
+    "checked_at": "2026-12-17T17:05:11.922000+00:00",
+    "text_characters": 25691,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB069",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/527",
+    "final_url": "https://physics.byu.edu/docs/publication/527",
+    "local_file": "pdf/IsoB069.pdf",
+    "bytes": 196569,
+    "sha256": "957f48ff66c78e8e753d31b8c5a02e2ba40e6e13d58da5e5ddbe91bb623dd5bb",
+    "checked_at": "2026-12-17T17:05:11.947043+00:00",
+    "text_characters": 20089,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB072",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/962",
+    "final_url": "https://physics.byu.edu/docs/publication/962",
+    "local_file": "pdf/IsoB072.pdf",
+    "bytes": 574178,
+    "sha256": "1f383e719a9bd3386d2c927bd516f1da32ce42a97a50762071e735d887619e29",
+    "checked_at": "2026-12-17T17:05:12.049347+00:00",
+    "text_characters": 67912,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB073",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/963",
+    "final_url": "https://physics.byu.edu/docs/publication/963",
+    "local_file": "pdf/IsoB073.pdf",
+    "bytes": 258505,
+    "sha256": "a3eb3bd76e3b0872ed4a4de3b8d24983acfb915632cdad36d3bb95159db2ae87",
+    "checked_at": "2026-12-17T17:05:12.049347+00:00",
+    "text_characters": 29701,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB079",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/966",
+    "final_url": "https://physics.byu.edu/docs/publication/966",
+    "local_file": "pdf/IsoB079.pdf",
+    "bytes": 112840,
+    "sha256": "67520ee58dbd33d3dd72184bcc029d24650957c531f05813280a1cbc54090df5",
+    "checked_at": "2026-12-17T17:05:12.395677+00:00",
+    "text_characters": 18351,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB080",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/1989%20Hatch%20a.pdf",
+    "final_url": "https://iso.byu.edu/1989%20Hatch%20a.pdf",
+    "local_file": "pdf/IsoB080.pdf",
+    "bytes": 885878,
+    "sha256": "f97852f2383ad971cb84071907e0d2f08b66814ad10c84ea6f80bc16256c8b2c",
+    "checked_at": "2026-12-17T17:05:12.400828+00:00",
+    "text_characters": 7,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB083",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/1987%20Hatch%20b.pdf",
+    "final_url": "https://iso.byu.edu/1987%20Hatch%20b.pdf",
+    "local_file": "pdf/IsoB083.pdf",
+    "bytes": 1155016,
+    "sha256": "a7d8fd12e6005f261c4182e1b025a412aed6259f6e3bc2e53d8051f4f9c207da",
+    "checked_at": "2026-12-17T17:05:12.414226+00:00",
+    "text_characters": 8,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB084",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/1987%20Hatch%20a.pdf",
+    "final_url": "https://iso.byu.edu/1987%20Hatch%20a.pdf",
+    "local_file": "pdf/IsoB084.pdf",
+    "bytes": 1285913,
+    "sha256": "8de4c5008bd4421783a7d7b7348e0b02101bbfa71d33fe8c5d4234f9d7f3015a",
+    "checked_at": "2026-12-17T17:05:12.395677+00:00",
+    "text_characters": 8,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB086",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/1987%20Stokes%20b.pdf",
+    "final_url": "https://iso.byu.edu/1987%20Stokes%20b.pdf",
+    "local_file": "pdf/IsoB086.pdf",
+    "bytes": 406886,
+    "sha256": "f9cfc986367be6a35817e67e2de68b9d3a8fd5a485da87b2d94311247b108bc5",
+    "checked_at": "2026-12-17T17:05:12.410796+00:00",
+    "text_characters": 25012,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB087",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/972",
+    "final_url": "https://physics.byu.edu/docs/publication/972",
+    "local_file": "pdf/IsoB087.pdf",
+    "bytes": 122308,
+    "sha256": "31f61c721af1a9e6cbf9e48a571b1fc75241bf90a49c4f597d1ce82e776a3b37",
+    "checked_at": "2026-12-17T17:05:12.573349+00:00",
+    "text_characters": 25348,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB089",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/973",
+    "final_url": "https://physics.byu.edu/docs/publication/973",
+    "local_file": "pdf/IsoB089.pdf",
+    "bytes": 167470,
+    "sha256": "0ecbd05be789cdd67a3a9527a2ee98632f9662215012b9053295b19d3f77dc13",
+    "checked_at": "2026-12-17T17:05:12.607818+00:00",
+    "text_characters": 15742,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB090",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/974",
+    "final_url": "https://physics.byu.edu/docs/publication/974",
+    "local_file": "pdf/IsoB090.pdf",
+    "bytes": 1077405,
+    "sha256": "bf773635ec41c76f178f89391d9e2a5b789bc75b732c2636fe927969bb579d6e",
+    "checked_at": "2026-12-17T17:05:12.703661+00:00",
+    "text_characters": 164525,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB091",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/975",
+    "final_url": "https://physics.byu.edu/docs/publication/975",
+    "local_file": "pdf/IsoB091.pdf",
+    "bytes": 2355611,
+    "sha256": "2d31a39f16775a1a9f9e35d618b982d11629626642ff3d024bea719359ad6917",
+    "checked_at": "2026-12-17T17:05:12.666584+00:00",
+    "text_characters": 100260,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB092",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/976",
+    "final_url": "https://physics.byu.edu/docs/publication/976",
+    "local_file": "pdf/IsoB092.pdf",
+    "bytes": 1650120,
+    "sha256": "76ce5888de25111b676db710e55d85f111176286d7569b27abe37715b883d0e5",
+    "checked_at": "2026-12-17T17:05:12.762541+00:00",
+    "text_characters": 99464,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB095",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1862",
+    "final_url": "https://physics.byu.edu/docs/publication/1862",
+    "local_file": "pdf/IsoB095.pdf",
+    "bytes": 211409,
+    "sha256": "392fca53a49406059ee6372425e7ab46ac05406d5dc4641300680417b70b7881",
+    "checked_at": "2026-12-17T17:05:12.691964+00:00",
+    "text_characters": 26275,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB096",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1622",
+    "final_url": "https://physics.byu.edu/docs/publication/1622",
+    "local_file": "pdf/IsoB096.pdf",
+    "bytes": 205069,
+    "sha256": "ecd107bba1952c23568f9c75e54b0f6dd90e8bced4a47ecff6cd20af61d9f443",
+    "checked_at": "2026-12-17T17:05:12.751838+00:00",
+    "text_characters": 30911,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB100",
+    "status": "cached_local",
+    "url": "https://iopscience.iop.org/article/10.7567/JJAPS.24S2.173/pdf",
+    "final_url": "https://iopscience.iop.org/article/10.7567/JJAPS.24S2.173/pdf",
+    "local_file": "pdf/IsoB100.pdf",
+    "bytes": 558659,
+    "sha256": "0a5da694ac71dd6d798fc5e160624f98376c972e2097c10b5b4010cb35eae7c2",
+    "checked_at": "2026-12-17T17:05:12.787244+00:00",
+    "text_characters": 355,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB101",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1861",
+    "final_url": "https://physics.byu.edu/docs/publication/1861",
+    "local_file": "pdf/IsoB101.pdf",
+    "bytes": 526914,
+    "sha256": "01e4cec1309efcb4342e931632fa519fa4b09823da050b5d74a83fb4cdf5d895",
+    "checked_at": "2026-12-17T17:05:12.883781+00:00",
+    "text_characters": 70692,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB102",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1628",
+    "final_url": "https://physics.byu.edu/docs/publication/1628",
+    "local_file": "pdf/IsoB102.pdf",
+    "bytes": 641407,
+    "sha256": "25ee86184df6e91c81c82ec28065fd724a3d5ae1138bad37322d4f8cb2e37e43",
+    "checked_at": "2026-12-17T17:05:12.894309+00:00",
+    "text_characters": 103673,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB103",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/1984%20Stokes%20d.pdf",
+    "final_url": "https://iso.byu.edu/1984%20Stokes%20d.pdf",
+    "local_file": "pdf/IsoB103.pdf",
+    "bytes": 263101,
+    "sha256": "0ab64c9e91cab4a51c92bdecf4aa37956d51a4ba10b634a292a1439042a2b39c",
+    "checked_at": "2026-12-17T17:05:12.904308+00:00",
+    "text_characters": 39880,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB111",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1855",
+    "final_url": "https://physics.byu.edu/docs/publication/1855",
+    "local_file": "pdf/IsoB111.pdf",
+    "bytes": 271875,
+    "sha256": "f0d3ebb314c367a3ef1bb516dd4e92daf998f1a0288d7e1aace68fcfb2d6729c",
+    "checked_at": "2026-12-17T17:05:12.884784+00:00",
+    "text_characters": 23666,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB122",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1589",
+    "final_url": "https://physics.byu.edu/docs/publication/1589",
+    "local_file": "pdf/IsoB122.pdf",
+    "bytes": 894700,
+    "sha256": "eabd48597ba1e47c8d69930ccfb6824b5871cb154e2b7a3bec43de3d0831adbf",
+    "checked_at": "2026-12-17T17:05:12.965546+00:00",
+    "text_characters": 68567,
+    "doi_candidates": [
+      "10.1063/1.2234557",
+      "10.1063/1.2234557兴"
+    ]
+  },
+  {
+    "id": "IsoB123",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1590",
+    "final_url": "https://physics.byu.edu/docs/publication/1590",
+    "local_file": "pdf/IsoB123.pdf",
+    "bytes": 107257,
+    "sha256": "66900230cf1b98f9af2cb5bc4a02a1588615899bf6cc266b0ef4c789c5a488b0",
+    "checked_at": "2026-12-17T17:05:13.047770+00:00",
+    "text_characters": 38634,
+    "doi_candidates": [
+      "10.1103/PhysRevB.68.104105"
+    ]
+  },
+  {
+    "id": "IsoB125",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1595",
+    "final_url": "https://physics.byu.edu/docs/publication/1595",
+    "local_file": "pdf/IsoB125.pdf",
+    "bytes": 243515,
+    "sha256": "80c0e7cc79e61c6ee8d6a5267dc2ccc8c224e3ee10d0c92ccb3c5bf6da7655dd",
+    "checked_at": "2026-12-17T17:05:13.099502+00:00",
+    "text_characters": 88683,
+    "doi_candidates": [
+      "10.1103/PhysRevB.65.094110"
+    ]
+  },
+  {
+    "id": "IsoB126",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1952",
+    "final_url": "https://physics.byu.edu/docs/publication/1952",
+    "local_file": "pdf/IsoB126.pdf",
+    "bytes": 86685,
+    "sha256": "ce0b0edb677eb400d322a0e896d27f24ccaf67c3e892548c1d7b2a18feb64f4d",
+    "checked_at": "2026-12-17T17:05:13.078299+00:00",
+    "text_characters": 33225,
+    "doi_candidates": [
+      "10.1103/PhysRevLett.88.085701"
+    ]
+  },
+  {
+    "id": "IsoB127",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1975",
+    "final_url": "https://physics.byu.edu/docs/publication/1975",
+    "local_file": "pdf/IsoB127.pdf",
+    "bytes": 721777,
+    "sha256": "b5dc0d2f5fcfdb7510b37b9159924105e85530141acdb719881142021d018cfc",
+    "checked_at": "2026-12-17T17:05:13.119760+00:00",
+    "text_characters": 82608,
+    "doi_candidates": [
+      "10.1103/PhysRevB.64.024106"
+    ]
+  },
+  {
+    "id": "IsoB134",
+    "status": "cached_local",
+    "url": "https://hal.archives-ouvertes.fr/jpa-00254064/file/ajp-jp4199505C815.pdf",
+    "final_url": "https://hal.archives-ouvertes.fr/jpa-00254064/file/ajp-jp4199505C815.pdf",
+    "local_file": "pdf/IsoB134.pdf",
+    "bytes": 393696,
+    "sha256": "f67a1e0e5f637ef0ba8e25cffcf6cfec53170a0b4320db13b8467c85e7893cdb",
+    "checked_at": "2026-12-17T17:05:13.121761+00:00",
+    "text_characters": 23722,
+    "doi_candidates": [
+      "10.1051/jp4:1995815⟩.",
+      "10.1051/jp4:1995815"
+    ]
+  },
+  {
+    "id": "IsoB135",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1606",
+    "final_url": "https://physics.byu.edu/docs/publication/1606",
+    "local_file": "pdf/IsoB135.pdf",
+    "bytes": 478571,
+    "sha256": "79302b23eccd6ccb28121ba0364ff044d966d0ae2e52cf3ae30e4b2cc50d46b0",
+    "checked_at": "2026-12-17T17:05:13.184965+00:00",
+    "text_characters": 38017,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB148",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1617",
+    "final_url": "https://physics.byu.edu/docs/publication/1617",
+    "local_file": "pdf/IsoB148.pdf",
+    "bytes": 276933,
+    "sha256": "075ba8cf420380464f76090f6f5c483ae4a005795c301f5c652ea75c6625d1bb",
+    "checked_at": "2026-12-17T17:05:13.184965+00:00",
+    "text_characters": 15737,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB149",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1618",
+    "final_url": "https://physics.byu.edu/docs/publication/1618",
+    "local_file": "pdf/IsoB149.pdf",
+    "bytes": 771351,
+    "sha256": "b2f038de9f1344f5ac9446f2d8fb9b48b0f8ae0caa693c70e1756723373f4dc2",
+    "checked_at": "2026-12-17T17:05:13.336686+00:00",
+    "text_characters": 66307,
+    "doi_candidates": [
+      "10.1063/1.448948"
+    ]
+  },
+  {
+    "id": "IsoB151",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1626",
+    "final_url": "https://physics.byu.edu/docs/publication/1626",
+    "local_file": "pdf/IsoB151.pdf",
+    "bytes": 601422,
+    "sha256": "ed0c30bf756e9ca6182b07cb52491e5f97e7174470807ff4780adc5b365c3316",
+    "checked_at": "2026-12-17T17:05:13.287115+00:00",
+    "text_characters": 52384,
+    "doi_candidates": [
+      "10.1063/1.446644"
+    ]
+  },
+  {
+    "id": "IsoB153",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1631",
+    "final_url": "https://physics.byu.edu/docs/publication/1631",
+    "local_file": "pdf/IsoB153.pdf",
+    "bytes": 185922,
+    "sha256": "1b2ad9a36626cc5b35a34ddd83b29329baa58f04bc72b9254a2aaec7f78a542d",
+    "checked_at": "2026-12-17T17:05:13.259429+00:00",
+    "text_characters": 24674,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB154",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1880",
+    "final_url": "https://physics.byu.edu/docs/publication/1880",
+    "local_file": "pdf/IsoB154.pdf",
+    "bytes": 730443,
+    "sha256": "27891ba5315bccca9024c69d7360f43e515bbab9985537bf045333a35eab8d4a",
+    "checked_at": "2026-12-17T17:05:13.335395+00:00",
+    "text_characters": 43787,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB156",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1633",
+    "final_url": "https://physics.byu.edu/docs/publication/1633",
+    "local_file": "pdf/IsoB156.pdf",
+    "bytes": 481771,
+    "sha256": "7b74b698aa2cc96797b91e1d0d0ac265f5ec255dab02fb068f3596fc4400788d",
+    "checked_at": "2026-12-17T17:05:13.341444+00:00",
+    "text_characters": 37481,
+    "doi_candidates": [
+      "10.1063/1.441321"
+    ]
+  },
+  {
+    "id": "IsoB157",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1634",
+    "final_url": "https://physics.byu.edu/docs/publication/1634",
+    "local_file": "pdf/IsoB157.pdf",
+    "bytes": 368534,
+    "sha256": "2a584bc5279b8a8007188786358964ced7c7392bad35d816048a944b530bef93",
+    "checked_at": "2026-12-17T17:05:13.369891+00:00",
+    "text_characters": 41578,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB158",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1635",
+    "final_url": "https://physics.byu.edu/docs/publication/1635",
+    "local_file": "pdf/IsoB158.pdf",
+    "bytes": 390391,
+    "sha256": "d171786c75f91269c621775e0723b48f03205a9d030f01b0aee75e423033a27d",
+    "checked_at": "2026-12-17T17:05:13.393304+00:00",
+    "text_characters": 24884,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB166",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/11991",
+    "final_url": "https://physics.byu.edu/docs/publication/11991",
+    "local_file": "pdf/IsoB166.pdf",
+    "bytes": 2480825,
+    "sha256": "dd5d9febbef1dcf37cce72e82d60590bcb665d7f9a58d9e8c37af3446149dfc7",
+    "checked_at": "2026-12-17T17:05:13.707148+00:00",
+    "text_characters": 90267,
+    "doi_candidates": [
+      "10.1038/s41467-024-49708-w"
+    ]
+  },
+  {
+    "id": "IsoB169",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/2305.17549",
+    "final_url": "https://arxiv.org/pdf/2305.17549",
+    "local_file": "pdf/IsoB169.pdf",
+    "bytes": 9587306,
+    "sha256": "a44ed3731286f45016d59f0d901ec45e7975a1d60996fc0c1549a7c0ebe34c98",
+    "checked_at": "2026-12-17T17:05:13.622396+00:00",
+    "text_characters": 53688,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB170",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/3469",
+    "final_url": "https://physics.byu.edu/docs/publication/3469",
+    "local_file": "pdf/IsoB170.pdf",
+    "bytes": 1967120,
+    "sha256": "00e5915937c2120c6fa8de84c84c075e6b96f0d4343a3857ea8e6259eea8788b",
+    "checked_at": "2026-12-17T17:05:13.547037+00:00",
+    "text_characters": 61639,
+    "doi_candidates": [
+      "10.1038/s41524-020-00450-z"
+    ]
+  },
+  {
+    "id": "IsoB172",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/1902.03257",
+    "final_url": "https://arxiv.org/pdf/1902.03257",
+    "local_file": "pdf/IsoB172.pdf",
+    "bytes": 862920,
+    "sha256": "6c33a4ede201d0f60cc732c20c8b4a41e5407ccd7c0c801ea7f12e8d03f18109",
+    "checked_at": "2026-12-17T17:05:14.705296+00:00",
+    "text_characters": 62425,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB176",
+    "status": "cached_local",
+    "url": "https://www.osti.gov/servlets/purl/1533457",
+    "final_url": "https://www.osti.gov/servlets/purl/1533457",
+    "local_file": "pdf/IsoB176.pdf",
+    "bytes": 3504493,
+    "sha256": "3100d77774842c8f9ec20c133f28daf91c55466978d777a45c1b3f3cde47d966",
+    "checked_at": "2026-12-17T17:05:13.758627+00:00",
+    "text_characters": 70184,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB182",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/2010%20Muller.pdf",
+    "final_url": "https://iso.byu.edu/2010%20Muller.pdf",
+    "local_file": "pdf/IsoB182.pdf",
+    "bytes": 655665,
+    "sha256": "8457f4d01139869e4a8f880b0c633bfd7241f13a3df63f9ce282af6471661177",
+    "checked_at": "2026-12-17T17:05:13.744805+00:00",
+    "text_characters": 46565,
+    "doi_candidates": [
+      "10.4028/www.scientific.net/MSF.651.79"
+    ]
+  },
+  {
+    "id": "IsoB185",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/cond-mat/0701345",
+    "final_url": "https://arxiv.org/pdf/cond-mat/0701345",
+    "local_file": "pdf/IsoB185.pdf",
+    "bytes": 846986,
+    "sha256": "33726efd308a1acb56f228228a0d5569a8aa0011acedebae1bde7ec4e9633fd2",
+    "checked_at": "2026-12-17T17:05:13.796935+00:00",
+    "text_characters": 38184,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB189",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/526",
+    "final_url": "https://physics.byu.edu/docs/publication/526",
+    "local_file": "pdf/IsoB189.pdf",
+    "bytes": 220671,
+    "sha256": "a38b4fa3fa6968aed15825168ce79f84a508aad5a65d36ccb638df313b58e82a",
+    "checked_at": "2026-12-17T17:05:13.840851+00:00",
+    "text_characters": 37126,
+    "doi_candidates": [
+      "10.1103/PhysRevB.69.104403"
+    ]
+  },
+  {
+    "id": "IsoB190",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1076",
+    "final_url": "https://physics.byu.edu/docs/publication/1076",
+    "local_file": "pdf/IsoB190.pdf",
+    "bytes": 490707,
+    "sha256": "460c00bc1b3153c49515ab587bfefa1f4ee4092a7a85a497aaa523a5b4a7e819",
+    "checked_at": "2026-12-17T17:05:13.869929+00:00",
+    "text_characters": 32478,
+    "doi_candidates": [
+      "10.1103/PhysRevB.67.020409"
+    ]
+  },
+  {
+    "id": "IsoB191",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1077",
+    "final_url": "https://physics.byu.edu/docs/publication/1077",
+    "local_file": "pdf/IsoB191.pdf",
+    "bytes": 184945,
+    "sha256": "53406ba1ee1c39ca4325ca8fb0df38bb27671031d913f9ca116dfb3c1be98350",
+    "checked_at": "2026-12-17T17:05:13.912456+00:00",
+    "text_characters": 25340,
+    "doi_candidates": [
+      "10.1103/PhysRevLett.89.036401"
+    ]
+  },
+  {
+    "id": "IsoB192",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1078",
+    "final_url": "https://physics.byu.edu/docs/publication/1078",
+    "local_file": "pdf/IsoB192.pdf",
+    "bytes": 157620,
+    "sha256": "0bd4fb28f29bb8387dc6044455aff7d70501d1fae167a81a4c6250b2862fbefb",
+    "checked_at": "2026-12-17T17:05:13.929404+00:00",
+    "text_characters": 28912,
+    "doi_candidates": [
+      "10.1103/PhysRevB.65.214423"
+    ]
+  },
+  {
+    "id": "IsoB195",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1080",
+    "final_url": "https://physics.byu.edu/docs/publication/1080",
+    "local_file": "pdf/IsoB195.pdf",
+    "bytes": 222410,
+    "sha256": "7a0d0b90c450769a913c8040b9debbef2653ae81b7b9b290a94dd762ab1137bf",
+    "checked_at": "2026-12-17T17:05:13.995195+00:00",
+    "text_characters": 33334,
+    "doi_candidates": [
+      "10.1103/PhysRevB.65.014427"
+    ]
+  },
+  {
+    "id": "IsoB197",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1082",
+    "final_url": "https://physics.byu.edu/docs/publication/1082",
+    "local_file": "pdf/IsoB197.pdf",
+    "bytes": 683160,
+    "sha256": "eac6a55f08d8edcaa10b06dd148cea97edd0e4d10230be57f9d2dc9bbe6b7efe",
+    "checked_at": "2026-12-17T17:05:14.105388+00:00",
+    "text_characters": 94129,
+    "doi_candidates": [
+      "10.1063/1.1319350"
+    ]
+  },
+  {
+    "id": "IsoB198",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1083",
+    "final_url": "https://physics.byu.edu/docs/publication/1083",
+    "local_file": "pdf/IsoB198.pdf",
+    "bytes": 735915,
+    "sha256": "9022850955cd4267284e715c88fbfed2f5f64fcd6f976ad53ba03400e3fef40a",
+    "checked_at": "2026-12-17T17:05:14.208759+00:00",
+    "text_characters": 120619,
+    "doi_candidates": [
+      "10.1063/1.1319351"
+    ]
+  },
+  {
+    "id": "IsoB199",
+    "status": "cached_local",
+    "url": "https://physics.byu.edu/docs/publication/1084",
+    "final_url": "https://physics.byu.edu/docs/publication/1084",
+    "local_file": "pdf/IsoB199.pdf",
+    "bytes": 164055,
+    "sha256": "1677fcef2e245d52feab430343598a84b5f44a3b5f80c10bac5684e014b1e651",
+    "checked_at": "2026-12-17T17:05:14.098865+00:00",
+    "text_characters": 49960,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB205",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/2501.02113",
+    "final_url": "https://arxiv.org/pdf/2501.02113",
+    "local_file": "pdf/IsoB205.pdf",
+    "bytes": 864158,
+    "sha256": "57fa88d80557135f089103ed7e95a0932a4aa3a3869524d7f0b1ff97a8c6ac86",
+    "checked_at": "2026-12-17T17:05:14.976197+00:00",
+    "text_characters": 97492,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB207",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/cond-mat/0504546",
+    "final_url": "https://arxiv.org/pdf/cond-mat/0504546",
+    "local_file": "pdf/IsoB207.pdf",
+    "bytes": 906654,
+    "sha256": "a4593b6e4a70fc150cab300954383dcbb7a7d864ca4c8dc616fd46f41ba1f999",
+    "checked_at": "2026-12-17T17:05:14.472860+00:00",
+    "text_characters": 27825,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB208",
+    "status": "cached_local",
+    "url": "https://link.aps.org/pdf/10.1103/PhysRevB.86.019904",
+    "final_url": "https://link.aps.org/pdf/10.1103/PhysRevB.86.019904",
+    "local_file": "pdf/IsoB208.pdf",
+    "bytes": 28963,
+    "sha256": "50df88ce2a68586ac9a1e562da4289ecce85872c8608dbe97b427acd430495ec",
+    "checked_at": "2026-12-17T17:05:14.333616+00:00",
+    "text_characters": 3973,
+    "doi_candidates": [
+      "10.1103/PhysRevB.86.019904"
+    ]
+  },
+  {
+    "id": "IsoB209",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/cond-mat/0209530",
+    "final_url": "https://arxiv.org/pdf/cond-mat/0209530",
+    "local_file": "pdf/IsoB209.pdf",
+    "bytes": 176993,
+    "sha256": "c0045d3bf780d02d2b095853422d421af2e0940c4b587d4f68e9ea2854a71e18",
+    "checked_at": "2026-12-17T17:05:14.634393+00:00",
+    "text_characters": 47065,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB210",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/1984%20Stokes%20d%20erratum.pdf",
+    "final_url": "https://iso.byu.edu/1984%20Stokes%20d%20erratum.pdf",
+    "local_file": "pdf/IsoB210.pdf",
+    "bytes": 19801,
+    "sha256": "0458f0b1f5bc0d3bd294f2b0ff5216602f8a16e564cb2db50b7a69329a0eceef",
+    "checked_at": "2026-12-17T17:05:14.518862+00:00",
+    "text_characters": 1,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB212",
+    "status": "cached_local",
+    "url": "https://iopscience.iop.org/article/10.7567/JJAPS.24S2.170/pdf",
+    "final_url": "https://iopscience.iop.org/article/10.7567/JJAPS.24S2.170/pdf",
+    "local_file": "pdf/IsoB212.pdf",
+    "bytes": 562950,
+    "sha256": "897488487bfb7c63c5853ed8c843def278ea102bece64d7495056104dd0a7666",
+    "checked_at": "2026-12-17T17:05:14.581327+00:00",
+    "text_characters": 406,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB213",
+    "status": "cached_local",
+    "url": "https://iso.byu.edu/1987%20Hatch%20b%20erratum.pdf",
+    "final_url": "https://iso.byu.edu/1987%20Hatch%20b%20erratum.pdf",
+    "local_file": "pdf/IsoB213.pdf",
+    "bytes": 99479,
+    "sha256": "019be88a42a25cfcb4de3345bb57875ef0dc0748a1cb2d323ecbc6cbb798fcf6",
+    "checked_at": "2026-12-17T17:05:14.604740+00:00",
+    "text_characters": 1,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB275",
+    "status": "cached_local",
+    "url": "https://www.osti.gov/servlets/purl/6363215",
+    "final_url": "https://www.osti.gov/servlets/purl/6363215",
+    "local_file": "pdf/IsoB275.pdf",
+    "bytes": 855054,
+    "sha256": "9248887ddddffad4086ee824d9d35cca18f5cfcaacac6ffdb2e7bd066a469d6f",
+    "checked_at": "2026-12-17T17:05:14.869805+00:00",
+    "text_characters": 78078,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB276",
+    "status": "cached_local",
+    "url": "https://iopscience.iop.org/article/10.7567/JJAPS.24S2.176/pdf",
+    "final_url": "https://iopscience.iop.org/article/10.7567/JJAPS.24S2.176/pdf",
+    "local_file": "pdf/IsoB276.pdf",
+    "bytes": 508613,
+    "sha256": "68723962445be9f4ee15923bdc09caf7c1031b14d57f69388b89b69d3816c264",
+    "checked_at": "2026-12-17T17:05:14.715306+00:00",
+    "text_characters": 396,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB321",
+    "status": "cached_local",
+    "url": "https://arxiv.org/pdf/2609.04558",
+    "final_url": "https://arxiv.org/pdf/2609.04558",
+    "local_file": "pdf/IsoB321.pdf",
+    "bytes": 1920155,
+    "sha256": "1c2a84852a51dd94104062256c8a2fee46ba454c9716aaecf4179343fd0cef9a",
+    "checked_at": "2026-12-17T17:05:14.954104+00:00",
+    "text_characters": 74046,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB003",
+    "status": "cached_local",
+    "url": "https://journals.iucr.org/paper?S2052520624008084",
+    "final_url": "https://journals.iucr.org/paper?S2052520624008084",
+    "local_file": "pdf/IsoB003.pdf",
+    "bytes": 768814,
+    "sha256": "0a88d7a30a3e529d523aae81312304828dc8547daf1c33521a0788151be337c5",
+    "checked_at": "2026-12-17T18:25:43.700606+00:00",
+    "text_characters": 39614,
+    "doi_candidates": [
+      "10.1107/s2052520624008084"
+    ],
+    "retrieval": "深圳馆 EBSCO 个人研究副本",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
+  },
+  {
+    "id": "IsoB009",
+    "status": "cached_local",
+    "url": "https://pubs.acs.org/doi/10.1021/jacs.8b08591",
+    "final_url": "https://pubs.acs.org/doi/10.1021/jacs.8b08591",
+    "local_file": "pdf/IsoB009.pdf",
+    "bytes": 3819414,
+    "sha256": "4fc8fffbc65b23ba408fbf80b71ebf8fc6e609d58224a33977b096cdaf10fe05",
+    "checked_at": "2026-12-17T18:25:43.767721+00:00",
+    "text_characters": 44557,
+    "doi_candidates": [
+      "10.1021/jacs.8b08591"
+    ],
+    "retrieval": "深圳馆链接至 ACS 原刊",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
+  },
+  {
+    "id": "IsoB046",
+    "status": "cached_local",
+    "url": "https://journals.iucr.org/paper?S0021889803003212",
+    "final_url": "https://journals.iucr.org/paper?S0021889803003212",
+    "local_file": "pdf/IsoB046.pdf",
+    "bytes": 348789,
+    "sha256": "d1f6f11e58670ef5313c403c8bc7a6642a89073dfdb8558ce66e16a11384f4d4",
+    "checked_at": "2026-12-17T18:25:43.829598+00:00",
+    "text_characters": 0,
+    "doi_candidates": [],
+    "retrieval": "深圳馆 EBSCO 个人研究副本",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
+  },
+  {
+    "id": "IsoB165",
+    "status": "cached_local",
+    "url": "https://journals.iucr.org/paper?S2052520624004268",
+    "final_url": "https://journals.iucr.org/paper?S2052520624004268",
+    "local_file": "pdf/IsoB165.pdf",
+    "bytes": 914453,
+    "sha256": "3e85c5a3435d30491e8cb4d6fee10d8784d847b27a0a4b59f77005b109c7bc57",
+    "checked_at": "2026-12-17T18:25:43.894260+00:00",
+    "text_characters": 89403,
+    "doi_candidates": [
+      "10.1107/s2052520624004268"
+    ],
+    "retrieval": "深圳馆 EBSCO 个人研究副本",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
+  },
+  {
+    "id": "IsoB174",
+    "status": "cached_local",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6949594.1/PMC6949594.1.pdf",
+    "final_url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6949594.1/PMC6949594.1.pdf",
+    "local_file": "pdf/IsoB174.pdf",
+    "bytes": 1163033,
+    "sha256": "eadfc8fdcd748b51bcdae8ae3e26792b2227774e95770688100c4520d95c2662",
+    "checked_at": "2026-12-17T18:25:43.964871+00:00",
+    "text_characters": 65476,
+    "doi_candidates": [
+      "10.1107/s2052252519015616"
+    ],
+    "retrieval": "PMC 开放原刊 PMC6949594",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
+  },
+  {
+    "id": "IsoB175",
+    "status": "cached_local",
+    "url": "https://journals.iucr.org/paper?S2052520619008436",
+    "final_url": "https://journals.iucr.org/paper?S2052520619008436",
+    "local_file": "pdf/IsoB175.pdf",
+    "bytes": 1028903,
+    "sha256": "a09985551c3083e79bd3b04e68558dc083133ab74be34ba3188875217932b733",
+    "checked_at": "2026-12-17T18:25:44.032300+00:00",
+    "text_characters": 32062,
+    "doi_candidates": [
+      "10.1107/s2052520619008436"
+    ],
+    "retrieval": "深圳馆 EBSCO 个人研究副本",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
+  },
+  {
+    "id": "IsoB188",
+    "status": "cached_local",
+    "url": "https://journals.iucr.org/paper?S0021889803028048",
+    "final_url": "https://journals.iucr.org/paper?S0021889803028048",
+    "local_file": "pdf/IsoB188.pdf",
+    "bytes": 3053769,
+    "sha256": "404e7a868fdafddacbe040a73542bb9eb32feef54fa1ab416a65194aee0288bc",
+    "checked_at": "2026-12-17T18:25:44.100397+00:00",
+    "text_characters": 30733,
+    "doi_candidates": [],
+    "retrieval": "深圳馆 EBSCO 个人研究副本",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
+  },
+  {
+    "id": "IsoB322",
+    "status": "cached_local",
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13843731.1/PMC13843731.1.pdf",
+    "final_url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13843731.1/PMC13843731.1.pdf",
+    "local_file": "pdf/IsoB322.pdf",
+    "bytes": 7316252,
+    "sha256": "e1673b5f2e337c35a9cbf7f577e31adfbb2d1bcdf376662a79c426df2c90f554",
+    "checked_at": "2026-12-17T18:25:44.171624+00:00",
+    "text_characters": 65518,
+    "doi_candidates": [
+      "10.1107/s1600576726010265"
+    ],
+    "retrieval": "PMC 开放原刊 PMC13843731",
+    "identity_check": "原刊首页、作者、卷页和 DOI，扫描件按页图核对"
+  },
+  {
+    "id": "IsoB002",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1107/s205327332401163x",
+    "final_url": "https://doi.org/10.1107/s205327332401163x",
+    "local_file": "pdf/IsoB002.pdf",
+    "bytes": 3484834,
+    "sha256": "e9ab387132ee4960dd3413460b0ed9a414c1b3732c906f865a793c76efe75d34",
+    "checked_at": "2026-12-17T19:42:21.324804+00:00",
+    "text_characters": 74449,
+    "doi_candidates": [
+      "10.1107/S205327332401163X"
+    ]
+  },
+  {
+    "id": "IsoB004",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1107/s2053273322003898",
+    "final_url": "https://doi.org/10.1107/s2053273322003898",
+    "local_file": "pdf/IsoB004.pdf",
+    "bytes": 600068,
+    "sha256": "00eb7628ce00d67c7f733774b7bc7ebc2d68a7dfe9d68bae8663026ac5834407",
+    "checked_at": "2026-12-17T19:42:21.231092+00:00",
+    "text_characters": 51754,
+    "doi_candidates": [
+      "10.1107/S2053273322003898"
+    ]
+  },
+  {
+    "id": "IsoB005",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1107/s2053273321012912",
+    "final_url": "https://doi.org/10.1107/s2053273321012912",
+    "local_file": "pdf/IsoB005.pdf",
+    "bytes": 243885,
+    "sha256": "aa4f543696a303e31e69693b0139d56be4f570c1cf71d415ef82c43040344612",
+    "checked_at": "2026-12-17T19:42:21.246769+00:00",
+    "text_characters": 59889,
+    "doi_candidates": [
+      "10.1107/S2053273321012912"
+    ]
+  },
+  {
+    "id": "IsoB008",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/acs.chemmater.9b01135",
+    "final_url": "https://doi.org/10.1021/acs.chemmater.9b01135",
+    "local_file": "pdf/IsoB008.pdf",
+    "bytes": 4235928,
+    "sha256": "f05e9d4a9d2428d2f6bb916e82077275d56276387ce667b4f846baeccb7dec9a",
+    "checked_at": "2026-12-17T19:42:21.276156+00:00",
+    "text_characters": 78504,
+    "doi_candidates": [
+      "10.1021/acs.chemmater.9b01135"
+    ]
+  },
+  {
+    "id": "IsoB077",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bf00201453",
+    "final_url": "https://doi.org/10.1007/bf00201453",
+    "local_file": "pdf/IsoB077.pdf",
+    "bytes": 905990,
+    "sha256": "27daa261f6587a6b0a743d11246eb6bd62d6cc97e9efae11335a8041b1ef7c22",
+    "checked_at": "2026-12-17T19:42:21.220504+00:00",
+    "text_characters": 54502,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB082",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bfb0012294",
+    "final_url": "https://doi.org/10.1007/bfb0012294",
+    "local_file": "pdf/IsoB082.pdf",
+    "bytes": 536068,
+    "sha256": "4998713fc2746286cda403737d4eda124a4a807e4e0978284f9e25596d897e86",
+    "checked_at": "2026-12-17T19:42:21.269148+00:00",
+    "text_characters": 20345,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB094",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1002/pssb.2221300104",
+    "final_url": "https://doi.org/10.1002/pssb.2221300104",
+    "local_file": "pdf/IsoB094.pdf",
+    "bytes": 534127,
+    "sha256": "b8ff2395e9febe2c1f8b093186c8cae566a75022fa66f13572237741e635ace4",
+    "checked_at": "2026-12-17T19:42:21.290607+00:00",
+    "text_characters": 28657,
+    "doi_candidates": [
+      "10.1002/pssb.2221300104"
+    ]
+  },
+  {
+    "id": "IsoB133",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1103/physrevlett.76.1288",
+    "final_url": "https://doi.org/10.1103/physrevlett.76.1288",
+    "local_file": "pdf/IsoB133.pdf",
+    "bytes": 167410,
+    "sha256": "b396e8c79ef7465c32b81a1ecf0ad3534a3a59a09c5a1e393991bdfa859ba971",
+    "checked_at": "2026-12-17T19:42:21.309796+00:00",
+    "text_characters": 26542,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB136",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bf00205217",
+    "final_url": "https://doi.org/10.1007/bf00205217",
+    "local_file": "pdf/IsoB136.pdf",
+    "bytes": 1235521,
+    "sha256": "6f02c7467f4c9cc7ade1ad604e54a2bbb2fc2ca77a1396849e9f6c11ad9e136f",
+    "checked_at": "2026-12-17T19:42:21.351313+00:00",
+    "text_characters": 80627,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB139",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bf00203053",
+    "final_url": "https://doi.org/10.1007/bf00203053",
+    "local_file": "pdf/IsoB139.pdf",
+    "bytes": 1590488,
+    "sha256": "8838c69343b539abe45be8ededfd66dcc2b3e283c710437c889ca73730f76015",
+    "checked_at": "2026-12-17T19:42:21.371466+00:00",
+    "text_characters": 110848,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB141",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bf00202234",
+    "final_url": "https://doi.org/10.1007/bf00202234",
+    "local_file": "pdf/IsoB141.pdf",
+    "bytes": 1045009,
+    "sha256": "42c5556c17139a4d270f597f05bb5b9101dc7109a6a45e000fee9769cdc974c2",
+    "checked_at": "2026-12-17T19:42:21.369315+00:00",
+    "text_characters": 73023,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB142",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bf00203838",
+    "final_url": "https://doi.org/10.1007/bf00203838",
+    "local_file": "pdf/IsoB142.pdf",
+    "bytes": 1204200,
+    "sha256": "403a1e2d5340c5d7543cbeea59c2c7671c0cf47742423692759c384e3e440f62",
+    "checked_at": "2026-12-17T19:42:21.393854+00:00",
+    "text_characters": 99973,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB143",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bf00200129",
+    "final_url": "https://doi.org/10.1007/bf00200129",
+    "local_file": "pdf/IsoB143.pdf",
+    "bytes": 844263,
+    "sha256": "77f4bc8c81950c43325d5c60ebc8c7e5c11703632a3c012b48c134c9885a8f1a",
+    "checked_at": "2026-12-17T19:42:21.395854+00:00",
+    "text_characters": 63163,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB144",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bf00197017",
+    "final_url": "https://doi.org/10.1007/bf00197017",
+    "local_file": "pdf/IsoB144.pdf",
+    "bytes": 1328075,
+    "sha256": "7a483c733161acc5a9d36bb99eca760b587b536522a8f6e2ddd695f63712f926",
+    "checked_at": "2026-12-17T19:42:21.441067+00:00",
+    "text_characters": 103205,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB145",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bf00202219",
+    "final_url": "https://doi.org/10.1007/bf00202219",
+    "local_file": "pdf/IsoB145.pdf",
+    "bytes": 776394,
+    "sha256": "8504f04a3b0d3187c2d31fb6fd1fcc8ee33a829b096a60b1e9f92a107d8834c6",
+    "checked_at": "2026-12-17T19:42:21.451069+00:00",
+    "text_characters": 52103,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB152",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/bfb0016173",
+    "final_url": "https://doi.org/10.1007/bfb0016173",
+    "local_file": "pdf/IsoB152.pdf",
+    "bytes": 150032,
+    "sha256": "b90b3ab2c84d9b95c9d4014bbaf32d16d35916d3bf56fe0735775868902abf28",
+    "checked_at": "2026-12-17T19:42:21.424859+00:00",
+    "text_characters": 10175,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB155",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1002/pssb.2221060207",
+    "final_url": "https://doi.org/10.1002/pssb.2221060207",
+    "local_file": "pdf/IsoB155.pdf",
+    "bytes": 392760,
+    "sha256": "bd164a19837edfc2211a5b26cdc6749bc1e00eff736839eb43f880c6a83eeda7",
+    "checked_at": "2026-12-17T19:42:21.458068+00:00",
+    "text_characters": 23301,
+    "doi_candidates": [
+      "10.1002/pssb.2221060207"
+    ]
+  },
+  {
+    "id": "IsoB173",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1107/s205327331901218x",
+    "final_url": "https://doi.org/10.1107/s205327331901218x",
+    "local_file": "pdf/IsoB173.pdf",
+    "bytes": 293279,
+    "sha256": "b0bd390ca74b886d3456825f2d678b758862c16a9d04b7d3eb36cab8d6e2f985",
+    "checked_at": "2026-12-17T19:42:21.538682+00:00",
+    "text_characters": 141733,
+    "doi_candidates": [
+      "10.1107/S205327331901218X"
+    ]
+  },
+  {
+    "id": "IsoB180",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/ic300937f",
+    "final_url": "https://doi.org/10.1021/ic300937f",
+    "local_file": "pdf/IsoB180.pdf",
+    "bytes": 3742285,
+    "sha256": "c61ccdbf08c4b60d523c3f8f2611d64f473d02de75322c745974f7c4d88fc889",
+    "checked_at": "2026-12-17T19:42:21.500984+00:00",
+    "text_characters": 33849,
+    "doi_candidates": [
+      "10.1021/ic300937f"
+    ]
+  },
+  {
+    "id": "IsoB181",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1007/s11661-009-9893-2",
+    "final_url": "https://doi.org/10.1007/s11661-009-9893-2",
+    "local_file": "pdf/IsoB181.pdf",
+    "bytes": 424858,
+    "sha256": "735c376700a584aeb2c9403bb725379a04cb5b947341d2832f40e25f51330a1e",
+    "checked_at": "2026-12-17T19:42:21.562685+00:00",
+    "text_characters": 43663,
+    "doi_candidates": [
+      "10.1007/s11661-009-9893-2"
+    ]
+  },
+  {
+    "id": "IsoB183",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/ic901582j",
+    "final_url": "https://doi.org/10.1021/ic901582j",
+    "local_file": "pdf/IsoB183.pdf",
+    "bytes": 5919055,
+    "sha256": "9d962fe26061cf14543a84afd65042a57d4f375359b0802551b9186ddeb672ac",
+    "checked_at": "2026-12-17T19:42:21.667384+00:00",
+    "text_characters": 45331,
+    "doi_candidates": [
+      "10.1021/ic901582j"
+    ]
+  },
+  {
+    "id": "IsoB193",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/jp0128372",
+    "final_url": "https://doi.org/10.1021/jp0128372",
+    "local_file": "pdf/IsoB193.pdf",
+    "bytes": 177946,
+    "sha256": "6dbdeaf0101d03f0aade4964aba2a1c1782ee2e1af402b0ddde43c5b21cec429",
+    "checked_at": "2026-12-17T19:42:21.520164+00:00",
+    "text_characters": 45504,
+    "doi_candidates": [
+      "10.1021/jp0128372"
+    ]
+  },
+  {
+    "id": "IsoB196",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/jp002751t",
+    "final_url": "https://doi.org/10.1021/jp002751t",
+    "local_file": "pdf/IsoB196.pdf",
+    "bytes": 180746,
+    "sha256": "f19c386942880172b330f865aec638478013f74c534d21e236d6b7a96159826c",
+    "checked_at": "2026-12-17T19:42:21.570680+00:00",
+    "text_characters": 69498,
+    "doi_candidates": [
+      "10.1021/jp002751t"
+    ]
+  },
+  {
+    "id": "IsoB078",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1088/0953-8984/2/5/006",
+    "final_url": "https://doi.org/10.1088/0953-8984/2/5/006",
+    "local_file": "pdf/IsoB078.pdf",
+    "bytes": 831306,
+    "sha256": "2174b85f4f98863329a714fb0caff03860258ca857930244b0566b55357caa2f",
+    "checked_at": "2026-12-17T19:42:54.375775+00:00",
+    "text_characters": 24629,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB128",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1088/0953-8984/13/13/320",
+    "final_url": "https://doi.org/10.1088/0953-8984/13/13/320",
+    "local_file": "pdf/IsoB128.pdf",
+    "bytes": 419668,
+    "sha256": "24f28cdf6b9ea9e84fba53e8ba0afddca19dcfbbe04222b6c5632cb3dbd626ce",
+    "checked_at": "2026-12-17T19:42:54.388773+00:00",
+    "text_characters": 39063,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB171",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1109/tmag.2020.3018154",
+    "final_url": "https://doi.org/10.1109/tmag.2020.3018154",
+    "local_file": "pdf/IsoB171.pdf",
+    "bytes": 1381910,
+    "sha256": "09c42a5829806a42ab1cb10f3beed5bc0e8232176d4dd63a76731847caf2a502",
+    "checked_at": "2026-12-17T19:42:54.411773+00:00",
+    "text_characters": 60446,
+    "doi_candidates": [
+      "10.1109/TMAG.2020.3018154"
+    ]
+  },
+  {
+    "id": "IsoB178",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/acs.jpcc.5b07256",
+    "final_url": "https://doi.org/10.1021/acs.jpcc.5b07256",
+    "local_file": "pdf/IsoB178.pdf",
+    "bytes": 6552791,
+    "sha256": "a6b5999aac5e08067e7ffbd6596f56595b5b3e09b959f2ff73fedab91d21b44e",
+    "checked_at": "2026-12-17T19:42:54.435824+00:00",
+    "text_characters": 66197,
+    "doi_candidates": [
+      "10.1021/acs.jpcc.5b07256"
+    ]
+  },
+  {
+    "id": "IsoB060",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1063/1.1324475",
+    "final_url": "https://doi.org/10.1063/1.1324475",
+    "local_file": "pdf/IsoB060.pdf",
+    "bytes": 915422,
+    "sha256": "83345a777ef6b651a80727ed20719bbfae4eb6d4c0f75067fa4a1f157f5e56a9",
+    "checked_at": "2026-12-18T00:16:54.712034+00:00",
+    "text_characters": 21649,
+    "doi_candidates": [
+      "10.1063/1.1324475"
+    ]
+  },
+  {
+    "id": "IsoB150",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1063/1.526907",
+    "final_url": "https://doi.org/10.1063/1.526907",
+    "local_file": "pdf/IsoB150.pdf",
+    "bytes": 640808,
+    "sha256": "d72d553787344740db3f4cc4ff70ce6f9cbb0698bf51e4acbb8436d47ec74082",
+    "checked_at": "2026-12-18T00:16:54.710021+00:00",
+    "text_characters": 26858,
+    "doi_candidates": [
+      "10.1063/1.526907"
+    ]
+  },
+  {
+    "id": "IsoB217",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1063/1.56275",
+    "final_url": "https://doi.org/10.1063/1.56275",
+    "local_file": "pdf/IsoB217.pdf",
+    "bytes": 744340,
+    "sha256": "c63f83a4433aeacf05d0b0ac4b669a93c8267db344ea6b019f6cc80c158c5f5e",
+    "checked_at": "2026-12-18T00:16:54.714034+00:00",
+    "text_characters": 30423,
+    "doi_candidates": [
+      "10.1063/1.56275"
+    ]
+  },
+  {
+    "id": "Coupled1991",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/01411599108205192",
+    "final_url": "https://doi.org/10.1080/01411599108205192",
+    "local_file": "pdf/Coupled1991_publisher.pdf",
+    "bytes": 1022457,
+    "sha256": "d23ae9d1a66fd88996b7f2545741d37549e966234b7277b6190516dfc7c3b9c3",
+    "checked_at": "2026-12-18T00:32:48.408415+00:00",
+    "text_characters": 42368,
+    "doi_candidates": [
+      "10.1080/01411599108205192"
+    ]
+  },
+  {
+    "id": "IsoB044",
+    "status": "unavailable",
+    "url": "https://doi.org/10.1201/9781482269079-67",
+    "error": "Library copy. Restore manually through institutional access."
+  },
+  {
+    "id": "IsoB043",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/00150190390222835",
+    "final_url": "https://doi.org/10.1080/00150190390222835",
+    "local_file": "pdf/IsoB043.pdf",
+    "bytes": 212033,
+    "sha256": "9ed5c0d30ec2734c9182fc09343b4230c44e558fd82710066576c2dc6cf49d04",
+    "checked_at": "2026-12-18T00:33:40.934502+00:00",
+    "text_characters": 11236,
+    "doi_candidates": [
+      "10.1080/00150190390222835"
+    ]
+  },
+  {
+    "id": "IsoB065",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/00150199708015619",
+    "final_url": "https://doi.org/10.1080/00150199708015619",
+    "local_file": "pdf/IsoB065.pdf",
+    "bytes": 481376,
+    "sha256": "c45628f51865168002a57b70524ecc421d51b422ce1419f4fadefb1bd9ec63e9",
+    "checked_at": "2026-12-18T00:33:40.935503+00:00",
+    "text_characters": 15651,
+    "doi_candidates": [
+      "10.1080/00150199708015619"
+    ]
+  },
+  {
+    "id": "IsoB071",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/00150199508221840",
+    "final_url": "https://doi.org/10.1080/00150199508221840",
+    "local_file": "pdf/IsoB071.pdf",
+    "bytes": 417123,
+    "sha256": "4ee5498ede61120f0001cf08da9fac1a74889969ec5cc632cf1fd355ccd7cfec",
+    "checked_at": "2026-12-18T00:33:40.939750+00:00",
+    "text_characters": 14387,
+    "doi_candidates": [
+      "10.1080/00150199508221840"
+    ]
+  },
+  {
+    "id": "IsoB124",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/00150190390222844",
+    "final_url": "https://doi.org/10.1080/00150190390222844",
+    "local_file": "pdf/IsoB124.pdf",
+    "bytes": 229824,
+    "sha256": "2c600f8aeedc9dee369909f46bdd4922a866d23fc48c8c46cc3a178abb0f4d45",
+    "checked_at": "2026-12-18T00:33:40.941758+00:00",
+    "text_characters": 11898,
+    "doi_candidates": [
+      "10.1080/00150190390222844"
+    ]
+  },
+  {
+    "id": "IsoB130",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/00150199908230290",
+    "final_url": "https://doi.org/10.1080/00150199908230290",
+    "local_file": "pdf/IsoB130.pdf",
+    "bytes": 725006,
+    "sha256": "f4bfc519d8c58d3ac457a2bff9562e1138b4dbcd1028aa5e008e07c520891f0e",
+    "checked_at": "2026-12-18T00:33:40.954323+00:00",
+    "text_characters": 26564,
+    "doi_candidates": [
+      "10.1080/00150199908230290"
+    ]
+  },
+  {
+    "id": "IsoB131",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/00150199908014792",
+    "final_url": "https://doi.org/10.1080/00150199908014792",
+    "local_file": "pdf/IsoB131.pdf",
+    "bytes": 474012,
+    "sha256": "3a2b99c4ccf769db3553533cd5dda2430116b16538a95a5a359bfeeb20122c37",
+    "checked_at": "2026-12-18T00:33:41.002070+00:00",
+    "text_characters": 19989,
+    "doi_candidates": [
+      "10.1080/00150199908014792"
+    ]
+  },
+  {
+    "id": "IsoB164",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/acs.cgd.6c00258",
+    "final_url": "https://doi.org/10.1021/acs.cgd.6c00258",
+    "local_file": "pdf/IsoB164.pdf",
+    "bytes": 7592722,
+    "sha256": "3829a68c990915fe6076f48c210d244d27872e494204bbea25b30f296b2bf17d",
+    "checked_at": "2026-12-18T00:33:41.077066+00:00",
+    "text_characters": 87255,
+    "doi_candidates": [
+      "10.1021/acs.cgd.6c00258"
+    ]
+  },
+  {
+    "id": "IsoB167",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/jacs.3c08362",
+    "final_url": "https://doi.org/10.1021/jacs.3c08362",
+    "local_file": "pdf/IsoB167.pdf",
+    "bytes": 5536564,
+    "sha256": "edafde65f0b27b58386712e4a41641a94581e91aecf3c7bdbd6d192d9d674209",
+    "checked_at": "2026-12-18T00:33:41.165955+00:00",
+    "text_characters": 98685,
+    "doi_candidates": [
+      "10.1021/jacs.3c08362"
+    ]
+  },
+  {
+    "id": "IsoB274",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/00150199408016544",
+    "final_url": "https://doi.org/10.1080/00150199408016544",
+    "local_file": "pdf/IsoB274.pdf",
+    "bytes": 454724,
+    "sha256": "dc27444e775b1bcfba73212e4ebc929b28beca689a1402f8290480b087ac459c",
+    "checked_at": "2026-12-18T00:33:41.002070+00:00",
+    "text_characters": 12879,
+    "doi_candidates": [
+      "10.1080/00150199408016544"
+    ]
+  },
+  {
+    "id": "IsoB288",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1107/s010876730209414x",
+    "final_url": "https://doi.org/10.1107/s010876730209414x",
+    "local_file": "pdf/IsoB288.pdf",
+    "bytes": 18439,
+    "sha256": "29b4765784e56b6a37b46c78c913a1093978d2b298865a7c3a7a70d062882214",
+    "checked_at": "2026-12-18T00:38:30.961050+00:00",
+    "text_characters": 7717,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB313",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1107/s010876732109869x",
+    "final_url": "https://doi.org/10.1107/s010876732109869x",
+    "local_file": "pdf/IsoB313.pdf",
+    "bytes": 853892,
+    "sha256": "f8f0948bd7a253af23e1a3bce5fa8b88d129cfa951ba0e71300b82ed16dc1941",
+    "checked_at": "2026-12-18T00:38:30.957050+00:00",
+    "text_characters": 1773,
+    "doi_candidates": []
+  },
+  {
+    "id": "IsoB132",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/01411599908209300",
+    "final_url": "https://doi.org/10.1080/01411599908209300",
+    "local_file": "pdf/IsoB132.pdf",
+    "bytes": 1220350,
+    "sha256": "64534cfb6e52e8dcf42d6ad1c3f49a76c43d53d13d6f3fe0f252b8e43dd8e29b",
+    "checked_at": "2026-12-18T00:41:11.371344+00:00",
+    "text_characters": 82004,
+    "doi_candidates": [
+      "10.1080/01411599908209300"
+    ]
+  },
+  {
+    "id": "IsoB137",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/01411599408200318",
+    "final_url": "https://doi.org/10.1080/01411599408200318",
+    "local_file": "pdf/IsoB137.pdf",
+    "bytes": 2784840,
+    "sha256": "24550a47bf225ab2fa2bffbc4ae8abea6009547ab01ac9615289ccda583a3f48",
+    "checked_at": "2026-12-18T00:41:11.404824+00:00",
+    "text_characters": 148117,
+    "doi_candidates": [
+      "10.1080/01411599408200318"
+    ]
+  },
+  {
+    "id": "IsoB093",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1080/01411598608209331",
+    "final_url": "https://doi.org/10.1080/01411598608209331",
+    "local_file": "pdf/IsoB093.pdf",
+    "bytes": 5078337,
+    "sha256": "45ad66790e27b4302c346bf990ab63b7f4a27153316c3ee8eb478fd85293d606",
+    "checked_at": "2026-12-18T00:42:23.251687+00:00",
+    "text_characters": 147169,
+    "doi_candidates": [
+      "10.1080/01411598608209331"
+    ]
+  },
+  {
+    "id": "IsoB007",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1107/s1600576721009341",
+    "final_url": "https://doi.org/10.1107/s1600576721009341",
+    "local_file": "pdf/IsoB007.pdf",
+    "bytes": 404118,
+    "sha256": "672cc05c0e660b0c7940ef26f5e80b14ebc6560fd6d33be5f47fc36eb2ecf3db",
+    "checked_at": "2026-12-18T00:54:49.578404+00:00",
+    "text_characters": 102906,
+    "doi_candidates": [
+      "10.1107/S1600576721009341"
+    ]
+  },
+  {
+    "id": "IsoB068",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1111/j.1151-2916.1996.tb08934.x",
+    "final_url": "https://doi.org/10.1111/j.1151-2916.1996.tb08934.x",
+    "local_file": "pdf/IsoB068.pdf",
+    "bytes": 5957593,
+    "sha256": "0b600b6d67f7d0b77da635480149ae287cdfdba12923c3752e9bca08254c634e",
+    "checked_at": "2026-12-18T00:54:49.520682+00:00",
+    "text_characters": 2787,
+    "doi_candidates": [
+      "10.1111/j.1151-2916.1996.tb08934.x"
+    ]
+  },
+  {
+    "id": "IsoB179",
+    "status": "cached_local",
+    "url": "https://doi.org/10.1021/ic302593f",
+    "final_url": "https://doi.org/10.1021/ic302593f",
+    "local_file": "pdf/IsoB179.pdf",
+    "bytes": 6745208,
+    "sha256": "20fb9a90c5b371ec9e25d24fb5dfd312c835a7f458b28029f7d0b0d5381b43a0",
+    "checked_at": "2026-12-18T00:54:49.591567+00:00",
+    "text_characters": 74132,
+    "doi_candidates": [
+      "10.1021/ic302593f"
+    ]
   }
 ]

@@ -1534,3 +1534,143 @@ def test_method3_identity_has_one_serializable_source():
     with pytest.raises(AttributeError):
         item.embedding_id = "conflicting copy"
     assert "embedding_id" not in vars(item)
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_crystal_combination_conjugate_embeddings_keep_distinct_routes(reverse):
+    from pymatgen.core import Lattice, Structure
+    parent = Structure.from_spacegroup(207, Lattice.cubic(5), ["Na", "Cl"],
+                                       [[.11, .23, .19], [.184, .301, .077]])
+    bases = {"GM4": [[1, -1, 0], [1, 1, 0], [0, 0, 1]], "GM5": [[1, 1, 0], [-1, 1, 0], [0, 0, 1]]}
+
+    class Routes(_DummyIsoWrapper):
+        def enumerate_all_special_subgroups(self, parent_sg, distortion_types=None):
+            return [_search_methods_SubgroupInfo(index=i, space_group_number=5, space_group_symbol="C2",
+                     subgroup_index=12, size=1, origin=[0]*3, k_point_label="GM", irrep_label=label,
+                     opd_symbol="P1", basis_vectors=bases[label]) for i, label in enumerate(sorted(bases, reverse=reverse))]
+
+    items = Method3Solver(Routes()).search(207, Method3Query(
+        point_group="2", parent_structure=parent, symmetry_tolerance=1e-5))
+    assert all(it.affine_embedding is not None for it in items)
+    assert {r.irrep_label: it.basis for it in items for r in it.routes} == bases
+
+
+def test_crystal_combination_constrained_stabilizers():
+    from backend.method3 import enumerate_constrained_stabilizers, pointwise_stabilizer, RationalRepresentation, FiniteGroup
+    import numpy as np
+    from itertools import product
+
+    # Two independent sign characters + an invariant scalar, all 4 group elements.
+    group = FiniteGroup.from_operation(range(4), 0, lambda a, b: a ^ b)
+    rep = RationalRepresentation.from_matrices(group, [
+        [[(-1)**(g & 1), 0, 0], [0, (-1)**(g >> 1), 0], [0, 0, 1]] for g in range(4)])
+    for rows in ([], [[1, -1, 0]], [[1, 0, 0], [0, 0, 1]], np.eye(3, dtype=int).tolist()):
+        found = enumerate_constrained_stabilizers(rep, rows, max_spaces=8)
+        expected = set()
+        for x, y, z in product((-1, 0, 1), repeat=3):
+            if not any((x, y, z)) or any(a*x+b*y+c*z for a, b, c in rows):
+                continue
+            expected.add(tuple(g for g in range(4) if not (g & 1 and x) and not (g & 2 and y)))
+        assert {r.subgroup for r in found} == expected
+        assert len(found) == len(expected)
+        for r in found:
+            assert pointwise_stabilizer(rep, r.basis) == r.subgroup
+            assert all(sum(a*b for a, b in zip(v, row, strict=True)) == 0 for v in r.basis for row in rows)
+    with pytest.raises(RuntimeError, match="limit"):
+        enumerate_constrained_stabilizers(rep, [], max_spaces=1)
+    with pytest.raises(ValueError):
+        enumerate_constrained_stabilizers(rep, [[1, 2]], max_spaces=8)
+    with pytest.raises(ValueError):
+        enumerate_constrained_stabilizers(rep, [], max_spaces=True)
+
+
+def test_crystal_combination_distinct_after_route_filtering():
+    from backend.method3 import distinct_method3_products, Method3ResultItem, CoupledRouteWitness
+    from tests.support_backend_method3 import _method3_route
+    first = _method3_route("GM4", index=1)
+    second = _method3_route("GM4", index=2)
+    other = _method3_route("GM5", index=3)
+    rows = [Method3ResultItem(r, "2", [], routes, conjugacy_class=0)
+            for r, routes in ((first, [first]), (second, [second, other]))]
+    assert len(distinct_method3_products(rows)) == 2
+    rows[1].routes = [second]
+    assert len(distinct_method3_products(rows)) == 1
+    for r in rows:
+        r.routes = []
+        r.subgroup.method3_route_resolution = "exact_fixed_space"
+        r.coupled_witness = CoupledRouteWitness((other, r.subgroup), 2, 24, 3)
+    assert len(distinct_method3_products(rows)) == 1
+
+
+def test_literature_relative_domain_and_nonnormal_intersection():
+    # S swaps x,y. The first stabilizer is not in the normalizer of T_H.
+    eye, swap = np.eye(3, dtype=int), np.eye(3, dtype=int)[[1, 0, 2]]
+    i, s, inv, neg_s = map(_operation, [eye, swap, -eye, -swap])
+    parent = ParentAffineGroup(identity_matrix(), (i, s, inv, neg_s), 12, 63, "C2/m")
+    a = CoupledRouteCandidate(_route("even-S", 8), AffineEmbedding(identity_matrix(), (i, s)))
+    target = AffineEmbedding(rational_matrix(np.diag([2, 1, 1])), (i,))
+    for along in ([2, 1, 1], [1, 2, 1]):
+        b = CoupledRouteCandidate(_route("half-star", 2), AffineEmbedding(rational_matrix(np.diag(along)), (i, inv)))
+        found = resolve_coupled_route_witness(parent, target, [a, b])
+        assert found is not None
+        assert (found.quotient_order, found.target_subgroup_order) == (16, 2)
+        assert found.target_translation_index == 2
+        assert len(found.domain_operations) == 2
+        assert found.domain_operations[1].rotation[0][0] == int(along[0] == 2)
+        assert resolve_coupled_route_witness(parent, target, [b]) is None
+        with pytest.raises(RuntimeError, match="quotient order"):
+            resolve_coupled_route_witness(parent, target, [a, b], max_quotient_order=15)
+
+
+def test_literature_distinct_relative_axes_even_at_gamma():
+    from itertools import permutations, product
+    rotations = [a for order in permutations(range(3)) for signs in product([-1, 1], repeat=3)
+                 if np.linalg.det(a := np.eye(3, dtype=int)[list(order)] * signs) > 0]
+    ops = tuple(map(_operation, rotations))
+    parent = ParentAffineGroup(identity_matrix(), ops, 207, 503, "P432")
+    def fixed(twist, col):
+        return AffineEmbedding(identity_matrix(), tuple(
+            op for op, r in zip(ops, rotations, strict=True)
+            if np.array_equal(r[:, col] * (round(np.linalg.det(abs(r))) if twist else 1), np.eye(3)[:, col])))
+    a = CoupledRouteCandidate(_route("T1", 75), fixed(False, 2))
+    target = AffineEmbedding(identity_matrix(), tuple(op for op in a.embedding.operations if op in fixed(True, 2).operations))
+    assert len(target.operations) == 2
+    for col in range(3):
+        b = CoupledRouteCandidate(_route("T2", 21), fixed(True, col))
+        witness = resolve_coupled_route_witness(parent, target, [a, b])
+        assert witness is not None
+        assert len(witness.components) == 2
+        # A single route may not be reused with two different domain choices.
+        assert resolve_coupled_route_witness(parent, target, [a, a]) is None
+
+
+@pytest.mark.parametrize("axis,period", [(0, 2), (1, 2), (2, 2), (2, 3), (1, 4)])
+def test_literature_core_is_covariant_for_glide_and_relative_origin(axis, period):
+    # A glide swaps two axes and shifts the remaining one by half a cell.
+    from backend.utils.affine_embeddings import conjugate_embedding
+
+    axes = [j for j in range(3) if j != axis]
+    eye = np.eye(3, dtype=int)
+    swap = eye.copy()
+    swap[axes] = eye[axes[::-1]]
+    i, inv = _operation(eye), _operation(-eye)
+    glide = tuple(Fraction(int(j == axis), 2) for j in range(3))
+    s = AffineOperation(rational_matrix(swap), glide)
+    t = AffineOperation(rational_matrix(-swap), glide)
+    parent = ParentAffineGroup(identity_matrix(), (i, s, inv, t), 13, 72, "P2/c")
+
+    def lattice(j):
+        b = eye.copy()
+        b[j, j] = period
+        return rational_matrix(b)
+    target = AffineEmbedding(lattice(axes[0]), (i,))
+    first = CoupledRouteCandidate(_route("A", 7), AffineEmbedding(identity_matrix(), (i, s)))
+    second = CoupledRouteCandidate(_route("B", 2), AffineEmbedding(lattice(axes[1]), (i, inv)))
+    cert = resolve_coupled_route_witness(parent, target, [second, first])
+    assert cert is not None
+    assert cert.quotient_order == 4*period**2 and cert.target_translation_index == period
+    transport = cert.domain_operations[1]
+    assert transport.translation[axis] % 1 == Fraction(1, 2)
+    moved = conjugate_embedding(second.embedding, transport.rotation, transport.translation, target.lattice)
+    assert {op.rotation for op in moved.operations} & {i.rotation, s.rotation} == {i.rotation}
+    assert same_lattice(moved.lattice, target.lattice)

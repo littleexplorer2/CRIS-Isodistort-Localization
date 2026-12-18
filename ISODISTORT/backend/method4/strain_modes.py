@@ -70,6 +70,7 @@ class HomogeneousStrainModeResult:
     fixed_space_validation_max_error: float = 0.0
     irrep_labels_available: bool = False
     irrep_label_reason: str = "unresolved: canonical parent-Gamma macroscopic basis was not supplied"
+    rotations_fractional: tuple[np.ndarray, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,6 +197,47 @@ def parent_basis_metric_perturbation(q: Sequence[float] | np.ndarray, parent_met
     g = _matrix3(parent_metric, "parent metric")
     e = engineering_voigt_to_tensor(q)
     return e @ g + g @ e
+
+
+def finite_metric_coordinates(parent_metric, multiplier, unit_modes, *, relative_tolerance: float, rotations=()):
+    """Fit H-G to L_G(U) with L_G(E)=EG+GE, not M-I to U.
+
+    U must be a complete, validated strain tangent basis. Whiten by H so
+    a long unrelated axis cannot mask an error on a short one. When provided,
+    the actual fractional rotations independently test finite symmetry.
+    The returned coefficients are metric-chart coordinates, not ISO amplitudes.
+    """
+    g = _matrix3(parent_metric, "parent metric")
+    m = _matrix3(multiplier, "finite strain multiplier")
+    u = np.asarray(unit_modes, dtype=float)
+    if u.ndim != 2 or u.shape[0] != 6 or not np.isfinite(u).all() or not u.shape[1]:
+        raise ValueError("finite metric requires nonempty finite strain columns")
+    if not np.isfinite(relative_tolerance) or relative_tolerance <= 0:
+        raise ValueError("finite metric relative tolerance must be positive")
+    if not np.allclose(m, m.T, atol=1.e-12, rtol=0) or np.linalg.eigvalsh(m).min() <= 0:
+        raise ValueError("finite strain multiplier must be symmetric positive definite")
+    h = m @ g @ m.T
+    whiten = np.linalg.inv(np.linalg.cholesky(h))
+
+    def relative(tensor):
+        return (whiten @ tensor @ whiten.T).ravel()
+
+    symmetry_error = 0.
+    for rotation in rotations:
+        r = _matrix3(rotation, "fractional rotation")
+        residual = float(np.linalg.norm(relative(r.T @ h @ r - h)))
+        if not np.isfinite(residual) or residual > relative_tolerance:
+            raise ValueError(f"finite metric violates subgroup rotation (relative residual {residual:.6g})")
+        symmetry_error = max(symmetry_error, residual)
+    columns = np.column_stack([relative(parent_basis_metric_perturbation(col, g)) for col in u.T])
+    delta = relative(h - g)
+    coeffs, _, rank, _ = np.linalg.lstsq(columns, delta, rcond=None)
+    if rank < u.shape[1]:
+        raise ValueError("canonical strain basis is dependent in finite metric coordinates")
+    error = float(np.linalg.norm(columns @ coeffs - delta))
+    if not np.isfinite(error) or error > relative_tolerance:
+        raise ValueError(f"finite metric is outside the selected subgroup's canonical strain fixed space (relative residual {error:.6g})")
+    return coeffs, error, symmetry_error if len(rotations) else None
 
 
 def _metric_congruence_action(rotation: np.ndarray) -> np.ndarray:
@@ -349,6 +391,7 @@ def compute_homogeneous_strain_modes(
         modes=tuple(modes), diagnostics=diag,
         projector_engineering=_INV_SQRT_VOIGT_METRIC @ p_orth @ _SQRT_VOIGT_METRIC,
         projector_orthonormal=p_orth, parent_metric=np.array(g, copy=True),
+        rotations_fractional=tuple(r.copy() for r in rots),
     )
 
 
@@ -408,7 +451,7 @@ def apply_canonical_strain_basis(
         modes=modes, diagnostics=fixed_space.diagnostics,
         projector_engineering=fixed_space.projector_engineering,
         projector_orthonormal=fixed_space.projector_orthonormal,
-        parent_metric=fixed_space.parent_metric,
+        parent_metric=fixed_space.parent_metric, rotations_fractional=fixed_space.rotations_fractional,
         basis_source="iso_display_distortion_rank_12", export_ready=True,
         fixed_space_validation_max_error=val_err, irrep_labels_available=True,
         irrep_label_reason="canonical labels parsed from ISO rank-[12] macroscopic blocks",
@@ -422,6 +465,6 @@ __all__ = [
     "HomogeneousStrainModeDiagnostics", "HomogeneousStrainModeResult",
     "apply_canonical_strain_basis", "canonical_strain_definitions_from_iso",
     "compute_homogeneous_strain_modes", "engineering_voigt_to_tensor",
-    "parent_basis_metric_perturbation", "parent_basis_strain_action",
+    "finite_metric_coordinates", "parent_basis_metric_perturbation", "parent_basis_strain_action",
     "tensor_to_engineering_voigt",
 ]

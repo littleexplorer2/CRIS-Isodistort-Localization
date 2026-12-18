@@ -2,15 +2,31 @@
 \usepackage[margin=25mm]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools,bm}
 \usepackage{booktabs,longtable,array,enumitem}
-\usepackage[numbers,sort&compress]{natbib}
+\usepackage[authoryear,round,sort]{natbib}
+\usepackage{xcolor,fancyhdr}
+\definecolor{ink}{HTML}{183553}
+\definecolor{citelink}{HTML}{096069}
+\ctexset{section={format=\Large\bfseries\color{ink}},subsection={format=\large\bfseries\color{ink}}}
+\setlength{\headheight}{16pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsf{CRIS}\enspace / \enspace ISODISTORT}
+\fancyhead[R]{\small\color{ink}\runningtitle}
+\fancyfoot[C]{\small\thepage}
+\setlength{\bibsep}{0.45em}
+\renewcommand{\bibfont}{\small}
+\renewcommand{\thetable}{\Roman{table}}
 \usepackage{xurl}
-\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=citelink,urlcolor=citelink,unicode=true]{hyperref}
 \usepackage{microtype}
 \providecommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{#1}}}
 \setlength{\emergencystretch}{3em}
 \setlength{\parskip}{0.25em}
 \setlist{nosep}
-\numberwithin{equation}{section}
+\setlength{\abovedisplayskip}{0.6em}
+\setlength{\belowdisplayskip}{0.6em}
+\clubpenalty=5000
+\widowpenalty=5000
 \newtheorem{theorem}{定理}[section]
 \newtheorem{proposition}[theorem]{命题}
 \newtheorem{lemma}[theorem]{引理}
@@ -37,5 +53,5 @@
 \newcommand{\eps}{\varepsilon}
 \newcommand{\norm}[1]{\left\lVert #1\right\rVert}
 \newcommand{\code}[1]{\texttt{\detokenize{#1}}}
-\newcommand{\scope}{本文是项目技术论证，未经独立同行评审。定理证明针对明列的数学假设；
+\newcommand{\scope}{本文是项目技术论证，未经独立同行评审。定理证明针对明列的数学假设。
 它们不自动证明某个二进制、数据库、浮点容差或官网版本满足这些假设。}

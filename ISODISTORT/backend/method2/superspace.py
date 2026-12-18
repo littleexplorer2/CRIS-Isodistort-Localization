@@ -16,7 +16,7 @@ from pymatgen.core import Lattice, Structure
 from pymatgen.core.operations import SymmOp
 from pymatgen.symmetry.groups import SpaceGroup
 
-from backend.input_cif import build_supercell, map_supercell_sites
+from backend.input_cif import build_supercell, map_supercell_sites, site_composition_key
 from backend.models.iso_mode_models import (
     ModeIdentity,
     ModeSubspaceValidation,
@@ -58,11 +58,6 @@ from backend.wrappers.smodes_wrapper import SmodesAtom, SmodesModeBlock, SmodesW
 _AFFINE_TERM_RE = re.compile(
     r"(?P<sign>[+-]?)(?:(?:(?P<coefficient>\d+(?:/\d+)?)?\*?(?P<variable>[xyz])(?:/(?P<divisor>\d+))?)|(?P<constant>\d+(?:/\d+)?))"
 )
-_CENTERING_EXTRAS = {
-    "I": ((0.5, 0.5, 0.5),), "A": ((0.0, 0.5, 0.5),), "B": ((0.5, 0.0, 0.5),), "C": ((0.5, 0.5, 0.0),),
-    "F": ((0.0, 0.5, 0.5), (0.5, 0.0, 0.5), (0.5, 0.5, 0.0)),
-    "R": ((2.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), (1.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0)),
-}
 
 _AffineCoordinate = tuple[Fraction, Fraction, Fraction, Fraction]
 _SymbolicPointKey = tuple[_AffineCoordinate, _AffineCoordinate, _AffineCoordinate]
@@ -274,12 +269,8 @@ def _common_exact_k_identity(candidate_modes: Sequence[DistortionMode]) -> tuple
     return ids[0]
 
 
-def _is_parent_gamma(parent_sg: int, k_coordinates: tuple[Fraction, Fraction, Fraction]) -> bool:
-    return all(v.denominator == 1 for v in _translation_phases(k_coordinates, parent_sg))
-
-
 def _proven_real_transport_phase(translation: _IntegerTranslation, *, parent_sg: int, k_coordinates: tuple[Fraction, Fraction, Fraction]) -> int:
-    if not any(translation) or _is_parent_gamma(parent_sg, k_coordinates):
+    if not any(translation) or _is_parent_gamma_wavevector(k_coordinates, parent_sg):
         return 1
     phases: set[int] = set()
     for arm in k_star_fraction_vectors(k_coordinates, parent_sg):
@@ -413,13 +404,14 @@ def _symbolic_subspace_proof(reference_modes: Sequence[DistortionMode], candidat
         return _SymbolicSubspaceProof(ModeSubspaceValidation(False, full_rk, cand_rk, 0.0, "rank_mismatch"))
     ref_dig, cand_dig = _ordered_symbolic_basis_digest(ref_pts, ref_full), _ordered_candidate_binding_digest(candidate_modes)
 
-    if common := sorted(set(ref_pts).intersection(cand_pts)):
-        rc, cc = _symbolic_mode_arrays(reference_modes, common), _symbolic_mode_arrays(candidate_modes, common)
-        if validate_cartesian_subspaces(rc, rc, lattice).reference_rank == full_rk and validate_cartesian_subspaces(cc, cc, lattice).reference_rank == cand_rk:
-            return _SymbolicSubspaceProof(
-                validate_cartesian_subspaces(rc, cc, lattice), "exact_common_points", tuple(ref_pts), tuple(common),
-                tuple(ref_full), tuple(rc), tuple(cc), tuple((p, (0, 0, 0)) for p in common), ref_dig, cand_dig,
-            )
+    # A full-rank intersection determines a change of basis, but cannot
+    # certify any other supplied row. Transport every non-identical point.
+    if set(cand_pts).issubset(ref_pts):
+        rc = _symbolic_mode_arrays(reference_modes, cand_pts)
+        return _SymbolicSubspaceProof(
+            validate_cartesian_subspaces(rc, cand_arr, lattice), "exact_common_points", tuple(ref_pts), tuple(cand_pts),
+            tuple(ref_full), tuple(rc), tuple(cand_arr), tuple((p, (0, 0, 0)) for p in cand_pts), ref_dig, cand_dig,
+        )
 
     matched = _match_candidate_points_to_reference(ref_pts, ref_rows, cand_pts, parent_sg=psg, k_coordinates=kcoords)
     ref_rest = _transported_symbolic_mode_arrays(reference_modes, matched, parent_sg=psg, k_coordinates=kcoords)
@@ -985,7 +977,7 @@ def _parent_space_group_ops(parent_sg: int) -> tuple[SymmOp, ...]:
     try:
         return tuple(SpaceGroup.from_int_number(int(parent_sg)).symmetry_ops)
     except (ValueError, KeyError, TypeError):
-        return (SymmOp.from_rotation_and_translation(np.eye(3), np.zeros(3)),)
+        raise ValueError(f"Unknown parent space group {parent_sg}") from None
 
 
 def _unique_parent_rotations(parent_sg: int) -> list[np.ndarray]:
@@ -1004,7 +996,8 @@ def folding_k_candidates(
 ) -> list[_KCandidate]:
     """Parent k-points that are Gamma of the child supercell (plus nmod filter)."""
     child_prim = multiply(centering_primitive_matrix(child_centering), rational_matrix(basis))
-    rel_prim = multiply(child_prim, inverse(_parent_primitive_basis(parent_sg)))
+    parent_prim = _parent_primitive_basis(parent_sg)
+    rel_prim = multiply(child_prim, inverse(parent_prim))
     if not is_integral(rel_prim):
         raise ValueError("Subgroup primitive translations must form a sublattice of the parent primitive translation lattice")
     det = abs(int(determinant(rel_prim)))
@@ -1014,8 +1007,7 @@ def folding_k_candidates(
     star_rots = _unique_parent_rotations(parent_sg)
 
     c_nums, c_dens = [], []
-    for cv in _parent_centering_vectors(parent_sg):
-        cf = [Fraction(float(v)).limit_denominator(12) for v in cv]
+    for cf in parent_prim:
         cd = math.lcm(cf[0].denominator, cf[1].denominator, cf[2].denominator)
         if cd > 1:
             c_nums.append([int(x * cd) for x in cf])
@@ -1024,8 +1016,6 @@ def folding_k_candidates(
     c_den_arr = np.asarray(c_dens, dtype=np.int64) if c_dens else None
     shift_offs = np.asarray(list(product((-1, 0, 1, 2), repeat=3)), dtype=np.int64)
 
-    m_den = math.lcm(*(v.denominator for r in child_prim for v in r))
-    m_int = np.asarray([[int(v * m_den) for v in r] for r in child_prim], dtype=np.int64)
     canon_cache: dict[tuple[float, float, float], np.ndarray] = {}
 
     def _canon_arm(kvec: np.ndarray) -> np.ndarray:
@@ -1049,8 +1039,9 @@ def folding_k_candidates(
         canon_cache[ck] = best
         return best
 
-    def _real_key(arm: np.ndarray) -> tuple[str, ...]:
-        return min(tuple(format_k_token(x) for x in arm), tuple(format_k_token(x) for x in _canon_arm(-arm)))
+    def _real_key(arm: np.ndarray) -> tuple[Fraction, ...]:
+        phases = wavevector_translation_phases(arm, parent_prim)
+        return min(tuple(x % 1 for x in phases), tuple(-x % 1 for x in phases))
 
     def _star_arms(kvec: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
         arms, akeys = [], set()
@@ -1065,13 +1056,15 @@ def folding_k_candidates(
                 arms.append((arm, rot))
         return arms or [(np.asarray(kvec, dtype=float), np.eye(3))]
 
-    g1 = np.arange(det + 1, dtype=np.int64)
-    g0, g1m, g2 = np.meshgrid(g1, g1, g1, indexing="ij")
-    all_n = np.stack((g0.ravel(), g1m.ravel(), g2.ravel()), axis=1)
-    q_keys = {_real_key(_canon_arm(tn.astype(float) / float(det))) for tn in all_n[np.all((all_n @ m_int.T) % (m_den * det) == 0, axis=1)]}
-    target_n = len(q_keys)
+    # Conjugation pairs the det characters except q = b/2 in primitive
+    # reciprocal coordinates, where rel_prim @ b vanishes modulo two.
+    fixed = sum(
+        all(sum(int(a) * bit for a, bit in zip(row, bits, strict=True)) % 2 == 0 for row in rel_prim)
+        for bits in product((0, 1), repeat=3)
+    )
+    target_n = (det + fixed) // 2
     found: list[_KCandidate] = []
-    seen: set[tuple[str, ...]] = set()
+    seen: set[tuple[Fraction, ...]] = set()
 
     def _add(cand: _KCandidate) -> None:
         if target_n and len(seen) >= target_n:
@@ -1120,7 +1113,14 @@ def folding_k_candidates(
             ps = [str(v.numerator) if v.denominator == 1 else f"{v.numerator}/{v.denominator}" for v in pv]
             _add(_KCandidate(lbl, kv, ps, tuple(format_k_token(x) for x in kv)))
 
-    return found if (nmod <= 0 or primary is None) else [c for c in found if is_harmonic_of(c.coords, [primary.coords], parent_sg=parent_sg)]
+    if nmod <= 0:
+        return found
+    if primary is None:
+        raise ValueError("Positive nmod requires a resolved primary wavevector")
+    q = primary.active_coords if primary.active_coords is not None else primary.coords
+    if not k_compatible_with_supercell(q, child_prim):
+        raise ValueError("The selected primary arm is incompatible with the child translations")
+    return [c for c in found if is_harmonic_of(c.active_coords, [q], parent_sg=parent_sg)]
 
 
 def _shift_ops(ops: Sequence[SymmOp], origin: np.ndarray) -> list[SymmOp]:
@@ -1178,7 +1178,7 @@ def _standard_child_ops(space_group_number: int) -> tuple[SymmOp, ...]:
     try:
         return tuple(SpaceGroup.from_int_number(int(space_group_number)).symmetry_ops)
     except (ValueError, KeyError, TypeError):
-        return (SymmOp.from_rotation_and_translation(np.eye(3), np.zeros(3)),)
+        raise ValueError(f"Unknown child space group {space_group_number}") from None
 
 
 def _child_origin_candidates(origin_parent: Sequence[float], basis: np.ndarray, parent_translations: np.ndarray) -> list[np.ndarray]:
@@ -1207,22 +1207,6 @@ def _element_symbol(species: str) -> str:
     return m.group(1) if m else str(species or "")
 
 
-def _nearest_index(frac: np.ndarray, coords: np.ndarray, species: str, species_list: Sequence[str], lattice_matrix: np.ndarray | None = None) -> int:
-    best_i, best = -1, 1e9
-    lat = None if lattice_matrix is None else Lattice(lattice_matrix)
-    for i, other in enumerate(coords):
-        if species_list[i] != species:
-            continue
-        if lat is None:
-            d = frac - other
-            dist = float(np.linalg.norm(d - np.round(d)))
-        else:
-            dist = float(lat.get_distance_and_image(frac, other)[0])
-        if dist < best:
-            best, best_i = dist, i
-    return best_i
-
-
 def _site_bijection(candidates: Sequence[Sequence[tuple[int, float]]]) -> np.ndarray | None:
     n = len(candidates)
     owner, st = np.full(n, -1, dtype=int), np.full(n, -1, dtype=int)
@@ -1246,8 +1230,8 @@ def _site_bijection(candidates: Sequence[Sequence[tuple[int, float]]]) -> np.nda
 
 
 def _periodic_species_bijection(
-    source_fractional: np.ndarray, target_fractional: np.ndarray, source_species: Sequence[str],
-    target_species: Sequence[str], lattice: Lattice, tolerance_angstrom: float,
+    source_fractional: np.ndarray, target_fractional: np.ndarray, source_species: Sequence[object],
+    target_species: Sequence[object], lattice: Lattice, tolerance_angstrom: float,
 ) -> np.ndarray | None:
     src, dst = np.asarray(source_fractional, dtype=float), np.asarray(target_fractional, dtype=float)
     if src.ndim != 2 or dst.ndim != 2 or src.shape[1:] != (3,) or dst.shape[1:] != (3,) or len(src) != len(source_species) or len(dst) != len(target_species) or len(src) != len(dst):
@@ -1265,12 +1249,51 @@ def _periodic_species_bijection(
     return _site_bijection(cands)
 
 
-def _displacement_actions(structure: Structure, ops: Sequence[SymmOp], *, atol: float | None = None) -> list[tuple[np.ndarray, np.ndarray]] | None:
+def _represents_affine_group(
+    ops: Sequence[SymmOp], actions: Sequence[tuple[np.ndarray, np.ndarray]],
+) -> bool:
+    """Check closure modulo cell translations and the induced site action.
+
+    Distinct affine operations may have the same rotation (centering).
+    The periodic matching radius alone cannot certify a representation.
+    """
+    if not ops or len(ops) != len(actions):
+        return False
+    rotations = np.asarray([rotation for _, rotation in actions])
+    translations = np.asarray([op.translation_vector for op in ops])
+    if not np.array_equal(rotations, np.rint(rotations)) or not np.all(np.abs(np.rint(np.linalg.det(rotations))) == 1):
+        return False
+    sites = np.asarray([target for target, _ in actions])
+    by_rotation: dict[tuple, list[int]] = {}
+    for i, rotation in enumerate(rotations):
+        by_rotation.setdefault(tuple(rotation.flat), []).append(i)
+    tol = get_config().fractional_coordinate_tolerance
+    # Group equal rotations, so the only alternatives per product are
+    # centering translations. Check a row of the multiplication table at once.
+    width = max(map(len, by_rotation.values()))
+    if any(len(group) != width for group in by_rotation.values()):
+        return False
+    for i, left in enumerate(rotations):
+        choices = [by_rotation.get(tuple(rot.flat)) for rot in left @ rotations]
+        if any(group is None for group in choices):
+            return False
+        indices = np.asarray(choices, dtype=int)
+        product_t = translations @ left.T + translations[i]
+        delta = translations[indices] - product_t[:, None, :]
+        matches = np.all(np.abs(delta - np.rint(delta)) <= tol, axis=2)
+        if not np.all(matches.sum(axis=1) == 1):
+            return False
+        if not np.array_equal(sites[i][sites], sites[indices[matches]]):
+            return False
+    return True
+
+
+def _displacement_actions(structure: Structure, ops: Sequence[SymmOp], *, atol: float | None = None, require_group: bool = False) -> list[tuple[np.ndarray, np.ndarray]] | None:
     coords = np.asarray(structure.frac_coords, dtype=float)
     tol = get_config().symmetry_cartesian_tolerance_angstrom if atol is None else float(atol)
     if not np.isfinite(tol) or tol <= 0.0:
         raise ValueError("site-matching tolerance must be finite and positive")
-    species = [s.species_string for s in structure]
+    species = [site_composition_key(s) for s in structure]
     actions = []
     for op in ops:
         rot, tr = np.asarray(op.rotation_matrix, dtype=float), np.asarray(op.translation_vector, dtype=float)
@@ -1278,6 +1301,8 @@ def _displacement_actions(structure: Structure, ops: Sequence[SymmOp], *, atol: 
         if targets is None:
             return None
         actions.append((targets, rot))
+    if require_group and not _represents_affine_group(ops, actions):
+        return None
     return actions
 
 
@@ -1294,10 +1319,8 @@ def _transform_displacement(disp: np.ndarray, structure: Structure, op: SymmOp, 
 
 
 def _project_invariant(disp: np.ndarray, structure: Structure, ops: Sequence[SymmOp], *, atol: float | None = None, actions: Sequence[tuple[np.ndarray, np.ndarray]] | None = None) -> np.ndarray | None:
-    if not ops:
-        return np.asarray(disp, dtype=float)
     if actions is None:
-        actions = _displacement_actions(structure, ops, atol=atol)
+        actions = _displacement_actions(structure, ops, atol=atol, require_group=True)
     if actions is None:
         return None
     proj = sum((_apply_displacement_action(disp, t, r) for t, r in actions), np.zeros_like(np.asarray(disp, dtype=float))) / float(len(ops))
@@ -1306,31 +1329,24 @@ def _project_invariant(disp: np.ndarray, structure: Structure, ops: Sequence[Sym
 
 def _map_smodes_block_to_supercell(block: SmodesModeBlock, supercell: Structure) -> np.ndarray | None:
     dense = block.dense_displacements()
-    if dense.size == 0 or len(supercell) == 0 or not block.atoms:
+    if dense.size == 0 or len(supercell) == 0 or not block.atoms or not supercell.is_ordered:
         return None
-    A = np.asarray(block.superlattice_cart, dtype=float)
-    inv_a = None
-    if A.shape == (3, 3) and abs(float(np.linalg.det(A))) > 1e-8:
-        try:
-            inv_a = np.linalg.inv(A)
-        except np.linalg.LinAlgError:
-            pass
-    diff = np.asarray(supercell.cart_coords, dtype=float)[:, None, :] - np.asarray([a.cart for a in block.atoms], dtype=float)[None, :, :]
-    dists = np.linalg.norm(((f := diff @ inv_a) - np.round(f)) @ A, axis=2) if inv_a is not None else np.linalg.norm(diff, axis=2)
-    sc_el, at_el = [_element_symbol(s.species_string) for s in supercell], [_element_symbol(a.species) for a in block.atoms]
-    masked = np.where(np.asarray([[se == ae for ae in at_el] for se in sc_el], dtype=bool), dists, np.inf)
-    best_i = np.argmin(masked, axis=1)
-    best_d = masked[np.arange(len(supercell)), best_i]
-    if not np.all(np.isfinite(best_d)) or float(np.max(best_d)) > 1.35:
+    source_lattice = np.asarray(block.superlattice_cart, dtype=float)
+    if source_lattice.shape != (3, 3) or not np.all(np.isfinite(source_lattice)):
         return None
-    out = dense[best_i] @ np.linalg.inv(np.asarray(supercell.lattice.matrix, dtype=float))
+    # _collect_smodes_blocks has transported positions and displacements
+    # into the parent frame. Repetition requires a unique periodic image.
+    try:
+        basis = supercell.lattice.matrix @ np.linalg.inv(source_lattice)
+        source = Structure(source_lattice, [_element_symbol(a.species) for a in block.atoms],
+                           [a.cart for a in block.atoms], coords_are_cartesian=True)
+        child = Structure(supercell.lattice, [_element_symbol(s.species_string) for s in supercell],
+                          supercell.frac_coords)
+        indices, _ = map_supercell_sites(source, child, basis)
+    except (ValueError, np.linalg.LinAlgError):
+        return None
+    out = dense[indices] @ supercell.lattice.inv_matrix
     return None if float(np.max(np.abs(out))) < 1e-12 else out
-
-
-def _parent_centering_vectors(space_group_number: int) -> list[np.ndarray]:
-    sym = (hm_symbol(int(space_group_number or 1)) or "P").replace(" ", "")
-    letter = next((c for c in sym if c.isalpha()), "P").upper()
-    return [np.zeros(3, dtype=float), *(np.asarray(v, dtype=float) for v in _CENTERING_EXTRAS.get(letter, ()))]
 
 
 def _quadrature_supercell_shift(kvec: np.ndarray, basis: np.ndarray, parent_sg: int = 1) -> np.ndarray | None:
@@ -1360,13 +1376,13 @@ def _quadrature_supercell_shift(kvec: np.ndarray, basis: np.ndarray, parent_sg: 
     return None if all(v == 0 for v in shift) else np.asarray([float(v) for v in shift], dtype=float)
 
 
-def _shift_displacement(disp: np.ndarray, structure: Structure, frac_shift: np.ndarray) -> np.ndarray:
+def _translation_permutation(structure: Structure, frac_shift: np.ndarray) -> np.ndarray | None:
     coords = np.asarray(structure.frac_coords, dtype=float)
-    species, sh, out = [s.species_string for s in structure], np.asarray(frac_shift, dtype=float).reshape(3), np.zeros_like(disp)
-    for i in range(len(structure)):
-        if (j := _nearest_index((coords[i] - sh) % 1.0, coords, species[i], species, structure.lattice.matrix)) >= 0:
-            out[i] = disp[j]
-    return out
+    species = [site_composition_key(s) for s in structure]
+    return _periodic_species_bijection(
+        (coords - frac_shift) % 1., coords, species, species, structure.lattice,
+        get_config().symmetry_cartesian_tolerance_angstrom,
+    )
 
 
 def _parent_primitive_shift_perms(structure: Structure, basis: np.ndarray, parent_sg: int) -> list[np.ndarray]:
@@ -1380,23 +1396,19 @@ def _parent_primitive_shift_perms(structure: Structure, basis: np.ndarray, paren
         c_inv = inverse(child)
     except (TypeError, ValueError, ZeroDivisionError):
         return []
-    coords, lat_m = np.asarray(structure.frac_coords, dtype=float), np.asarray(structure.lattice.matrix, dtype=float)
-    species = [s.species_string for s in structure]
-    same_sp = np.asarray([[s1 == s2 for s2 in species] for s1 in species], dtype=bool)
     ident = np.arange(n, dtype=int)
     perms, seen = [], {tuple(ident.tolist())}
     for prow in p_prim:
         sh_ex = tuple(sum(prow[k] * c_inv[k][c] for k in range(3)) % 1 for c in range(3))
         if all(v == 0 for v in sh_ex):
             continue
-        diff = ((coords - np.asarray([float(v) for v in sh_ex], dtype=float)) % 1.0)[:, None, :] - coords[None, :, :]
-        masked = np.where(same_sp, np.linalg.norm((diff - np.round(diff)) @ lat_m, axis=2), np.inf)
-        perm = np.argmin(masked, axis=1)
-        if np.all(np.isfinite(masked[ident, perm])) and float(np.max(masked[ident, perm])) <= 1e-2 and len(set(perm.tolist())) == n:
-            key = tuple(perm.tolist())
-            if key not in seen:
-                seen.add(key)
-                perms.append(perm)
+        perm = _translation_permutation(structure, np.asarray(sh_ex, dtype=float))
+        if perm is None:
+            raise ValueError("A parent primitive translation has no species-preserving site bijection")
+        key = tuple(perm.tolist())
+        if key not in seen:
+            seen.add(key)
+            perms.append(perm)
     return perms
 
 
@@ -1432,7 +1444,10 @@ def _translation_orbit_partners(part: np.ndarray, perms: Sequence[np.ndarray], c
 def _quadrature_partner(disp: np.ndarray, structure: Structure, kvec: np.ndarray, basis: np.ndarray, parent_sg: int = 1) -> np.ndarray | None:
     if (shift := _quadrature_supercell_shift(kvec, basis, parent_sg=parent_sg)) is None:
         return None
-    v0, v1 = np.asarray(disp, dtype=float).ravel(), np.asarray(_shift_displacement(disp, structure, shift), dtype=float).ravel()
+    if (perm := _translation_permutation(structure, shift)) is None:
+        return None
+    v0 = np.asarray(disp, dtype=float).ravel()
+    v1 = np.asarray(disp, dtype=float)[perm].ravel()
     n0 = float(np.linalg.norm(v0))
     if n0 < 1e-12:
         return None
@@ -1446,8 +1461,8 @@ def _quadrature_partner(disp: np.ndarray, structure: Structure, kvec: np.ndarray
 
 
 def _is_parent_recip_vec(vec: np.ndarray, parent_sg: int) -> bool:
-    nearest = np.rint(vec)
-    return bool(np.allclose(vec, nearest, atol=1e-7) and all(np.isclose(d := float(np.dot(nearest, t)), round(d), atol=1e-7) for t in _parent_centering_vectors(parent_sg)))
+    phases = np.asarray(_parent_primitive_basis(parent_sg), dtype=float) @ vec
+    return bool(np.allclose(phases, np.rint(phases), atol=1e-7, rtol=0))
 
 
 def _same_parent_real_k(first: np.ndarray, second: np.ndarray, parent_sg: int) -> bool:
@@ -1525,7 +1540,7 @@ def _k_family_rank(k_joined: str, primary: _KCandidate | None, *, parent_sg: int
         return (50, k_joined)
     if primary is None:
         return (1 if np.allclose(kv, 0.0) else 40, k_joined)
-    order = _harmonic_order(kv, primary.coords, parent_sg=parent_sg)
+    order = _harmonic_order(kv, primary.active_coords if primary.active_coords is not None else primary.coords, parent_sg=parent_sg)
     return (0, k_joined) if order == 1 else ((1, k_joined) if order == 0 else ((1 + order, k_joined) if order is not None else (40, k_joined)))
 
 
@@ -1585,36 +1600,38 @@ def _collect_smodes_blocks(
                 pass
         return out or [np.eye(3)]
 
-    def _rot_blk(blk: SmodesModeBlock, rot: np.ndarray | None) -> SmodesModeBlock:
-        if rot is None or np.allclose(rot, np.eye(3), atol=1e-8):
-            return replace(blk)
-        crot = iplat @ np.asarray(rot, dtype=float).T @ plat
-        return replace(blk, superlattice_cart=np.asarray(blk.superlattice_cart) @ crot,
-                       atoms=[SmodesAtom(a.index, a.species, np.asarray(a.cart) @ crot) for a in blk.atoms],
-                       displacements_cart=np.asarray(blk.displacements_cart) @ crot)
+    # SMODES takes lengths/angles only. Its conventional orthonormal
+    # frame (a along x, b in xy) has lower triangular row basis L.
+    # L Q = A, L L^T = A A^T. Apply Q once, before star operations.
+    # See unsupported_algorithm_proofs.tex, prop:smodes-frame.
+    to_parent = np.linalg.solve(np.linalg.cholesky(plat @ plat.T), plat)
 
-    uspecs, reps = {}, {}
-    for cand, sp in specs:
-        ck = (sp[0], tuple(sp[1] or ()))
-        uspecs.setdefault(ck, sp)
-        reps.setdefault(ck, cand)
+    def _transport(blk: SmodesModeBlock, matrix: np.ndarray) -> SmodesModeBlock:
+        return replace(blk, superlattice_cart=np.asarray(blk.superlattice_cart) @ matrix,
+                       atoms=[SmodesAtom(a.index, a.species, np.asarray(a.cart) @ matrix) for a in blk.atoms],
+                       displacements_cart=np.asarray(blk.displacements_cart) @ matrix)
+
+    def _rot_blk(blk: SmodesModeBlock, rot: np.ndarray | None) -> SmodesModeBlock:
+        if rot is None or np.array_equal(rot, np.eye(3)):
+            return replace(blk)
+        return _transport(blk, iplat @ np.asarray(rot, dtype=float).T @ plat)
+
+    uspecs = {(label, tuple(params or ())): (label, params) for _, (label, params) in specs}
     raw_blks = smodes.compute_mode_blocks(parent, parent_sg, list(wyckoff_sites), list(uspecs.values())) or []
-    cache: dict[tuple[str, tuple[str, ...]], list[SmodesModeBlock]] = {k: [] for k in uspecs}
-    by_lbl: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
-    for k in uspecs:
-        by_lbl.setdefault(k[0], []).append(k)
+    cache: dict[tuple[str, tuple[str, ...]], list[SmodesModeBlock]] = {key: [] for key in uspecs}
     for rb in raw_blks:
-        choices = by_lbl.get(rb.k_label, [])
-        if not choices:
-            continue
-        if len(choices) == 1:
-            cache[choices[0]].append(rb)
-            continue
-        try:
-            rk = np.array([parse_k_token(t) for t in rb.k_coords], dtype=float)
-        except (ValueError, ZeroDivisionError):
-            rk = np.zeros(3, dtype=float)
-        cache[min(choices, key=lambda k: float(np.linalg.norm((d := rk - np.asarray(reps[k].coords, dtype=float)) - np.round(d))))].append(rb)
+        if rb.request_parameters is None:
+            # Standalone parsed blocks carry no request metadata. A label
+            # alone is usable only if it identifies one requested section.
+            choices = [key for key in uspecs if key[0] == rb.k_label]
+            if len(choices) != 1:
+                raise ValueError("Unresolved SMODES wavevector request")
+            key = choices[0]
+        else:
+            key = (rb.k_label, rb.request_parameters)
+        if key not in cache:
+            raise ValueError("Unexpected SMODES wavevector request")
+        cache[key].append(_transport(rb, to_parent))
 
     blocks: list[SmodesModeBlock] = []
     for cand, sp in specs:
@@ -1651,7 +1668,7 @@ def _collect_smodes_blocks(
     return blocks
 
 
-def _primary_candidate(subgroup: SubgroupInfo, parent_sg: int) -> _KCandidate | None:
+def _primary_candidate(subgroup: SubgroupInfo, parent_sg: int, *, nmod: int = 0) -> _KCandidate | None:
     lbl = (subgroup.k_point_label or "").strip()
     if not lbl:
         return None
@@ -1662,7 +1679,28 @@ def _primary_candidate(subgroup: SubgroupInfo, parent_sg: int) -> _KCandidate | 
         coords = np.array([parse_k_token(t) for t in toks], dtype=float)
     except (ValueError, ZeroDivisionError):
         return None
-    return _KCandidate(lbl, coords, list(subgroup.k_parameters or []) or None, tuple(toks))
+    primary = _KCandidate(lbl, coords, list(subgroup.k_parameters or []) or None, tuple(toks))
+    raw = str(getattr(subgroup, "k_active_raw", "") or "").strip()
+    if not nmod or not raw:
+        return primary
+    # ISO reports the activated arm separately from the CDML representative.
+    # A commensurate active star can comprise powers of one character.
+    if not re.fullmatch(r"\([^()]+\)(?:\s*,\s*\([^()]+\))*", raw):
+        raise ValueError("Invalid active wavevector list")
+    arms = []
+    try:
+        for entry in re.findall(r"\(([^()]+)\)", raw):
+            arms.append(np.array([parse_k_token(t) for t in entry.split(",")]).reshape(3))
+    except (ValueError, ZeroDivisionError, OverflowError) as exc:
+        raise ValueError("Unresolved active wavevector coordinates") from exc
+    star = k_star_fraction_vectors(toks, parent_sg)
+    if any(not any(_same_parent_real_k(arm, member, parent_sg) for member in star) for arm in arms):
+        raise ValueError("An active wavevector does not belong to the primary star")
+    # Point operations are lattice automorphisms, so arms have equal
+    # finite order. If they share a cyclic subgroup any arm generates it.
+    if not all(is_harmonic_of(arm, [arms[0]], parent_sg=parent_sg) for arm in arms[1:]):
+        raise ValueError("Independent active arms require a multi-frequency model")
+    return replace(primary, active_coords=arms[0])
 
 
 def _linearly_independent_mode_items(items: Sequence[tuple[str, DistortionMode, np.ndarray, str]], lattice: np.ndarray, *, rtol: float = 1e-8) -> list[tuple[str, DistortionMode, np.ndarray, str]]:
@@ -1702,7 +1740,7 @@ def compute_parametric_modes(
     ops, d_actions = [], None
     for co in _child_origin_candidates(subgroup.origin or [0.0, 0.0, 0.0], basis, parent_trs):
         tops = _child_ops(int(subgroup.space_group_number or 1), origin=co, structure=supercell)
-        if (tact := _displacement_actions(supercell, tops)) is not None:
+        if (tact := _displacement_actions(supercell, tops, require_group=True)) is not None:
             ops, d_actions = tops, tact
             break
     if d_actions is None:
@@ -1719,7 +1757,7 @@ def compute_parametric_modes(
         for eq in s.get("equivalent_indices") or []:
             o_of_p[int(eq)] = oid
     allowed_o = {oid for oid, lt in l_of_o.items() if (not allowed_lets or lt in allowed_lets) and (not req_orbits or oid in req_orbits)}
-    primary = _primary_candidate(subgroup, psg)
+    primary = _primary_candidate(subgroup, psg, nmod=nmod)
     kpoints = kpoints or []
     ch_cent = next((c.upper() for c in str(subgroup.space_group_symbol or "P").strip() if c.upper() in "PABCIFR"), "P")
     candidates = folding_k_candidates(psg, kpoints, basis, primary, nmod, child_centering=ch_cent)

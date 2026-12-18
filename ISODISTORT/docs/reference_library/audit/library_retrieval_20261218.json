@@ -1,0 +1,796 @@
+{
+  "date": "2026-12-18",
+  "queue": 72,
+  "priority": 19,
+  "priority_saved": 19,
+  "new_pdfs": 48,
+  "new_pages": 696,
+  "by_type": {
+    "complete_local_text_checked": 46,
+    "complete_online_text_checked": 1,
+    "meeting_abstract_checked": 2
+  },
+  "online_only": [
+    "B044"
+  ],
+  "missing": [
+    "B001",
+    "B019",
+    "B027",
+    "B034",
+    "B057",
+    "B085",
+    "B088",
+    "B129",
+    "B146",
+    "B147",
+    "B163",
+    "B177",
+    "B186",
+    "B187",
+    "B194",
+    "B200",
+    "B201",
+    "B227",
+    "B245",
+    "B268",
+    "B269",
+    "B271",
+    "B281"
+  ],
+  "missing_by_scope": {
+    "direct": 13,
+    "adjacent": 10
+  },
+  "files": {
+    "B075": {
+      "id": "Coupled1991",
+      "file": "pdf/Coupled1991_publisher.pdf",
+      "pages": 16,
+      "sha256": "d23ae9d1a66fd88996b7f2545741d37549e966234b7277b6190516dfc7c3b9c3",
+      "status": "complete_local_text_checked"
+    },
+    "B002": {
+      "id": "IsoB002",
+      "file": "pdf/IsoB002.pdf",
+      "pages": 11,
+      "sha256": "e9ab387132ee4960dd3413460b0ed9a414c1b3732c906f865a793c76efe75d34",
+      "status": "complete_local_text_checked"
+    },
+    "B004": {
+      "id": "IsoB004",
+      "file": "pdf/IsoB004.pdf",
+      "pages": 8,
+      "sha256": "00eb7628ce00d67c7f733774b7bc7ebc2d68a7dfe9d68bae8663026ac5834407",
+      "status": "complete_local_text_checked"
+    },
+    "B005": {
+      "id": "IsoB005",
+      "file": "pdf/IsoB005.pdf",
+      "pages": 9,
+      "sha256": "aa4f543696a303e31e69693b0139d56be4f570c1cf71d415ef82c43040344612",
+      "status": "complete_local_text_checked"
+    },
+    "B008": {
+      "id": "IsoB008",
+      "file": "pdf/IsoB008.pdf",
+      "pages": 10,
+      "sha256": "f05e9d4a9d2428d2f6bb916e82077275d56276387ce667b4f846baeccb7dec9a",
+      "status": "complete_local_text_checked"
+    },
+    "B077": {
+      "id": "IsoB077",
+      "file": "pdf/IsoB077.pdf",
+      "pages": 8,
+      "sha256": "27daa261f6587a6b0a743d11246eb6bd62d6cc97e9efae11335a8041b1ef7c22",
+      "status": "complete_local_text_checked"
+    },
+    "B082": {
+      "id": "IsoB082",
+      "file": "pdf/IsoB082.pdf",
+      "pages": 8,
+      "sha256": "4998713fc2746286cda403737d4eda124a4a807e4e0978284f9e25596d897e86",
+      "status": "complete_local_text_checked"
+    },
+    "B094": {
+      "id": "IsoB094",
+      "file": "pdf/IsoB094.pdf",
+      "pages": 8,
+      "sha256": "b8ff2395e9febe2c1f8b093186c8cae566a75022fa66f13572237741e635ace4",
+      "status": "complete_local_text_checked"
+    },
+    "B133": {
+      "id": "IsoB133",
+      "file": "pdf/IsoB133.pdf",
+      "pages": 4,
+      "sha256": "b396e8c79ef7465c32b81a1ecf0ad3534a3a59a09c5a1e393991bdfa859ba971",
+      "status": "complete_local_text_checked"
+    },
+    "B136": {
+      "id": "IsoB136",
+      "file": "pdf/IsoB136.pdf",
+      "pages": 11,
+      "sha256": "6f02c7467f4c9cc7ade1ad604e54a2bbb2fc2ca77a1396849e9f6c11ad9e136f",
+      "status": "complete_local_text_checked"
+    },
+    "B139": {
+      "id": "IsoB139",
+      "file": "pdf/IsoB139.pdf",
+      "pages": 17,
+      "sha256": "8838c69343b539abe45be8ededfd66dcc2b3e283c710437c889ca73730f76015",
+      "status": "complete_local_text_checked"
+    },
+    "B141": {
+      "id": "IsoB141",
+      "file": "pdf/IsoB141.pdf",
+      "pages": 9,
+      "sha256": "42c5556c17139a4d270f597f05bb5b9101dc7109a6a45e000fee9769cdc974c2",
+      "status": "complete_local_text_checked"
+    },
+    "B142": {
+      "id": "IsoB142",
+      "file": "pdf/IsoB142.pdf",
+      "pages": 13,
+      "sha256": "403a1e2d5340c5d7543cbeea59c2c7671c0cf47742423692759c384e3e440f62",
+      "status": "complete_local_text_checked"
+    },
+    "B143": {
+      "id": "IsoB143",
+      "file": "pdf/IsoB143.pdf",
+      "pages": 10,
+      "sha256": "77f4bc8c81950c43325d5c60ebc8c7e5c11703632a3c012b48c134c9885a8f1a",
+      "status": "complete_local_text_checked"
+    },
+    "B144": {
+      "id": "IsoB144",
+      "file": "pdf/IsoB144.pdf",
+      "pages": 14,
+      "sha256": "7a483c733161acc5a9d36bb99eca760b587b536522a8f6e2ddd695f63712f926",
+      "status": "complete_local_text_checked"
+    },
+    "B145": {
+      "id": "IsoB145",
+      "file": "pdf/IsoB145.pdf",
+      "pages": 7,
+      "sha256": "8504f04a3b0d3187c2d31fb6fd1fcc8ee33a829b096a60b1e9f92a107d8834c6",
+      "status": "complete_local_text_checked"
+    },
+    "B152": {
+      "id": "IsoB152",
+      "file": "pdf/IsoB152.pdf",
+      "pages": 4,
+      "sha256": "b90b3ab2c84d9b95c9d4014bbaf32d16d35916d3bf56fe0735775868902abf28",
+      "status": "complete_local_text_checked"
+    },
+    "B155": {
+      "id": "IsoB155",
+      "file": "pdf/IsoB155.pdf",
+      "pages": 7,
+      "sha256": "bd164a19837edfc2211a5b26cdc6749bc1e00eff736839eb43f880c6a83eeda7",
+      "status": "complete_local_text_checked"
+    },
+    "B173": {
+      "id": "IsoB173",
+      "file": "pdf/IsoB173.pdf",
+      "pages": 18,
+      "sha256": "b0bd390ca74b886d3456825f2d678b758862c16a9d04b7d3eb36cab8d6e2f985",
+      "status": "complete_local_text_checked"
+    },
+    "B180": {
+      "id": "IsoB180",
+      "file": "pdf/IsoB180.pdf",
+      "pages": 4,
+      "sha256": "c61ccdbf08c4b60d523c3f8f2611d64f473d02de75322c745974f7c4d88fc889",
+      "status": "complete_local_text_checked"
+    },
+    "B181": {
+      "id": "IsoB181",
+      "file": "pdf/IsoB181.pdf",
+      "pages": 7,
+      "sha256": "735c376700a584aeb2c9403bb725379a04cb5b947341d2832f40e25f51330a1e",
+      "status": "complete_local_text_checked"
+    },
+    "B183": {
+      "id": "IsoB183",
+      "file": "pdf/IsoB183.pdf",
+      "pages": 7,
+      "sha256": "9d962fe26061cf14543a84afd65042a57d4f375359b0802551b9186ddeb672ac",
+      "status": "complete_local_text_checked"
+    },
+    "B193": {
+      "id": "IsoB193",
+      "file": "pdf/IsoB193.pdf",
+      "pages": 6,
+      "sha256": "6dbdeaf0101d03f0aade4964aba2a1c1782ee2e1af402b0ddde43c5b21cec429",
+      "status": "complete_local_text_checked"
+    },
+    "B196": {
+      "id": "IsoB196",
+      "file": "pdf/IsoB196.pdf",
+      "pages": 9,
+      "sha256": "f19c386942880172b330f865aec638478013f74c534d21e236d6b7a96159826c",
+      "status": "complete_local_text_checked"
+    },
+    "B078": {
+      "id": "IsoB078",
+      "file": "pdf/IsoB078.pdf",
+      "pages": 9,
+      "sha256": "2174b85f4f98863329a714fb0caff03860258ca857930244b0566b55357caa2f",
+      "status": "complete_local_text_checked"
+    },
+    "B128": {
+      "id": "IsoB128",
+      "file": "pdf/IsoB128.pdf",
+      "pages": 12,
+      "sha256": "24f28cdf6b9ea9e84fba53e8ba0afddca19dcfbbe04222b6c5632cb3dbd626ce",
+      "status": "complete_local_text_checked"
+    },
+    "B171": {
+      "id": "IsoB171",
+      "file": "pdf/IsoB171.pdf",
+      "pages": 9,
+      "sha256": "09c42a5829806a42ab1cb10f3beed5bc0e8232176d4dd63a76731847caf2a502",
+      "status": "complete_local_text_checked"
+    },
+    "B178": {
+      "id": "IsoB178",
+      "file": "pdf/IsoB178.pdf",
+      "pages": 10,
+      "sha256": "a6b5999aac5e08067e7ffbd6596f56595b5b3e09b959f2ff73fedab91d21b44e",
+      "status": "complete_local_text_checked"
+    },
+    "B060": {
+      "id": "IsoB060",
+      "file": "pdf/IsoB060.pdf",
+      "pages": 9,
+      "sha256": "83345a777ef6b651a80727ed20719bbfae4eb6d4c0f75067fa4a1f157f5e56a9",
+      "status": "complete_local_text_checked"
+    },
+    "B150": {
+      "id": "IsoB150",
+      "file": "pdf/IsoB150.pdf",
+      "pages": 5,
+      "sha256": "d72d553787344740db3f4cc4ff70ce6f9cbb0698bf51e4acbb8436d47ec74082",
+      "status": "complete_local_text_checked"
+    },
+    "B217": {
+      "id": "IsoB217",
+      "file": "pdf/IsoB217.pdf",
+      "pages": 12,
+      "sha256": "c63f83a4433aeacf05d0b0ac4b669a93c8267db344ea6b019f6cc80c158c5f5e",
+      "status": "complete_local_text_checked"
+    },
+    "B043": {
+      "id": "IsoB043",
+      "file": "pdf/IsoB043.pdf",
+      "pages": 6,
+      "sha256": "9ed5c0d30ec2734c9182fc09343b4230c44e558fd82710066576c2dc6cf49d04",
+      "status": "complete_local_text_checked"
+    },
+    "B065": {
+      "id": "IsoB065",
+      "file": "pdf/IsoB065.pdf",
+      "pages": 8,
+      "sha256": "c45628f51865168002a57b70524ecc421d51b422ce1419f4fadefb1bd9ec63e9",
+      "status": "complete_local_text_checked"
+    },
+    "B071": {
+      "id": "IsoB071",
+      "file": "pdf/IsoB071.pdf",
+      "pages": 6,
+      "sha256": "4ee5498ede61120f0001cf08da9fac1a74889969ec5cc632cf1fd355ccd7cfec",
+      "status": "complete_local_text_checked"
+    },
+    "B124": {
+      "id": "IsoB124",
+      "file": "pdf/IsoB124.pdf",
+      "pages": 7,
+      "sha256": "2c600f8aeedc9dee369909f46bdd4922a866d23fc48c8c46cc3a178abb0f4d45",
+      "status": "complete_local_text_checked"
+    },
+    "B130": {
+      "id": "IsoB130",
+      "file": "pdf/IsoB130.pdf",
+      "pages": 19,
+      "sha256": "f4bfc519d8c58d3ac457a2bff9562e1138b4dbcd1028aa5e008e07c520891f0e",
+      "status": "complete_local_text_checked"
+    },
+    "B131": {
+      "id": "IsoB131",
+      "file": "pdf/IsoB131.pdf",
+      "pages": 11,
+      "sha256": "3a2b99c4ccf769db3553533cd5dda2430116b16538a95a5a359bfeeb20122c37",
+      "status": "complete_local_text_checked"
+    },
+    "B164": {
+      "id": "IsoB164",
+      "file": "pdf/IsoB164.pdf",
+      "pages": 11,
+      "sha256": "3829a68c990915fe6076f48c210d244d27872e494204bbea25b30f296b2bf17d",
+      "status": "complete_local_text_checked"
+    },
+    "B167": {
+      "id": "IsoB167",
+      "file": "pdf/IsoB167.pdf",
+      "pages": 13,
+      "sha256": "edafde65f0b27b58386712e4a41641a94581e91aecf3c7bdbd6d192d9d674209",
+      "status": "complete_local_text_checked"
+    },
+    "B274": {
+      "id": "IsoB274",
+      "file": "pdf/IsoB274.pdf",
+      "pages": 7,
+      "sha256": "dc27444e775b1bcfba73212e4ebc929b28beca689a1402f8290480b087ac459c",
+      "status": "complete_local_text_checked"
+    },
+    "B288": {
+      "id": "IsoB288",
+      "file": "pdf/IsoB288.pdf",
+      "pages": 1,
+      "sha256": "29b4765784e56b6a37b46c78c913a1093978d2b298865a7c3a7a70d062882214",
+      "status": "meeting_abstract_checked"
+    },
+    "B313": {
+      "id": "IsoB313",
+      "file": "pdf/IsoB313.pdf",
+      "pages": 1,
+      "sha256": "f8f0948bd7a253af23e1a3bce5fa8b88d129cfa951ba0e71300b82ed16dc1941",
+      "status": "meeting_abstract_checked"
+    },
+    "B132": {
+      "id": "IsoB132",
+      "file": "pdf/IsoB132.pdf",
+      "pages": 33,
+      "sha256": "64534cfb6e52e8dcf42d6ad1c3f49a76c43d53d13d6f3fe0f252b8e43dd8e29b",
+      "status": "complete_local_text_checked"
+    },
+    "B137": {
+      "id": "IsoB137",
+      "file": "pdf/IsoB137.pdf",
+      "pages": 55,
+      "sha256": "24550a47bf225ab2fa2bffbc4ae8abea6009547ab01ac9615289ccda583a3f48",
+      "status": "complete_local_text_checked"
+    },
+    "B093": {
+      "id": "IsoB093",
+      "file": "pdf/IsoB093.pdf",
+      "pages": 194,
+      "sha256": "45ad66790e27b4302c346bf990ab63b7f4a27153316c3ee8eb478fd85293d606",
+      "status": "complete_local_text_checked"
+    },
+    "B007": {
+      "id": "IsoB007",
+      "file": "pdf/IsoB007.pdf",
+      "pages": 12,
+      "sha256": "672cc05c0e660b0c7940ef26f5e80b14ebc6560fd6d33be5f47fc36eb2ecf3db",
+      "status": "complete_local_text_checked"
+    },
+    "B068": {
+      "id": "IsoB068",
+      "file": "pdf/IsoB068.pdf",
+      "pages": 8,
+      "sha256": "0b600b6d67f7d0b77da635480149ae287cdfdba12923c3752e9bca08254c634e",
+      "status": "complete_local_text_checked"
+    },
+    "B179": {
+      "id": "IsoB179",
+      "file": "pdf/IsoB179.pdf",
+      "pages": 13,
+      "sha256": "20fb9a90c5b371ec9e25d24fb5dfd312c835a7f458b28029f7d0b0d5381b43a0",
+      "status": "complete_local_text_checked"
+    }
+  },
+  "full_local_sum": 173,
+  "all_local_pdfs": 177,
+  "version": {
+    "cases": [
+      {
+        "group": 1,
+        "point": "GP",
+        "parameters": [
+          "0.2",
+          "0",
+          "0"
+        ],
+        "value": [
+          [
+            "GP1GQ1",
+            2,
+            false
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "group": 1,
+        "point": "GP",
+        "parameters": [
+          "1/3",
+          "0",
+          "0"
+        ],
+        "value": [
+          [
+            "GP1GQ1",
+            2,
+            false
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "group": 1,
+        "point": "GP",
+        "parameters": [
+          "1/2",
+          "0",
+          "0"
+        ],
+        "value": "ValueError",
+        "passed": true
+      },
+      {
+        "group": 1,
+        "point": "GP",
+        "parameters": [
+          "50000000000000001/100000000000000000",
+          "0",
+          "0"
+        ],
+        "value": "OutputParseError",
+        "passed": true
+      },
+      {
+        "group": 221,
+        "point": "GP",
+        "parameters": [
+          "1/7",
+          "1/7",
+          "1/5"
+        ],
+        "value": "ValueError",
+        "passed": true
+      },
+      {
+        "group": 2,
+        "point": "X",
+        "parameters": null,
+        "value": [
+          [
+            "X1+",
+            1,
+            true
+          ],
+          [
+            "X1-",
+            1,
+            true
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "group": 166,
+        "point": "F",
+        "parameters": null,
+        "value": [
+          [
+            "F1+",
+            3,
+            false
+          ],
+          [
+            "F2+",
+            3,
+            true
+          ],
+          [
+            "F1-",
+            3,
+            true
+          ],
+          [
+            "F2-",
+            3,
+            true
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "group": 225,
+        "point": "W",
+        "parameters": null,
+        "value": [
+          [
+            "W1",
+            6,
+            true
+          ],
+          [
+            "W2",
+            6,
+            true
+          ],
+          [
+            "W3",
+            6,
+            true
+          ],
+          [
+            "W4",
+            6,
+            true
+          ],
+          [
+            "W5",
+            12,
+            false
+          ]
+        ],
+        "passed": true
+      }
+    ],
+    "python": "3.12.5",
+    "spglib": "2.7.0",
+    "engine_sha256": "242b2c6ef93b00007d580eef27a4540018d94467e52e9a0cb81c4c835b37ddc8"
+  },
+  "fortran": {
+    "valid": 42,
+    "rejected": 7,
+    "binaries": [
+      "73eebb21084b647d2ec1e64a87affc039aa98f79ec87dd835572a69a4352a082",
+      "e8e48ef39b432a98bc0892d2721293c2d1044a151a925d9974553b886da139fa"
+    ],
+    "outputs": "6d2f7b5af49a875107be8b8129dc97f072788c3ffe127b63e36989644918d728",
+    "script": "90626c02c59174285431ffee17a8157083723c837531ec71529efc6e2802c6e9"
+  },
+  "proofs": [
+    {
+      "file": "latex/unsupported_algorithm_proofs.pdf",
+      "pages": 20,
+      "sha256": "8ec4abe02d655821965d6d85af5bfc0ef3f5b0cc5b9c709806d5bf166b69519c",
+      "text_characters": 39296,
+      "citations_resolved": true
+    },
+    {
+      "file": "latex/isodistort_theoretical_foundations.pdf",
+      "pages": 25,
+      "sha256": "69a761ce89087610e61a35a518777ad41369f0d8c08b6f650818bcee3cf8ebe7",
+      "text_characters": 54507,
+      "citations_resolved": true
+    },
+    {
+      "file": "latex/crystal_distortion_completeness.pdf",
+      "pages": 24,
+      "sha256": "f6ebe7065895892c8085508e880f3017c05598c90bbf6abe914c35980c6120f7",
+      "text_characters": 53821,
+      "citations_resolved": true
+    }
+  ],
+  "tests": {
+    "tests": "319",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "1",
+    "time": "54.772"
+  },
+  "selection": "Targeted local, no official case inputs or comparisons. Fortran checked and release, WSL GNU 15.2.0. Prior native receipt files preserved; source hashes refer to this working tree.",
+  "git": {
+    "CRIS": "ee8a78a5e8a4987f50bccec8c786eab56cec74fd",
+    "CRIS_REA": "9225a4a7d58fbf9db3700d9d73a322d1b32b02d1"
+  },
+  "hashes": {
+    "CRIS": {
+      "ISODISTORT/backend/models/iso_mode_models.py": "10acde02ec628087c585a2261a6d053fb1faec074e886356e661d5f836e6961b",
+      "ISODISTORT/backend/tables/kpoints_official.py": "26e81c5e0c998c404530505b757bf4ce810e6944e92ce36564a90a91c5ee524d",
+      "ISODISTORT/backend/utils/lattice.py": "52de3bf732fe700fa6e718cbb265e9cb9a8a98fa85085ad2ccf04d8e9cccf172",
+      "ISODISTORT/backend/utils/opd_format.py": "157db8964920ea3ddfb9010f2fc49b1dd0ca36fc2da7a6690787cc9dc3ad23de",
+      "ISODISTORT/backend/utils/text_parser.py": "ab71f47d0f12dffc43eac77545e3a76d5694341482163c0ef3118391e7c2c3e1",
+      "ISODISTORT/backend/wrappers/iso_wrapper.py": "cd6e94ce53c31993d0c569b77b4b891b0aa4040f724a394ed2de2e600a9c4d26",
+      "ISODISTORT/docs/reference_library/audit/acquire_sources.py": "22b91f7c35a4c9d9240ec0ec5fd38d674bedbbe3458baced6124c7dae1196028",
+      "ISODISTORT/docs/reference_library/audit/build_catalogue.py": "3c5800870789088d0da5e9469b8ab7bf865d8406e59ddca585f138d0ef79c408",
+      "ISODISTORT/docs/reference_library/audit/build_reading_index.py": "c09dbabac1fb11836333474cbba7512c168dde0afb21bad00df6d8fd652936ad",
+      "ISODISTORT/docs/reference_library/audit/check_library.py": "bc125407ca5837fb5d1d24017720cc4d10c9faa0894f9edf580d5d6d72d01255",
+      "ISODISTORT/docs/reference_library/audit/download_manifest.json": "5ccfc7b5259b45838bf607d79ddf86172da58a17caa2895d78e12aa502c0873e",
+      "ISODISTORT/docs/reference_library/audit/implementation_audit.json": "ebb8384dd2bb84808dcb9cfa74b10ad8aab7f999a48a80c5b5d95b0c2529e56a",
+      "ISODISTORT/docs/reference_library/audit/paper_search_20261218.json": "c9e04737dde60a5086364c91d7daf21ff179b18b0b11beb2030d050548bc3ab0",
+      "ISODISTORT/docs/reference_library/audit/validation.json": "3dc201fa7bcbd2ce415a2b2a5e8eeebe6b1fca95c378ceed04ad7c4c8882c84e",
+      "ISODISTORT/docs/reference_library/coverage.json": "4fdbfecf3cbe1cbe979d22628d137a7227f21520cf032e23236bfdbfcc0a639f",
+      "ISODISTORT/docs/reference_library/latex/crystal_distortion_completeness.pdf": "f6ebe7065895892c8085508e880f3017c05598c90bbf6abe914c35980c6120f7",
+      "ISODISTORT/docs/reference_library/latex/crystal_distortion_completeness.tex": "8f500320436c0d31bfa37a159453ed7c3a26f9644633833a909cc6e30ca52de8",
+      "ISODISTORT/docs/reference_library/latex/isodistort_theoretical_foundations.pdf": "69a761ce89087610e61a35a518777ad41369f0d8c08b6f650818bcee3cf8ebe7",
+      "ISODISTORT/docs/reference_library/latex/isodistort_theoretical_foundations.tex": "51a294e79008961ac6ff9fee8fa98e48d208924995c34a61df931fd7d97fd3fa",
+      "ISODISTORT/docs/reference_library/latex/preamble.tex": "511d167ce607b4a0fde1a0551e27cd40e8a787826926cbeeff352299fbb91240",
+      "ISODISTORT/docs/reference_library/latex/references.bib": "f7f159c3560ccd90e22ddcd80a5b3ae5969603e235c9dbc0c795d52060f00cb5",
+      "ISODISTORT/docs/reference_library/latex/technical_appendix.pdf": "2c5ddadcaefc83025a58f2e2bcf042d92ec74d6f39d3dba742fbac984b0e9e27",
+      "ISODISTORT/docs/reference_library/latex/unsupported_algorithm_proofs.pdf": "8ec4abe02d655821965d6d85af5bfc0ef3f5b0cc5b9c709806d5bf166b69519c",
+      "ISODISTORT/docs/reference_library/latex/unsupported_algorithm_proofs.tex": "a27b618de1bd36201b75a2ee9b01a94309def6ea1889cad09f8187cb66539d4f",
+      "ISODISTORT/docs/reference_library/notes/READING_20261218_LIBRARY.md": "26a8c090e7d6005bfcf0e0197a50eb7ea7afa1fb90661282aec38afc2e1d137c",
+      "ISODISTORT/docs/reference_library/sources.json": "e41f8f849ad1750aa5839a5f47b96d29d7c6299006a0f4b52511dd9efc0253f3",
+      "ISODISTORT/docs/reference_library/文献索引.csv": "b0d8eef91e5388530ce949920616389a891ee6768a0189ebfd940aa2bdb3a081",
+      "ISODISTORT/docs/reference_library/文献索引.html": "e62e0b011df72f2adf3d07b198270e96a9309ef5e8199d8786e12e94559edb87",
+      "ISODISTORT/resources/config/settings.yaml": "8bd69f38b30adcc0a42c0939297b6aa50e2ee7dd5f6caf40ecff8c3e0050393d",
+      "ISODISTORT/resources/isobyu/data_diperiodic.txt": "2aacea5bdd2a439f5b0e8a875c1ca6d85a3409197c1229cd3547b159b9154255",
+      "ISODISTORT/resources/isobyu/data_images.txt": "3a0f7a647ed13032ca52fabab49a5b01ad4b21c1827b3a4415c9685ab542adca",
+      "ISODISTORT/resources/isobyu/data_irreps.txt": "80395779402c579e206f84b1dfb59a2216c2eba5f925d30ecec923bd41679263",
+      "ISODISTORT/resources/isobyu/data_isotropy.txt": "65512dabbbf0934690aaaa25448d59b4d8b4f5bdda5c5c5ec1834f50f6ed016a",
+      "ISODISTORT/resources/isobyu/data_little.txt": "37ca30ed47beb6530be92c63bee7287f60b29083515777da251879f7bd387bae",
+      "ISODISTORT/resources/isobyu/data_magnetic.txt": "d060ccc8ae9bff2177959f9df08290c53529135d73dbbec4ce3c7408463d0c3c",
+      "ISODISTORT/resources/isobyu/data_space.txt": "47d8de79c643ad2f6c8e57424e179cd5702ddad669f02032296c0e3f8c2e594a",
+      "ISODISTORT/resources/isobyu/data_ssg.txt": "c7a3a3987a43511b2c1dd6c75fd31665a011202a0b1af419a7cdf105678c84e2",
+      "ISODISTORT/resources/isobyu/data_ssgmag.txt": "fd5cbd60582064d80ab49abcb7548b31d9a554e283e3b78729afb57dd79255e7",
+      "ISODISTORT/resources/isobyu/data_wyckoff.txt": "ae8b2604d5bcc9a9b90587fbf99795e74ae18c0bd8b8fa48639a30dfabb0f95a",
+      "ISODISTORT/resources/isobyu/iso": "242b2c6ef93b00007d580eef27a4540018d94467e52e9a0cb81c4c835b37ddc8",
+      "ISODISTORT/tests/backend/test_models.py": "552467a98d2f8769ed560efd2fd530e724287b5ec62136305ed13cfc697fcd44",
+      "ISODISTORT/tests/backend/test_utils.py": "701f98fd51e59579dabb2980e4839d21034838144fc5c1ecc9a20ab95871a44c",
+      "ISODISTORT/tests/backend/test_wrappers.py": "8b64d47f2bdbabde8e0dbe3c93d86391ce72b12d548feecd6215d9560f557a22"
+    },
+    "CRIS_REA": {
+      "results/AFFINE_REVIEW_20261218.md": "8d5a8a014da794d6029b0c7b3b35562b9099ba7281b69321590d5d5bb8243d32",
+      "results/prior/tests/test_nongamma_subduction.py": "bd9a598ccda622f94a92a5a0b3efccf584567d048084fe90647fa0bd0ecd3059",
+      "results/prior/tools/verify_nongamma_subduction.py": "e52a2c4a7e3eedf8ce47659b981131ca6d4fad9e5027d7b0bb266009370c5c85",
+      "重建/源码/README.md": "dfdf14eab6f5f9b291dc6fc3d1ef2fed1ee7329e183b52433400e3708e4137d5",
+      "重建/源码/src/main.f90": "9d6803e34d69104031cd6ded9194d83a7c884663335eb07013be92391a951b22",
+      "重建/源码/src/subgroups.f90": "5bfcff7d8d5a7eed1d18c9cc5d262ce66657305b7bc848ed66a3616a7e2647b7",
+      "重建/验证/check_order_two.py": "90626c02c59174285431ffee17a8157083723c837531ec71529efc6e2802c6e9",
+      "重建/验证/compare_groups.py": "e13e5dc879d2ca5bd21a58af07efe7f6d7c4d950b6f866ab1c14de4f817b44f3",
+      "重建/验证/SHA256SUMS": "e1dcf25ebbabd11ef951011616a03c29c9abcfefc0cc7b2fe66cfa72dc09aa3b"
+    },
+    "validation_root": "ISODISTORT/output/validation/library-retrieval-20261218",
+    "validation": {
+      "after-parse.json": "877b049f5c8785999c87f2c2ac30f01f35934740d710c25be2451284a32dd113",
+      "before/iso_subgroup": "b73aabbff747c1aac443f9e4a4b7ed83c7f308c7ab0d54e401e61215a925deb2",
+      "checked/iso_subgroup": "73eebb21084b647d2ec1e64a87affc039aa98f79ec87dd835572a69a4352a082",
+      "checked-star.json": "663e00b363646e5db8b1bc1d9a4389f2becc9590dbe15b01c738d130016e5599",
+      "model-before.xml": "4083424d12a70bc277c387fbbb6a456350b3d069384a29c28fb75205350604a3",
+      "old-nongamma.json": "bf35a20b5be1b425e8dc7d9ff5ffaf949b702607b6181f896a084d20bf67f241",
+      "order-two.json": "4dadfdea2586c8d5713963e3ed57d57dfddff8c281e3354651c934a41bb2679e",
+      "package_full.py": "cb5d11804dbe13ae6583cadc13e64a56cf6d139088849446cba8233878133532",
+      "queue.json": "14d7051f1baeb2ae7aff2bae47514acc2be3ca328f1fec44c05fabd9c44403fe",
+      "release/iso_subgroup": "e8e48ef39b432a98bc0892d2721293c2d1044a151a925d9974553b886da139fa",
+      "review1/B004.txt": "c688b4229f1311b4513df9fb335fe0d78ac9df9dc3d8265fadcb8bf594d9c198",
+      "review1/B005.txt": "1d59bc4b49348ea867f11b32543e1dc1319a28081a0317738f9880654a812031",
+      "review1/B007-flow.txt": "0c9899b3ed0c8c5612458f157bd58e5ca3fa1ea05913f68c03161d43dbeb1254",
+      "review1/B128.txt": "36f2f722e8707fd5b051077269fa294987e905e42f627d5ed6df28e713cb1e7b",
+      "review1/B132-induction.py": "1a42b63961e7f53766aed1802129d26b0378ee961b8ff73a9b83d76c80984ed4",
+      "review1/B132-induction.stdout": "7bad89fcdb963efb801af1939ecc8f27ff520f2ef0ccba72a5fb52ee200c74a0",
+      "review1/B133.txt": "3d7bc30228af5d84bada21a67e21646e8942463800c40a16add569a58e92ed7a",
+      "review1/B137-symmetric-powers.py": "f9fed7b701eeb6c0798a63494f423b945022a0216f64334c02c55e2e38480958",
+      "review1/B137-symmetric-powers.stdout": "751deb25caca538a04ffdeaf8803f256322236b3aa1d5746db6ce9c93ae26942",
+      "review1/B141.txt": "5ca159952d8532c4feea947fc3e5745bb40915f7086846a49a22a02ef13dc292",
+      "review1/B142.txt": "05e7e87205c17b93505baaabfcb664f5e968b595d313f9774863f9d23d7277ed",
+      "review1/B143.txt": "c431600856db90a3ff4f3dcfca68d6c54ea7f4a71deced3740408e499949bbdb",
+      "review1/B144.txt": "01adda6c867a397a929ace7214c79a199f1919c38291d6c442ed97bc2aea62dd",
+      "review1/B167-enumeration.py": "5ab94fd1b599a1bd07cf61ce37bb6aa2da9dba6a6cdc51b3228399766b61ac2e",
+      "review1/B167-enumeration.stdout": "779eaaccda71eee71ffaceed61cc260667c9c03a764301ab9d2f655c249e7654",
+      "review1/B179-flow.txt": "844012a2a7ede00817edc813c66b87d35204c2a08304c8323462dcf628a4a318",
+      "review1/character-check/command.py": "aa266ca41bbec53e3e0ad32946aade9361e28d890fb91a79c83af363b96a965c",
+      "review1/character-check/manifest.json": "7aef45c8e80e4735b155831c2eab9ad7501c4fece770cff351eaeb5d8b586cb3",
+      "review1/character-check/stdout.txt": "e0030c96bae948f9bc6fda892107504c2dbbba919173e9a902a437500f5bb6a8",
+      "review1/extra-iso-manifest.json": "11941a195b51df9c43a172d19c187b7982554769f951d85916555ec0da693b6f",
+      "review1/frequencies_166_F/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/frequencies_166_F/stdout.txt": "21178d8e393d96377d85e2cca928eecae121af911827a54f82da92d4db8fb5e1",
+      "review1/frequencies_225_W/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/frequencies_225_W/stdout.txt": "f07b9a6a3acf380da02626ac606d196fff4f9342ca575b1139238ea7af874c29",
+      "review1/live-iso-manifest.json": "c3be55269773f399bf3f42a72f619cf8439bf433a80a9ef67d60f71380b76c38",
+      "review1/low-symmetry-catalog/catalog_sg1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/catalog_sg1/stdout.txt": "f9fcda70b509674cb03290844266e962e54f7c6e218ba74e0382cc5408bc846d",
+      "review1/low-symmetry-catalog/catalog_sg2/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/catalog_sg2/stdout.txt": "f75f4eeee97ae203ddef26df8b1d91046f7780a55de0f2830881d0c960958fd1",
+      "review1/low-symmetry-catalog/command.py": "922e3f8ed952ea511f5a31bb571874e87f0e8e6ce81b11030fef78c49fd099cb",
+      "review1/low-symmetry-catalog/gp_sg1_q2/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/gp_sg1_q2/stdout.txt": "a1c80820d016dbda0049f9765b97c1688cd4e53da2e4d2e94a11089e2101104c",
+      "review1/low-symmetry-catalog/gp_sg1_q3/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/gp_sg1_q3/stdout.txt": "a1c80820d016dbda0049f9765b97c1688cd4e53da2e4d2e94a11089e2101104c",
+      "review1/low-symmetry-catalog/gp_sg1_q4/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/gp_sg1_q4/stdout.txt": "a1c80820d016dbda0049f9765b97c1688cd4e53da2e4d2e94a11089e2101104c",
+      "review1/low-symmetry-catalog/gp_sg2_q2/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/gp_sg2_q2/stdout.txt": "945a41bb63e60ce456dc68e9e585a444320710503029f8733f1c17e17f55349c",
+      "review1/low-symmetry-catalog/gp_sg2_q3/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/gp_sg2_q3/stdout.txt": "945a41bb63e60ce456dc68e9e585a444320710503029f8733f1c17e17f55349c",
+      "review1/low-symmetry-catalog/gp_sg2_q4/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/gp_sg2_q4/stdout.txt": "945a41bb63e60ce456dc68e9e585a444320710503029f8733f1c17e17f55349c",
+      "review1/low-symmetry-catalog/manifest.json": "309bf17f436876e008bd0bece56a1951f3a531a0d63b4c4f91436e0643c83846",
+      "review1/low-symmetry-catalog/named_sg1_GM/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/named_sg1_GM/stdout.txt": "5139e4cc6d21503aae64c78f7f3db4f2d2c2a4e9987a31a46e9f2e4f7b3b6a53",
+      "review1/low-symmetry-catalog/named_sg1_X/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/named_sg1_X/stdout.txt": "bbb5e991ab9896ac1a1cd256707122f3dfef8645f1484bffa6d0f93cb93bb85c",
+      "review1/low-symmetry-catalog/named_sg2_GM/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/named_sg2_GM/stdout.txt": "36a0d302c283b4722975432ca8d1cfb52aa12d14673d39191a83a3c785006dd0",
+      "review1/low-symmetry-catalog/named_sg2_X/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/named_sg2_X/stdout.txt": "1f22b27ce5b39ce9c0129d2e8d025ab5e8d746028420497e34a6b736827c7a10",
+      "review1/low-symmetry-catalog/reconstruction_sg1_display_irrep/stderr.txt": "607efca6ccca9cd2ea9b9c89590afb52e86733c2fb758a38c5a3fc4d40582dba",
+      "review1/low-symmetry-catalog/reconstruction_sg1_display_irrep/stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/reconstruction_sg1_q2/stderr.txt": "1b9b4b3877372ebcf822e28bd98142a973b63e9e54e6892529f8fc91dcacc965",
+      "review1/low-symmetry-catalog/reconstruction_sg1_q2/stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/reconstruction_sg2_display_irrep/stderr.txt": "607efca6ccca9cd2ea9b9c89590afb52e86733c2fb758a38c5a3fc4d40582dba",
+      "review1/low-symmetry-catalog/reconstruction_sg2_display_irrep/stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/reconstruction_sg2_q2/stderr.txt": "1b9b4b3877372ebcf822e28bd98142a973b63e9e54e6892529f8fc91dcacc965",
+      "review1/low-symmetry-catalog/reconstruction_sg2_q2/stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/low-symmetry-catalog/special-and-exact-manifest.json": "c9a5e9d88575eb41b27c95f9c9dfcdcb14d324f6147ac697f94aa303ec20cef9",
+      "review1/low-symmetry-catalog/special_and_exact.py": "b5172496c69f58c40adc5d0ee0d5c783e7671592afe0ea2f39b384bed3497f59",
+      "review1/magnetic-papers-counterexamples.py": "33f03d8a287bded76f346dbb1b6fa5baf6003c9d9a0463daced921e58532a785",
+      "review1/magnetic-papers-counterexamples.stdout": "93debe7cf79e6f6d4b393acd960991e7f1d8c4bf9d13eed8e8a44db71fa4eeb1",
+      "review1/param_197_P/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/param_197_P/stdout.txt": "24c1dc6da36e108abc116091ec5ec923c6540294024fd180f8d22cfac308d96a",
+      "review1/param_1_GP/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/param_1_GP/stdout.txt": "3c505a89c6461cdaae958d45b50c056109c77ace9b9d4c6b68f6b19c12ca6e6a",
+      "review1/param_225_GP/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/param_225_GP/stdout.txt": "e316f141ee31b186a4ffdd72abbb28779567e643cd4bee2ab675dffea1db3dba",
+      "review1/production_166_F/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/production_166_F/stdout.txt": "8fbb4bffc50bbc42e0c690835ab328f7327f5c215b8b326d6235423241db00a3",
+      "review1/production_225_W/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/production_225_W/stdout.txt": "de4c9ba6e622eabbc3261a6a8e42221510dd3bbdef897baf49cd77cf51b03c09",
+      "review1/reproduce-parser/command.py": "9047aa56bd3e38e693f8a3c8c87463a71ae0044a56b0f3a22aa9e27ee424d1a1",
+      "review1/reproduce-parser/manifest.json": "0936e81a5eb0b76ce1c905d3fc8df40202205b95ebfae8e4f0851d2297323232",
+      "review1/reproduce-parser/stdout.txt": "0c0c3f5f4d74947b741b64c5eb70b890f49fed15c5db48f103a3b9e2c2ac6ede",
+      "review1/star-audit/catalogue-manifest.json": "2b1df3d2a04d92b2ffe6df97cebbcb9488a3c61da33d8c760a3b9271c701f336",
+      "review1/star-audit/check_stars.py": "2ff818cb10b6c8de11f249714673eea58e620762b2f00b0c5649983386f2fed5",
+      "review1/star-audit/ir_columns_1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/ir_columns_1/stdout.txt": "dec7e871d8341772eaad9a7dd4b97d482868fcc60802dea23401955e96e75aad",
+      "review1/star-audit/ir_columns_2/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/ir_columns_2/stdout.txt": "31ca2065fa0eb95ccb50ad90058532934911356a4609868ec95a9b9d219511da",
+      "review1/star-audit/ir_columns_225/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/ir_columns_225/stdout.txt": "1b8ceef9d52e7c615ea18df9d76a6566f44ebafefe0ebd9a86bc4d5f8b85a091",
+      "review1/star-audit/kpoints_1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_1/stdout.txt": "27a50901d3091cae9ed21e0ba0f82f4e726a60e05125065ce34edc7ec336bc3f",
+      "review1/star-audit/kpoints_139/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_139/stdout.txt": "5554b8c305328dbe4f79566cdeaa509a7750da5ef30bcf973ca5d13caf6a4724",
+      "review1/star-audit/kpoints_166/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_166/stdout.txt": "5f91fd8eb3f1a3a181d006aa40cae1b97af7e8475ac001f046aa1106d083be4f",
+      "review1/star-audit/kpoints_194/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_194/stdout.txt": "49e1d093b51290779887c235e346ff3816f7e8d428eb3edabed9d05912e25b4b",
+      "review1/star-audit/kpoints_197/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_197/stdout.txt": "a5fbf90272d9e8e2a413617086cbc7a5cfcbe1a273aa482b9b342ab818c35ce4",
+      "review1/star-audit/kpoints_2/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_2/stdout.txt": "5d98e94f0c286c528df9f4256ed5ea4c3e3c03966a7b3c57693b2ddc0d827252",
+      "review1/star-audit/kpoints_221/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_221/stdout.txt": "16260dec4d8b460f7699fc9344a8a313c62ce32565e489638b87be564c75add0",
+      "review1/star-audit/kpoints_225/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_225/stdout.txt": "f9bf4caf7bd0f97ea8d5cada8a2e2856e3d42eca6a8817d1c9507a2d4ddde329",
+      "review1/star-audit/kpoints_38/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_38/stdout.txt": "5fe5b782c42408b936da880b2cfcb7aebb5b2466109a0f1bc9d60a05f254c5e7",
+      "review1/star-audit/kpoints_5/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/kpoints_5/stdout.txt": "b6d6a0ad8ad97ed1920334270624985489d1dcaecceba7601f005b5691e5915e",
+      "review1/star-audit/live_sg139_SM_quarter_1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/live_sg139_SM_quarter_1/stdout.txt": "abe2ad81df3cf2f38fb74f9785fdc572c0de16f63dd4fd12661eadc28049e237",
+      "review1/star-audit/live_sg1_almost_half_1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/live_sg1_almost_half_1/stdout.txt": "3e0ec867c6052894f02695d94dfb1b8ba3a0844647f7774a18cefc045cbfc667",
+      "review1/star-audit/live_sg1_decimal_1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/live_sg1_decimal_1/stdout.txt": "4ab348dff05241103a5ab060130f024e3b5f839a5222cbb07b9e40a4e7d18f93",
+      "review1/star-audit/live_sg1_large_ratio_1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/live_sg1_large_ratio_1/stdout.txt": "8323d78be43fcd40387f641246a368bcb538dc19ee943546e15ed04eeb90f3b8",
+      "review1/star-audit/live_sg1_third_1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star-audit/live_sg1_third_1/stdout.txt": "3c505a89c6461cdaae958d45b50c056109c77ace9b9d4c6b68f6b19c12ca6e6a",
+      "review1/star-audit/native.py": "43d300346709649ac99fd07f4073e58b727fe5f02519939cbce17be5ce2247da",
+      "review1/star-audit/stars-result.json": "8707063c284962b99584a4e6c4c1db737bc5ce4399abdbb8c4cd737c458fbdb9",
+      "review1/star_166_F/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review1/star_166_F/stdout.txt": "f00bfe0a459383979fbd6df4e26efa082b8f3ad5e9214283206fcd1e332e4bad",
+      "smoke.json": "1a3539f15835d95cc1e493eb3650a1de4291fab7cde8633dda696404b180acca",
+      "smoke.py": "e976dafb6b985889b5fb68bb7cff63526362fef99414f0864eeb791534de52e7",
+      "targeted-2.xml": "49a677b3c0354b63ca91c0f84653ef762dab6509da60249d7411f950e12345f3",
+      "targeted-3.xml": "1ccfa309f8599b3f99d7c715a1d0428d29a67dbe23740db20a7929cdbc9e927a",
+      "targeted-4.xml": "a56a69dec0215565557e8aaac8e5ae5d6fe3025317852a24ba27ba84dd5f92f1",
+      "targeted.xml": "7ebad2530f39d192d26a0eccc8e87b1b1c34c15469915b6c464469f900652b90",
+      "workplan-addendum.md": "cb2a1d7b75ea4b530602c3ccd52a9cea4fef75c6f9a3f5ebebf8515a8f3e5950",
+      "workplan.md": "303eb84e615eb6d9dfb54ee98d5e8d6c0a1432fd3c4607b33af357521d535fca"
+    }
+  },
+  "archive": {
+    "desktop_filename": "ISODISTORT-计算原理证明与引用论文-20261217.zip",
+    "sha256": "ea5b14cdd71cfcd75959a194d0448944a878adb830f8fbcd533468fd3a3c3bfe",
+    "bytes": 191109147,
+    "article_files": 177,
+    "proofs": 3,
+    "appendices": 1,
+    "verified": [
+      "CRC",
+      "local PDF bytes",
+      "checksum CSV",
+      "internal links",
+      "missing records",
+      "two top directories"
+    ]
+  }
+}

@@ -44,8 +44,8 @@ from backend.export.cif_displacive_model import (
 from backend.input_cif import (
     SymmetryValidator,
     build_supercell,
+    child_origin_translation,
     read_cif,
-    read_cif_space_group_number,
     read_structure,
 )
 from backend.messages import t
@@ -61,6 +61,7 @@ from backend.method3 import (
     FiniteGroup,
     Method3Query,
     Method3Solver,
+    distinct_method3_products,
     RationalRepresentation,
     analyze_fixed_space,
     symmetric_square_representation,
@@ -94,8 +95,10 @@ from backend.utils.lattice import (
     canonical_orbit_hnf,
     centering_multiplicity,
     centering_primitive_matrix,
+    determinant,
     identity_matrix,
     inverse,
+    is_integral,
     multiply,
     rational_matrix,
     reduce_monoclinic_triclinic_basis,
@@ -394,9 +397,15 @@ class IsoDistort:
             str(subgroup.irrep_label or ""), str(subgroup.opd_symbol or ""), str(subgroup.opd_dir_raw or ""),
             tuple(_sc(v) for v in (subgroup.opd_vector or [])),
             tuple(_sc(v) for v in (subgroup.k_parameters or [])),
+            str(getattr(subgroup, "k_active_raw", "") or "").strip(),
             tuple(tuple(_sc(v) for v in r) for r in (subgroup.basis_vectors or [])),
             tuple(_sc(v) for v in canon_orig),
         )
+
+    def _require_resolved_route(self, subgroup: SubgroupInfo) -> None:
+        if (getattr(subgroup, "method3_route_resolution", "") == "affine_only_unresolved_coupled_route"
+                or self._method3_embedding_guard_key(subgroup) in getattr(self, "_unresolved_method3_embedding_keys", set())):
+            raise RuntimeError("This affine embedding has no resolved single-IR or coupled-IR second-stage route")
 
     @staticmethod
     def _copy_distortion_scope(scope: dict | None) -> dict[str, list[str]]:
@@ -464,30 +473,34 @@ class IsoDistort:
         iso_kp = self._iso_kpoint_raw(k_point_label)
         return bool(iso_kp and iso_kp.parameters)
 
+    def _displacive_activity(self, label: str, params: list | None, species: set[str]) -> set[str]:
+        if not species:
+            return set()
+        active = self._smodes.active_irreps(
+            self.structure, self.symmetry_info["space_group_number"], self.symmetry_info["wyckoff_sites"],
+            label, params, species_filter=species,
+        ) if label else None
+        if active is None:
+            raise RuntimeError(f"Could not establish displacive irrep activity from smodes for k point: {label}")
+        return active
+
     def _filter_subgroups_for_search(self, subgroups: list[SubgroupInfo], k_point_label: str, official_kparams: list | None) -> list[SubgroupInfo]:
         types = normalize_distortion_types(self.distortion_types)
         require_supported_physical_types(types)
         want_disp, want_strain = "displacive" in types, "strain" in types
         if not subgroups:
             return subgroups
-        active_disp: set[str] | None = None
-        if want_disp and self.structure is not None and self.symmetry_info:
-            sp = self._union_scope_species(types)
-            if not sp:
-                active_disp = set()
-            else:
-                iso_p = self._resolve_iso_kparams(k_point_label, official_kparams) if self._is_parametric_kpoint(k_point_label) else None
-                active_disp = self._smodes.active_irreps(
-                    self.structure, self.symmetry_info["space_group_number"],
-                    self.symmetry_info["wyckoff_sites"], k_point_label, iso_p, species_filter=sp,
-                )
+        active_disp: set[str] = set()
+        if want_disp:
+            iso_p = self._resolve_iso_kparams(k_point_label, official_kparams) if self._is_parametric_kpoint(k_point_label) else None
+            active_disp = self._displacive_activity(k_point_label, iso_p, self._union_scope_species(types))
         parent_sg = int((self.symmetry_info or {}).get("space_group_number") or 0)
         kept = []
         for sg in subgroups:
             ir = (sg.irrep_label or "").strip()
             if ir.startswith("m"):
                 continue
-            ok = (True if active_disp is None else ir in active_disp) if want_disp else False
+            ok = ir in active_disp
             if not ok and want_strain:
                 ok = self._keep_strain_only_irrep(sg, parent_sg)
             if ok:
@@ -548,6 +561,7 @@ class IsoDistort:
     def _ensure_special_subgroups(self) -> list:
         if self.structure is None:
             raise RuntimeError(t("err.load_first"))
+        self._require_verified_parent_setting()
         with self._special_subgroups_lock:
             if self._special_subgroups_cache is None:
                 subs = self._iso.enumerate_all_special_subgroups(self.symmetry_info["space_group_number"])
@@ -596,17 +610,14 @@ class IsoDistort:
         if not items:
             return items
         routes = [r for it in items for r in (it.routes if it.routes is not None else [it.subgroup])]
-        active_by_k: dict[tuple[str, tuple[str, ...]], set[str] | None] = {}
+        active_by_k: dict[tuple[str, tuple[str, ...]], set[str]] = {}
         if want_disp and self.structure is not None and self.symmetry_info:
-            sp = self._scope_species("displacive") or None
-            sg_n, wy = self.symmetry_info["space_group_number"], self.symmetry_info["wyckoff_sites"]
+            sp = self._scope_species("displacive")
             for route in routes:
                 kl, kp = str(route.k_point_label or ""), tuple(str(v) for v in (route.k_parameters or []))
                 if (kl, kp) in active_by_k:
                     continue
-                active_by_k[(kl, kp)] = None if not kl else self._smodes.active_irreps(
-                    self.structure, sg_n, wy, kl, self._resolve_iso_kparams(kl, list(kp)) if kp else None, species_filter=sp,
-                )
+                active_by_k[(kl, kp)] = self._displacive_activity(kl, self._resolve_iso_kparams(kl, list(kp)) if kp else None, sp)
 
         p_sg = int((self.symmetry_info or {}).get("space_group_number") or 0)
 
@@ -632,12 +643,13 @@ class IsoDistort:
                 continue
             if not (active_r := [r for r in c_routes if _route_active(r)]):
                 continue
+            # The second or later active route can replace the display leader.
+            active_r[0].method3_embedding_id = item.subgroup.method3_embedding_id
+            active_r[0].method3_route_resolution = item.subgroup.method3_route_resolution
             item.routes, item.subgroup = active_r, active_r[0]
             item.basis = [list(r) for r in (item.subgroup.basis_vectors or [])]
             kept.append(item)
-        for i, it in enumerate(kept):
-            it.subgroup.index = i
-        return kept
+        return distinct_method3_products(kept)
 
     def _keep_strain_only_irrep(self, item, parent_sg: int) -> bool:
         sg = getattr(item, "subgroup", item)
@@ -903,6 +915,7 @@ class IsoDistort:
     def list_subgroups_at(self, k_point_label: str, irrep_label: str, k_parameters: list | None = None, opd_symbol: str | None = None, generate_if_missing: bool = False) -> list:
         if self.structure is None:
             raise RuntimeError("请先加载结构 (load_structure)")
+        self._require_verified_parent_setting()
         subs = self._iso.list_subgroups(
             self.symmetry_info["space_group_number"], k_point_label, irrep_label,
             k_parameters=self._resolve_iso_kparams(k_point_label, k_parameters),
@@ -917,6 +930,7 @@ class IsoDistort:
     def list_subgroups_at_kpoint(self, k_point_label: str, k_parameters: list | None = None, generate_if_missing: bool = False) -> list:
         if self.structure is None:
             raise RuntimeError("请先加载结构 (load_structure)")
+        self._require_verified_parent_setting()
         raw_types = getattr(self, "distortion_types", None)
         types = normalize_distortion_types(raw_types) if raw_types is not None else ()
         if types:
@@ -931,10 +945,9 @@ class IsoDistort:
         if types and k_point_label != "GM" and not want_disp:
             irreps, pre_filtered = [], True
         elif types and k_point_label != "GM" and want_disp and smodes is not None and wy:
-            if not (sp := self._union_scope_species(types)):
-                irreps, pre_filtered = [], True
-            elif (act := smodes.active_irreps(self.structure, parent_sg, wy, k_point_label, iso_params if self._is_parametric_kpoint(k_point_label) else None, species_filter=sp)) is not None:
-                irreps, pre_filtered = [ir for ir in irreps if ir.label in act], True
+            act = self._displacive_activity(k_point_label, iso_params if self._is_parametric_kpoint(k_point_label) else None,
+                                            self._union_scope_species(types))
+            irreps, pre_filtered = [ir for ir in irreps if ir.label in act], True
 
         merged: list = []
         for ir in irreps:
@@ -1385,18 +1398,22 @@ class IsoDistort:
         _, lifted = self._dist_engine.lift_mode_displacements(self.structure, basis, p_disp, k_vector=(self.phase_path.k_vector if self.phase_path is not None else None))
         return lifted
 
+    @staticmethod
+    def _in_child_origin(base: Structure, subgroup: SubgroupInfo) -> Structure:
+        """Transport reference positions only. Mode differences are origin independent."""
+        shift = child_origin_translation(subgroup.basis_vectors, getattr(subgroup, "origin", None))
+        ref = base.copy()
+        if np.any(shift):
+            ref.translate_sites(range(len(ref)), shift, frac_coords=True, to_unit_cell=True)
+        return ref
+
     def _exact_displacive_child(self, subgroup: SubgroupInfo, operations: tuple[ExactSeitzOperation, ...]):
         if self.structure is None or not self.symmetry_info:
             raise RuntimeError("parent structure is not loaded")
         basis = rational_matrix(subgroup.basis_vectors or identity_matrix())
         origin = tuple(as_fraction(v) for v in (subgroup.origin or (0, 0, 0)))
-        if len(origin) != 3:
-            raise ValueError("subgroup origin must contain three exact coordinates")
-        inv_b, orig_f = np.asarray(inverse(basis), dtype=float), np.asarray([float(v) for v in origin], dtype=float)
-        base = self._supercell_for_subgroup(subgroup)
-        coords = np.mod(np.asarray(base.frac_coords, dtype=float) - orig_f @ inv_b, 1.0)
-        ref = Structure(base.lattice, [s.species for s in base], coords, coords_are_cartesian=False,
-                        site_properties={k: list(v) for k, v in base.site_properties.items()}, labels=[s.label for s in base])
+        orig_f = np.asarray(origin, dtype=float)
+        ref = self._in_child_origin(self._supercell_for_subgroup(subgroup), subgroup)
         atom_ids = tuple(f"child-{i + 1:06d}" for i in range(len(ref)))
         tol = float(self.cfg.affine_exact_cartesian_tolerance_angstrom)
         ref_coords, ref_sp, ref_lat = np.asarray(ref.frac_coords, dtype=float), [s.species for s in ref], np.asarray(ref.lattice.matrix, dtype=float)
@@ -1583,13 +1600,7 @@ class IsoDistort:
                 raise ValueError("generated final structure does not retain the emitted atom order")
             if not np.allclose(np.asarray(final_structure.lattice.matrix, dtype=float), np.asarray(ref.lattice.matrix, dtype=float), rtol=2.0e-12, atol=float(exact_tol)):
                 raise ValueError("generated final structure uses a different child lattice")
-            b_inv = np.asarray(inverse(rational_matrix(subgroup.basis_vectors or identity_matrix())), dtype=float)
-            oshift = np.asarray([float(v) for v in (subgroup.origin or (0, 0, 0))], dtype=float) @ b_inv
-            emitted_final = Structure(
-                ref.lattice, [s.species for s in final_structure],
-                (np.asarray(final_structure.frac_coords, dtype=float) - oshift) % 1.0, coords_are_cartesian=False,
-                site_properties={k: list(v) for k, v in final_structure.site_properties.items()}, labels=[s.label for s in final_structure],
-            )
+            emitted_final = self._in_child_origin(final_structure, subgroup)
             diff = np.asarray([
                 np.asarray(fs.frac_coords, dtype=float) + np.asarray(ref.lattice.get_distance_and_image(rs.frac_coords, fs.frac_coords)[1], dtype=float) - np.asarray(rs.frac_coords, dtype=float)
                 for rs, fs in zip(ref, emitted_final, strict=True)
@@ -1638,6 +1649,7 @@ class IsoDistort:
 
     def _spec_for_subgroup(self, subgroup, *, use_current_modes: bool, use_generated_structure: bool, note: str = "", folder_name: str = "") -> SubgroupExportSpec:
         self._require_verified_parent_setting()
+        self._require_resolved_route(subgroup)
         structure = self._supercell_for_subgroup(subgroup)
         cif_s = self.distorted_structure if (use_generated_structure and self.distorted_structure is not None) else None
         lifted = self._lifted_mode_displacements(subgroup) if use_current_modes else {}
@@ -1685,7 +1697,7 @@ class IsoDistort:
             raise ValueError("number_of_independent_modulations must be >= 0")
         sel_id = self._method3_embedding_guard_key(snap["selected_subgroup"]) if snap["selected_subgroup"] is not None else None
         export_types, export_scope = list(snap["distortion_types"]), self._copy_distortion_scope(snap["distortion_scope"])
-        used, specs, failures, skipped = set(reserved_folder_names or ()), [], [], []
+        used, specs, failures, skipped, cancelled = set(reserved_folder_names or ()), [], [], [], []
         started = time.monotonic()
 
         def _prog(p: dict) -> None:
@@ -1700,8 +1712,8 @@ class IsoDistort:
             for pos, sg in enumerate(items, start=1):
                 if cancel_check is not None and cancel_check():
                     for rpos, rem in enumerate(items[pos - 1:], start=pos):
-                        skipped.append(self._export_candidate_failure(rpos, rem, ExportCancelledError("batch cancelled before this candidate was prepared")))
-                    _prog({"phase": "cancelled", "total": len(items), "completed": pos - 1, "successful": len(specs), "ineligible": len(skipped), "failed": len(failures), "estimated_remaining_seconds": 0.0})
+                        cancelled.append(self._export_candidate_failure(rpos, rem, ExportCancelledError("batch cancelled before this candidate was prepared")))
+                    _prog({"phase": "cancelled", "total": len(items), "completed": pos - 1, "successful": len(specs), "ineligible": len(skipped) + len(cancelled), "failed": len(failures), "estimated_remaining_seconds": 0.0})
                     break
                 seq = (idx_v + 1) if (idx_v := int(getattr(sg, "index", -1))) >= 0 else pos
                 folder = unique_folder_name(sg, used, export_method=method, sequence=seq)
@@ -1740,11 +1752,11 @@ class IsoDistort:
                     _prog({"phase": "candidate_complete", "total": len(items), "completed": pos, "position": pos, "candidate_index": idx_v, "candidate_status": c_stat, "candidate_error_type": c_etype, "candidate_error_message": c_emsg, "successful": len(specs), "ineligible": len(skipped), "failed": len(failures), "elapsed_seconds": el, "estimated_remaining_seconds": (el / pos) * (len(items) - pos)})
         finally:
             self._restore_distortion_state(snap)
-        if failures:
-            raise ExportPreparationError(method, [*failures, *skipped])
-        if skipped and not allow_unresolved_identities:
-            raise ExportPreparationError(method, skipped)
-        return ExportBatchPlan(tuple(specs), tuple(skipped)) if allow_unresolved_identities else specs
+        if failures or (skipped and not allow_unresolved_identities):
+            raise ExportPreparationError(method, [*failures, *skipped, *cancelled])
+        if allow_unresolved_identities or cancelled:
+            return ExportBatchPlan(tuple(specs), (*skipped, *cancelled))
+        return specs
 
     def _prepare_export_batch(self, formats, subgroups, compute_missing_modes, export_method, use_opd_line_folders, nmod, progress_callback, cancel_check, reserved=None):
         if self.structure is None:
@@ -1874,8 +1886,7 @@ class IsoDistort:
         if len(matches) != 1:
             raise ValueError(f"Subgroup index {subgroup_idx} is ambiguous in the candidate pool")
         sel_cand = matches[0]
-        if self._method3_embedding_guard_key(sel_cand) in getattr(self, "_unresolved_method3_embedding_keys", set()) or getattr(sel_cand, "method3_route_resolution", "") == "affine_only_unresolved_coupled_route":
-            raise RuntimeError("This affine embedding has no resolved single-IR or coupled-IR second-stage route; Method 2 mode calculation is not implemented")
+        self._require_resolved_route(sel_cand)
 
         self.number_of_independent_modulations = nmod
         query = Method2Query(subgroup_idx=subgroup_idx, distortion_type=types, number_of_independent_modulations=nmod, number_of_superposed_irreps=req_nsup)
@@ -1977,49 +1988,47 @@ class IsoDistort:
             raise RuntimeError("请先加载母相结构 (load_structure)")
         if not self.mode_displacements and not self.mode_displacements_sc:
             raise RuntimeError("请先通过 select_path 或 search_method_2 计算模式")
-        self._require_current_mode_context()
+        selected, _ = self._require_current_mode_context()
         if number_of_independent_modulations is not None and validate_modulation_count(number_of_independent_modulations) != self.number_of_independent_modulations:
             raise ValueError("Requested nmod differs from the committed mode basis; recompute modes")
 
         dist = read_cif(distorted_cif_path)
         parent, mode_disp = self._method4_reference_modes(dist)
-        d_sg = read_cif_space_group_number(distorted_cif_path)
-        if d_sg is None:
-            d_sg = int(SpacegroupAnalyzer(dist, symprec=self.cfg.symmetry_cartesian_tolerance_angstrom, angle_tolerance=self.cfg.symmetry_angle_tolerance_degrees).get_space_group_number())
-        d_mult = self._centering_multiplicity(d_sg)
-        p_mult = self._centering_multiplicity(int((self.symmetry_info or {}).get("space_group_number") or 1))
-        sc_size = (float(parent.lattice.volume) / d_mult) / (float(self.structure.lattice.volume) / p_mult)
-        if self._selected_subgroup is not None:
-            p2c = np.asarray(self._selected_subgroup.basis_vectors or np.eye(3), dtype=float)
-        elif len(dist) == len(self.structure):
-            p2c = np.eye(3)
-        else:
-            p2c = self._resolve_distorted_supercell_basis(dist)
+        # Normalize in the committed, unstrained mode frame. A daughter
+        # may be encoded in P1, or regain extra translations at zero amplitude.
+        p2c = rational_matrix(selected.basis_vectors or identity_matrix())
+        parent_primitive = centering_primitive_matrix(_centering_letter(self.symmetry_info["space_group_number"]))
+        child_centering = _centering_letter(selected.space_group_number)
+        child_primitive = multiply(centering_primitive_matrix(child_centering), p2c)
+        relative = multiply(child_primitive, inverse(parent_primitive))
+        if not is_integral(relative):
+            raise ValueError("Method 4 selected child translations are not a sublattice of the parent")
+        d_mult = centering_multiplicity(child_centering)
+        sc_size = abs(int(determinant(relative)))
 
         strain_data = None
         if "strain" in self._selected_type_names():
-            if self._selected_subgroup is None:
-                raise RuntimeError("Method 4 canonical strain amplitudes require the exact selected subgroup embedding")
-            strain_data = self._strain_export_data_for_subgroup(self._selected_subgroup)
+            strain_data = self._strain_export_data_for_subgroup(selected)
 
         query = Method4Query(
             atom_matching_method=atom_matching_method, robust_distance_threshold=robust_distance_threshold,
             provided_origin_shift=provided_origin_shift, primitive_cell_multiplicity=d_mult, supercell_size=sc_size,
             reference_parent_lattice=np.asarray(self.structure.lattice.matrix, dtype=float).tolist(),
-            parent_to_child_basis=p2c.tolist(),
+            parent_to_child_basis=np.asarray(p2c, dtype=float).tolist(),
             strain_mode_labels=([lb for _, lb, _ in strain_data.items()] if strain_data is not None else None),
             strain_mode_irrep_labels=([str(m.irrep_label) for m in strain_data.result.modes] if strain_data is not None else None),
             strain_mode_q_raw=([m.q_raw.tolist() for m in strain_data.result.modes] if strain_data is not None else None),
             strain_mode_q_unit=([m.q_unit.tolist() for m in strain_data.result.modes] if strain_data is not None else None),
+            strain_rotations_fractional=(() if strain_data is None else strain_data.result.rotations_fractional),
             strain_mode_normfactors=([float(m.normfactor) for m in strain_data.result.modes] if strain_data is not None else None),
         )
         res = ModeDecomposer().method_4_decompose(parent, dist, mode_disp, query)
+        if res.metadata.get("assignment_tie_species"):
+            raise ValueError("Equally good atom assignments make signed mode amplitudes ambiguous. Check the origin and atom mapping.")
+        if res.metadata.get("nearest_image_tie_indices"):
+            raise ValueError("Equally near periodic images make signed mode amplitudes ambiguous. Check the origin and atom mapping.")
         print(t("method4.result", n=len(res.amplitudes), rms=res.rms_residual))
         return res
-
-    @staticmethod
-    def _centering_multiplicity(space_group_number: int) -> int:
-        return centering_multiplicity(_centering_letter(int(space_group_number)))
 
     def _method4_reference_modes(self, distorted: Structure) -> tuple[Structure, dict[str, np.ndarray]]:
         if self.structure is None:
@@ -2028,10 +2037,13 @@ class IsoDistort:
         phase_path = getattr(self, "phase_path", None)
         k_vec = phase_path.k_vector if phase_path is not None else None
         if (sg := self._selected_subgroup) is not None:
-            ref = self._supercell_for_subgroup(sg)
             if self.mode_displacements_sc:
-                return ref, {k: self._validated_supercell_displacement(k, v, len(ref)) for k, v in self.mode_displacements_sc.items()}
-            return self._dist_engine.lift_mode_displacements(self.structure, sg.basis_vectors or np.eye(3).tolist(), p_modes, k_vector=k_vec)
+                ref = self._supercell_for_subgroup(sg)
+                lifted = {k: self._validated_supercell_displacement(k, v, len(ref)) for k, v in self.mode_displacements_sc.items()}
+            else:
+                ref, lifted = self._dist_engine.lift_mode_displacements(
+                    self.structure, sg.basis_vectors or np.eye(3).tolist(), p_modes, k_vector=k_vec)
+            return self._in_child_origin(ref, sg), lifted
         if len(distorted) == len(self.structure):
             return (self.structure, p_modes) if k_vec is None else self._dist_engine.lift_mode_displacements(self.structure, np.eye(3), p_modes, k_vector=k_vec)
         return self._dist_engine.lift_mode_displacements(self.structure, self._resolve_distorted_supercell_basis(distorted), p_modes, k_vector=k_vec)

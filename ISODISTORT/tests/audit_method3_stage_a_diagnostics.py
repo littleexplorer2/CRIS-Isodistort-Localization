@@ -77,7 +77,9 @@ CHECKPOINT_SCHEMA = 1
 RUNTIME_DISTRIBUTIONS = ("numpy", "spglib", "pymatgen")
 
 
-from tests.validation.backend.provenance import FileSnapshot, runtime_state, validation_source_paths, write_json_atomic  # noqa: E402
+from tests.validation.backend.provenance import (  # noqa: E402
+    FileSnapshot, cif_reader_source_paths, runtime_state, validation_source_paths, write_json_atomic,
+)
 
 
 class _NullRouteBackend:
@@ -148,6 +150,7 @@ def _signature_inputs(
 
     inputs = [
         *validation_source_paths(package_root).items(),
+        *cif_reader_source_paths(package_root).items(),
         ("manifest", manifest_path),
         ("official-route-audit", route_audit_path),
         ("source:stage-a-audit", tool_path),
@@ -172,7 +175,6 @@ def _signature_inputs(
         ("source:method3-search", package_root / "backend" / "method3" / "search.py"),
         ("source:k-lattice", package_root / "backend" / "utils" / "k_lattice.py"),
         ("source:phase-model", package_root / "backend" / "models" / "phase_path.py"),
-        ("source:spacegroup-tables", package_root / "backend" / "tables" / "spacegroup_meta.py"),
         (
             "source:method4-decomposition",
             package_root / "backend" / "method4" / "decomposition.py",
@@ -185,14 +187,6 @@ def _signature_inputs(
         (
             "source:config-loader",
             package_root / "backend" / "utils" / "config_loader.py",
-        ),
-        (
-            "source:cif-reader",
-            package_root / "backend" / "input_cif" / "cif_io.py",
-        ),
-        (
-            "source:structure-api",
-            package_root / "backend" / "input_cif" / "__init__.py",
         ),
         (
             "source:hall-setting-map",

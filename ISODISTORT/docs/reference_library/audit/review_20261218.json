@@ -1,0 +1,437 @@
+{
+  "date": "2026-12-18",
+  "timezone": "Asia/Hong_Kong",
+  "git_base": "ee8a78a5e8a4987f50bccec8c786eab56cec74fd",
+  "scope": "Targeted mathematical and local pipeline tests. Separate independent Fortran verification. No website answer comparison, no live GUI acceptance.",
+  "official_reference_inputs": [],
+  "runtime": {
+    "pytest": "9.1.1",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "pymatgen": "2026.9.24",
+    "spglib": "2.7.0",
+    "sympy": "1.14.0",
+    "python": "3.12.5",
+    "node": "v26.14.0"
+  },
+  "env": {
+    "GD_ROOT": "C:\\Users\\devou\\OneDrive\\Desktop\\GD",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "resources": [
+    {
+      "path": "../CRIS_download/experiment_data/EuAl4 Parent.cif",
+      "sha256": "2a01942bff7aa74d6156e4907de207ff864b134ccdc85f38f88d53e2d6ebf5e7",
+      "bytes": 1839
+    },
+    {
+      "path": "ISODISTORT/resources/config/settings.yaml",
+      "sha256": "8bd69f38b30adcc0a42c0939297b6aa50e2ee7dd5f6caf40ecff8c3e0050393d",
+      "bytes": 2054
+    },
+    {
+      "path": "ISODISTORT/tests/fixtures/smodes_sample.out",
+      "sha256": "f2889ff616c7618bf7c95d6d96f464b0b7ad37a38bfd80c33bdd33fb77293a42",
+      "bytes": 12587
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/iso",
+      "sha256": "242b2c6ef93b00007d580eef27a4540018d94467e52e9a0cb81c4c835b37ddc8",
+      "bytes": 2252880
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/smodes",
+      "sha256": "22e746e6cac21c806f49f69172ad832fcfa7036db62df85594a7db199c692b3d",
+      "bytes": 1507360
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/smodes.txt",
+      "sha256": "6b9b214c64571302100df7ad183f8ccfcb3973d0fa1b4b80735e115e8ba9957e",
+      "bytes": 6685
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/findsym",
+      "sha256": "79b40ebd73ecb69997e94e6b9a90e9e51aeef21ca6a74a3f4862762af97cf198",
+      "bytes": 2259192
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/data_little.txt",
+      "sha256": "37ca30ed47beb6530be92c63bee7287f60b29083515777da251879f7bd387bae",
+      "bytes": 10612956
+    },
+    {
+      "path": "../CRIS_download/experiment_data/NdNiO2 own.cif",
+      "sha256": "11f9c18a976691e8306b268cdd99a1d666d73c218ec45604b4c35539dd8da5c3",
+      "bytes": 1165
+    }
+  ],
+  "resource_scope": "Primary independent structures, regression fixtures, config and generic scientific executables. Constructed examples in the signed tests. Not an exhaustive trace of file opens by subprocesses.",
+  "code": [
+    {
+      "path": "ISODISTORT/application/session/core_api.py",
+      "sha256": "175ce60fc414feee1a700ecaae236f3f393579830806e6851fcf3c96fc3006ed",
+      "bytes": 122128
+    },
+    {
+      "path": "ISODISTORT/application/workflows/service.py",
+      "sha256": "264e5cee70b3440840f5954a2d92547aa67a7d6df7c02e2ae3e1c9a5bd5b9916",
+      "bytes": 28534
+    },
+    {
+      "path": "ISODISTORT/backend/export/distortion_formats.py",
+      "sha256": "602bbcf446dec8c72b733ae70e480baffe4a531baaf0dfbde2fac7e3ae07de32",
+      "bytes": 43422
+    },
+    {
+      "path": "ISODISTORT/backend/export/isodistort_cif.py",
+      "sha256": "8ca2665eaf1cc7ed1f462296e923a3c2b93fed49b1062a649c914d6831c40469",
+      "bytes": 45500
+    },
+    {
+      "path": "ISODISTORT/backend/export/isodistort_isoviz.py",
+      "sha256": "94345bf3258c704345746c253b335fea24ab7998129860328645dc3f405c4263",
+      "bytes": 21195
+    },
+    {
+      "path": "ISODISTORT/backend/input_cif/__init__.py",
+      "sha256": "40982b299ac98d6896ff0ca11d4d45ca0e26111b80965151919f14af1fdf553f",
+      "bytes": 789
+    },
+    {
+      "path": "ISODISTORT/backend/input_cif/coordinate_transform.py",
+      "sha256": "da00e9d083517aef55cf63849310b83293f61eb413ce8067fee7686df8a808bf",
+      "bytes": 11015
+    },
+    {
+      "path": "ISODISTORT/backend/messages/messages.py",
+      "sha256": "af61d298e69fa6f69a652747d8bcc5c5cc43e5b7b3831b8085d6ca0aaa1a88e6",
+      "bytes": 15980
+    },
+    {
+      "path": "ISODISTORT/backend/method2/superspace.py",
+      "sha256": "8b42f84e1251f01290156bb703e5448a2b5b47b7013f6756674a5641dd46252b",
+      "bytes": 100877
+    },
+    {
+      "path": "ISODISTORT/backend/method3/__init__.py",
+      "sha256": "e2d134e9d123804480cc05f28b9a81de5aaff8f644fc7afb419a418435c53475",
+      "bytes": 4834
+    },
+    {
+      "path": "ISODISTORT/backend/method3/inverse_landau.py",
+      "sha256": "433fa18b8b8fe6bc300a2e08444b1ba66ea4c71c263768aba7892d9ceeeae061",
+      "bytes": 32594
+    },
+    {
+      "path": "ISODISTORT/backend/method3/search.py",
+      "sha256": "d713e2774512bf8a7b8c1d45c56a4bceed38704f2096daf2af27db3860c2ca86",
+      "bytes": 32102
+    },
+    {
+      "path": "ISODISTORT/backend/method4/decomposition.py",
+      "sha256": "9c996136902cefb431610e590ca74e87519c7713e943be1bf3740fe1b7177cfa",
+      "bytes": 19871
+    },
+    {
+      "path": "ISODISTORT/backend/method4/strain.py",
+      "sha256": "772a028a313dae0f31bd31637bb2e666456525332dd9c83c2cf94171d87c83b9",
+      "bytes": 6611
+    },
+    {
+      "path": "ISODISTORT/backend/method4/strain_modes.py",
+      "sha256": "de9c48b32b92a8d491490432648223b00036afbbbafae60d2079bfee63138c4a",
+      "bytes": 22919
+    },
+    {
+      "path": "ISODISTORT/backend/utils/affine_embeddings.py",
+      "sha256": "d233dd2e8bc91d8c4fb730645d6162b0b79c2be9118e24100e298253283804dc",
+      "bytes": 39228
+    },
+    {
+      "path": "ISODISTORT/backend/wrappers/smodes_wrapper.py",
+      "sha256": "90aa767a54e1db441a98285e68990473ec163f78575400665e5cf692db9d4849",
+      "bytes": 12872
+    },
+    {
+      "path": "ISODISTORT/frontend/web/index.html",
+      "sha256": "f0ec2a1ee94f8aa6b7db6b46e85293f0ee55b192f27643d495dd0e476ac36617",
+      "bytes": 96418
+    },
+    {
+      "path": "ISODISTORT/tests/application/test_session.py",
+      "sha256": "d3468f1b2df6ff1dfdcdf649da58d378d4621b6787a549e9f867643976e310a4",
+      "bytes": 195384
+    },
+    {
+      "path": "ISODISTORT/tests/application/test_workflows.py",
+      "sha256": "a63a8b31b5a379968fe2228680c808853c29a2e8c8c53fbfb6319f469ad6816a",
+      "bytes": 56532
+    },
+    {
+      "path": "ISODISTORT/tests/backend/test_export.py",
+      "sha256": "fd2953228f88a7a3f392452a36602f1a985f96d61c28a017227afce7b5b9fc2b",
+      "bytes": 166011
+    },
+    {
+      "path": "ISODISTORT/tests/backend/test_method2.py",
+      "sha256": "9e2253e7436945e998c8ff0a7988b3130aaf052153c8b2e469212dc47b41eb97",
+      "bytes": 146502
+    },
+    {
+      "path": "ISODISTORT/tests/backend/test_method3.py",
+      "sha256": "f463e955d14823bc809b43734669a036dd34c1243d6b9ec508b61e2f3a5797a0",
+      "bytes": 58357
+    },
+    {
+      "path": "ISODISTORT/tests/backend/test_method4.py",
+      "sha256": "323a288b674f172a37bf1314bd1f0fab4b0de208dd1583581095d9f63bf471da",
+      "bytes": 57012
+    },
+    {
+      "path": "ISODISTORT/tests/backend/test_utils.py",
+      "sha256": "386bea64684ea8541f5679a9754090d1d64e02469036cf78aef597ccd40f0b54",
+      "bytes": 56664
+    },
+    {
+      "path": "ISODISTORT/tests/frontend/test_web.py",
+      "sha256": "93a4b02c6586455c201ed3438dfb454ff6d741695f8338ef29c2851e1cfbd09d",
+      "bytes": 121510
+    },
+    {
+      "path": "tests_repo/test_layer_boundaries.py",
+      "sha256": "6cb14c16118c056c4e2bbdcfc21712275ad86b6e376d5bb8edaaa81eeba4bda7",
+      "bytes": 17982
+    },
+    {
+      "path": "tests_repo/test_isodistort_wheel.py",
+      "sha256": "f2b5826a5efc54f0a2732cb82e941551f7fddd1194e6d4a775530437c4a18557",
+      "bytes": 3052
+    },
+    {
+      "path": "tests_repo/architecture_manifest.json",
+      "sha256": "ab685544ba6f34140768e216e70d1bf05292a7bfdb414135ab985863e862b6c5",
+      "bytes": 3734
+    },
+    {
+      "path": "run_cris.ps1",
+      "sha256": "a7719ea704329db49f37415ca7fdc851a25a8c8d76811d3fd93d8d84b5000278",
+      "bytes": 2261
+    }
+  ],
+  "documents": [
+    {
+      "path": "ISODISTORT/docs/reference_library/sources.json",
+      "sha256": "a550bf741aa47edaf3dc33144ab1c53d531cb6d806049ee5f2d33380772c8638",
+      "bytes": 58915
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/coverage.json",
+      "sha256": "17e997151a178712e4e363327de5eb8714379d56fc04c78ac734eecc370ab84f",
+      "bytes": 34619
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/audit/implementation_audit.json",
+      "sha256": "ec2c6238c04810d863caebc729187c562fe1b52ae087e0c9f052c0e7730a84c8",
+      "bytes": 37539
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/audit/download_manifest.json",
+      "sha256": "8a555277885f61605fec431aa3ff47eee53b33e281ded15b1ca42a5e64325d39",
+      "bytes": 23102
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/audit/author_coverage.csv",
+      "sha256": "e52ab2d05d8d66ec5b1d636a4fcb582ae96fc207a69d512979ab6f57831787a8",
+      "bytes": 9089
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/audit/validation.json",
+      "sha256": "ffb13a3d13e6f2247b6aabb100760ed6a251e419f083a91a26b15aaae09ff1b7",
+      "bytes": 1415
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/audit/mathematical_examples.json",
+      "sha256": "d707b2430dae3ecd9b10c71263e782264033947ad7069040cfcf7acf861b1edb",
+      "bytes": 1192
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/audit/code_context.json",
+      "sha256": "5caede0143d6298c4c17012807f7c213f2ed025f20c9770816ae3103910bfe23",
+      "bytes": 6566
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/audit/check_mathematical_examples.py",
+      "sha256": "93fb9605297ce6f7347dbada3ed8f8af9e8457107ed011062549b903d9b1e86e",
+      "bytes": 7059
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/audit/check_library.py",
+      "sha256": "0083bd40fdcf1198ff318c2207c76f54b072046072b7f846dc64ef147fa535f6",
+      "bytes": 7659
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/build.ps1",
+      "sha256": "8cff72a0791d6dd9d1459a5ee49c836c707c14d122311e8c69b2db3cdca6c44a",
+      "bytes": 1370
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/references.bib",
+      "sha256": "6916711f102cde5cd7fdf64ef4733baccebf757a86c62e104ff5090c72f2a6fd",
+      "bytes": 18706
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/crystal_distortion_completeness.tex",
+      "sha256": "27e25bb7050fc7b584917d494285c1c9b93d44c3c593bffb56ecf6683271b7b6",
+      "bytes": 43557
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/isodistort_theoretical_foundations.tex",
+      "sha256": "f35237041856ad2c597148ea09005550739d7a2db117e2f04110322db051fbcf",
+      "bytes": 45027
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/preamble.tex",
+      "sha256": "511d167ce607b4a0fde1a0551e27cd40e8a787826926cbeeff352299fbb91240",
+      "bytes": 2310
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/unsupported_algorithm_proofs.tex",
+      "sha256": "ff025b00a6b6574264c24f0105b7ea96035e79a036658fbe673eaa877164e94f",
+      "bytes": 41357
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/crystal_distortion_completeness.pdf",
+      "sha256": "cf3a7a8c1ae054f5199a5b33b469c35eeee3b97f7e2c6982edd572f56ca10f8a",
+      "bytes": 586045
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/isodistort_theoretical_foundations.pdf",
+      "sha256": "631ea502eb9d1a6e33e8ffb433c593b3e1c68a69db2c456e1c75dab76a6171b4",
+      "bytes": 622025
+    },
+    {
+      "path": "ISODISTORT/docs/reference_library/latex/unsupported_algorithm_proofs.pdf",
+      "sha256": "c84811437a68f0d73c762e08bd18215fb1c17b7c7379854371dd6642fd1ad230",
+      "bytes": 599331
+    }
+  ],
+  "runs": [
+    {
+      "command": ".\\run_cris.ps1 -m pytest ISODISTORT/tests/backend/test_export.py::test_crystal_combination_cif_retains_species_and_valence ISODISTORT/tests/backend/test_export.py::test_crystal_combination_unsupported_partial_site_export ISODISTORT/tests/backend/test_export.py::test_crystal_combination_cif_origin_and_mixed_occupancy_round_trip ISODISTORT/tests/backend/test_export.py::test_i4mmm_cif_keeps_origin_zero_wyckoff ISODISTORT/tests/backend/test_export.py::test_subgroup_cif_origin_preserves_atom_count ISODISTORT/tests/backend/test_export.py::test_explicit_valid_origin_outweighs_asymmetric_site_count ISODISTORT/tests/backend/test_export.py::test_cif_uses_exact_contract_frame_without_reapplying_subgroup_origin ISODISTORT/tests/backend/test_export.py::test_four_writers_share_validated_modes_without_double_counting ISODISTORT/tests/backend/test_export.py::test_exact_fixed_space_four_writers_use_real_irreps_without_fake_primary ISODISTORT/tests/backend/test_export.py::test_cif_fails_closed_when_writer_selects_an_equivalent_nonrepresentative_atom ISODISTORT/tests/backend/test_export.py::test_all_writers_revalidate_and_reject_changed_subgroup_embedding ISODISTORT/tests/backend/test_export.py::test_contract_snapshots_structures_mapping_and_rebinds_writer_inputs ISODISTORT/tests/backend/test_export.py::test_exact_child_operations_conjugate_nondiagonal_basis_and_nonzero_origin ISODISTORT/tests/backend/test_utils.py ISODISTORT/tests/backend/test_method3.py ISODISTORT/tests/backend/test_method2.py ISODISTORT/tests/backend/test_method4.py ISODISTORT/tests/application/test_session.py ISODISTORT/tests/application/test_workflows.py ISODISTORT/tests/backend/test_export.py::test_zero_strain_cif_preserves_reference_child_lattice ISODISTORT/tests/backend/test_export.py::test_nonzero_strain_cif_preserves_reference_fractional_coordinates ISODISTORT/tests/backend/test_export.py::test_three_strain_exports_share_contract_and_topas_uses_fixed_cell ISODISTORT/tests/backend/test_export.py::test_crystal_combination_indefinite_multiplier_cannot_be_exported ISODISTORT/tests/backend/test_export.py::test_strain_export_rejects_reference_child_lattice_mismatch ISODISTORT/tests/backend/test_export.py::test_strain_export_rejects_inconsistent_explicit_final_structure ISODISTORT/tests/backend/test_export.py::test_nonzero_strain_combines_with_verified_displacive_final ISODISTORT/tests/backend/test_export.py::test_method3_generated_case_id_is_generic_and_order_independent ISODISTORT/tests/backend/test_export.py::test_cif_only_zip_has_no_other_formats ISODISTORT/tests/frontend/test_web.py -k \"not live and not official and not eual4 and not 4310 and not ndnio2 and not archive and not wsl and not multidistortion and not multi_mode and not method1_options_endpoint and not api_vs_web\" -rs -o addopts= -q --disable-warnings --tb=line",
+      "log": {
+        "path": "ISODISTORT/output/validation/review-20261217/ext-regression4.log",
+        "sha256": "adcac80407a8e0f4fa33dca243106a66fb2c7bdf040a560550019926bef6e412",
+        "bytes": 1359
+      },
+      "summary": "1103 passed, 48 deselected, 1839 warnings in 93.94s (0:01:33)"
+    },
+    {
+      "command": ".\\run_cris.ps1 -m pytest tests_repo/test_layer_boundaries.py tests_repo/test_isodistort_wheel.py ISODISTORT/tests/frontend/test_web.py::test_api_vs_web_method1_candidates ISODISTORT/tests/frontend/test_web.py::test_api_vs_web_method2_and_generation ISODISTORT/tests/application/test_session.py::test_eual4_rootless_wyckoff_secondary_modes_are_completed -o addopts= -rs -q --disable-warnings --tb=line",
+      "log": {
+        "path": "ISODISTORT/output/validation/review-20261217/ext-final-gates.log",
+        "sha256": "7354535666c806f5acc5ad79fcdce41c6c47b0c41b5133d368525cb1055fc106",
+        "bytes": 116
+      },
+      "summary": "43 passed, 156 warnings in 37.15s"
+    }
+  ],
+  "diagnostics": [
+    {
+      "path": "ISODISTORT/output/validation/review-20261217/combination-before.log",
+      "sha256": "87c1876d3cc8dba40caf92e0cfe9a2eaa595e2dd346f16c5d57e55893adf2b5c",
+      "bytes": 6846
+    },
+    {
+      "path": "ISODISTORT/output/validation/review-20261217/combination-after.log",
+      "sha256": "9d1fffa4a08fe078431a81fb191b76ba507896426cd5606fb6dee2acd1ef4e39",
+      "bytes": 130
+    },
+    {
+      "path": "ISODISTORT/output/validation/review-20261217/routes-before.log",
+      "sha256": "d75a2695dff2313e68ff0ba62901572eb85cf8549ffab5c1efdf56cc1c82b8ef",
+      "bytes": 1362
+    },
+    {
+      "path": "ISODISTORT/output/validation/review-20261217/ui-metric-before2.log",
+      "sha256": "b62ab2bd5ee4c334e8efc2499965e2f8b4afea2de7c6270fd05ccb9e62c6aa7d",
+      "bytes": 6482
+    },
+    {
+      "path": "ISODISTORT/output/validation/review-20261217/ui-metric-after.log",
+      "sha256": "4ffa3c8dd22af7c9bdb6a83e61153eeb27bd3b175cc80fcf3f29567c9cdd3e75",
+      "bytes": 100
+    }
+  ],
+  "separate_reconstruction": [
+    {
+      "path": "E:/CRIS_REA/results/FIELD_REVIEW_20261218.md",
+      "sha256": "b9a72309c0beea5c5ef636ea18d24f1947d7d6a5703b7a2146d8e31d1691ece4",
+      "bytes": 1814
+    },
+    {
+      "path": "E:/CRIS_REA/results/field-calls-20261218.json",
+      "sha256": "ab68728411fbb0daaacb59fc012a545ba49cd9069a5d21fef4fce971b42b6461",
+      "bytes": 5594
+    },
+    {
+      "path": "E:/CRIS_REA/重建/验证/SHA256SUMS",
+      "sha256": "da20ca3a09c0e8edc4dd97f141bfecbdf97b0e1cbaf4879d5a0de76f69dc5f34",
+      "bytes": 38269
+    },
+    {
+      "path": "E:/CRIS_REA/重建/验证/晶体组合/REPORT.md",
+      "sha256": "0b6d734092c80a45f6ad582a333918743438b7efdc377d10054531091ae3e755",
+      "bytes": 4502
+    },
+    {
+      "path": "E:/CRIS_REA/重建/验证/晶体组合/check2-fields.json",
+      "sha256": "f5d973302fee6b63853555d76c3bf2b20037d2db112b11868b5f1b1c8d09b68b",
+      "bytes": 544
+    },
+    {
+      "path": "E:/CRIS_REA/重建/验证/晶体组合/check2-compare.json",
+      "sha256": "e95fe5b8ed143207d17d62aae2cc9bce6dc057e613159ba4dba5708c624f9fde",
+      "bytes": 58746
+    },
+    {
+      "path": "E:/CRIS_REA/重建/验证/晶体组合/check_fields.py",
+      "sha256": "09af139bf8b44ab23c1008f86327c13b6262146cb84a3fc3ff57884b802f3f6d",
+      "bytes": 5140
+    }
+  ],
+  "checks": [
+    ".\\.venv\\Scripts\\ruff.exe check ISODISTORT/backend ISODISTORT/application ISODISTORT/frontend --select F401,F821,F811,F841,B023,B006,B012 --output-format concise --no-cache",
+    ".\\.venv\\Scripts\\python.exe -B ISODISTORT/docs/reference_library/audit/check_mathematical_examples.py",
+    ".\\.venv\\Scripts\\python.exe -B ISODISTORT/docs/reference_library/audit/check_library.py",
+    "git diff --check",
+    "git -C E:/CRIS_REA diff --check",
+    "cd /mnt/e/CRIS_REA/重建 && sha256sum -c --quiet 验证/SHA256SUMS"
+  ],
+  "package": {
+    "source": {
+      "path": "ISODISTORT/output/validation/review-20261217/ISODISTORT-计算原理证明与引用论文-20261218.zip",
+      "sha256": "5b3f71040bfb1ef283620d87101b4f9c5c543c99e8fe6f6789e1922020a8ef08",
+      "bytes": 20074759
+    },
+    "desktop": {
+      "path": "C:/Users/devou/OneDrive/Desktop/ISODISTORT-计算原理证明与引用论文-20261217.zip",
+      "sha256": "5b3f71040bfb1ef283620d87101b4f9c5c543c99e8fe6f6789e1922020a8ef08",
+      "bytes": 20074759
+    },
+    "previous": {
+      "path": "ISODISTORT/output/validation/review-20261217/ISODISTORT-计算原理证明与引用论文-20261217.zip",
+      "sha256": "6760ab9337f472db641da2f2662f2cc78246c8b28ccb8dd1c314f7d021810a3c",
+      "bytes": 16893991
+    },
+    "appendix": {
+      "path": "ISODISTORT/output/validation/review-20261217/technical_appendix.pdf",
+      "sha256": "2c5ddadcaefc83025a58f2e2bcf042d92ec74d6f39d3dba742fbac984b0e9e27",
+      "bytes": 592509
+    },
+    "pdf_files": 34,
+    "proof_pages": 80,
+    "reference_pages": 307,
+    "checks": "CRC, every PDF equal to source and manifest, unique digests, indexed links, author coverage, two top-level folders.",
+    "unavailable_pdf": "Wagner2009"
+  }
+}

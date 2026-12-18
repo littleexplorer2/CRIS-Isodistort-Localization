@@ -130,7 +130,17 @@ def test_method4_preserves_orthogonal_half_cell_tie_convention(coordinate):
         coordinate - np.round(coordinate), abs=1e-12,
     )
     assert abs(result.amplitudes["x"]) == pytest.approx(0.5, abs=1e-12)
+    assert result.metadata["nearest_image_tie_indices"] == [0]
     assert result.rms_residual == pytest.approx(0.0, abs=1e-12)
+
+def test_opposite_handedness_is_not_a_rigid_rotation():
+    parent = np.diag([1., 2., 3.])
+    flip = np.diag([-1, 1, 1])
+    with pytest.raises(ValueError, match="handedness"):
+        decompose_homogeneous_strain(parent, np.eye(3), flip @ parent)
+    recovered = decompose_homogeneous_strain(parent, flip, flip @ parent)
+    np.testing.assert_allclose(recovered.multiplier_parent_basis, np.eye(3), atol=1e-14)
+
 
 def test_distortion_engine_single_mode():
     # 简单立方
@@ -648,6 +658,31 @@ def test_method_4_rejects_basis_incompatible_with_reference_cell():
                 parent_to_child_basis=np.eye(3).tolist(),
             ),
         )
+
+def test_robust_minimizes_over_feasible_pairs_instead_of_rejecting_global_minimum():
+    parent = Structure(Lattice.cubic(10), ["Na"] * 2, [[.3, .3, .3], [.32, .3, .3]])
+    daughter = Structure(parent.lattice, ["Na"] * 2, [[.3, .3, .3], [.3, .32, .3]])
+    modes = {"cross": np.array([[0., 1., 0.], [-1., 0., 0.]])}
+    solve = ModeDecomposer().method_4_decompose
+    assert solve(parent, daughter, modes, Method4Query()).assignments == [0, 1]
+    # Distances are [[0, .2], [.2, sqrt(.08)]] Å. Only the swap is feasible.
+    result = solve(parent, daughter, modes, Method4Query("robust", .21))
+    assert result.assignments == [1, 0]
+    assert result.amplitudes["cross"] == pytest.approx(np.sqrt(.08), abs=1.e-13)
+    assert result.rms_residual < 1.e-13
+    with pytest.raises(ValueError, match="Cannot match"):
+        solve(parent, daughter, modes, Method4Query("robust", .19))
+
+
+@pytest.mark.parametrize("invalid", [1.5, True, np.bool_(True)])
+def test_method4_multiplicity_cannot_be_truncated_or_boolean(invalid):
+    parent = Structure(Lattice.cubic(4), ["Na"], [[0, 0, 0]])
+    with pytest.raises(ValueError, match="primitive_cell_multiplicity"):
+        ModeDecomposer().method_4_decompose(
+            parent, parent, {"x": np.array([[1., 0., 0.]])},
+            Method4Query(primitive_cell_multiplicity=invalid),
+        )
+
 
 def test_method_4_robust_threshold_is_cartesian_angstrom():
     engine = ModeDecomposer()
@@ -1293,3 +1328,128 @@ def test_legacy_binary_occupancy_contract_cannot_rewrite_parent(amplitude):
     # The old path changed 0.6 to 1 even at zero amplitude and clipped at 0.01.
     with pytest.raises(NotImplementedError, match="occupational"):
         DistortionEngine().generate_modes(parent, occupancy_patterns=[(np.ones(1), amplitude)])
+
+
+def test_assignment_uniqueness_agrees_with_exhaustive_small_permutations():
+    from itertools import permutations
+
+    # A three-cycle can tie even though no pair swap is optimal.
+    costs = [np.array([[1., 0., 4.], [4., 1., 1.], [2., 4., 1.]]),
+             np.array([[0., 0.], [np.inf, 0.]])]
+    rng = np.random.default_rng(903)
+    for n in range(2, 6):
+        costs.extend(rng.integers(0, 6, size=(20, n, n)).astype(float))
+    for cost in costs:
+        n = len(cost)
+        options = sorted((sum(cost[i, j] for i, j in enumerate(perm)), perm) for perm in permutations(range(n)))
+        assert ModeDecomposer._has_assignment_tie(cost, np.array(options[0][1])) == (options[0][0] == options[1][0])
+
+
+@pytest.mark.parametrize("offset", [0, 100, -100])
+def test_half_cell_tie_after_noninteger_origin_shift(offset):
+    lattice = Lattice.from_parameters(2.8, 3.6, 4.8, 70, 75, 70)
+    parent = Structure(lattice, ["Na"], [[.12, 0, 0]])
+    daughter = Structure(lattice, ["Na"], [[.75 + offset, 0, 0]])
+    result = ModeDecomposer().method_4_decompose(
+        parent, daughter, {"x": np.array([[1., 0., 0.]])},
+        Method4Query(provided_origin_shift=[.13, 0, 0]),
+    )
+    assert result.metadata["nearest_image_tie_indices"] == [0]
+
+
+def test_unique_nearest_image_direction_survives_exact_integer_cell_offsets():
+    lattice = Lattice.cubic(1)
+    parent = Structure(lattice, ["Na"], [[-79/404, -119/404, 0]])
+    for offset in (0, 2**49):
+        daughter = Structure(lattice, ["Na"], [[offset, offset, 0]])
+        result = ModeDecomposer().method_4_decompose(
+            parent, daughter, {"x": np.array([[1., 0., 0.]]), "y": np.array([[0., 1., 0.]])}, Method4Query(),
+        )
+        assert result.metadata["nearest_image_tie_indices"] == []
+        assert result.raw_coefficients == pytest.approx({"x": 79/404, "y": 119/404}, abs=1e-14)
+
+
+def test_crystal_combination_mixed_occupations_are_distinct():
+    a, b = {"Na": .5004, "K": .4996}, {"Na": .4996, "K": .5004}
+    p = Structure(Lattice.cubic(4), [a, b], [[.2]*3, [.8]*3])
+    d = Structure(p.lattice, [b, a], p.frac_coords)
+    query = Method4Query(atom_matching_method="robust", robust_distance_threshold=.25)
+    modes = {"x": np.array([[1., 0., 0.], [0., 0., 0.]])}
+    with pytest.raises(ValueError, match="Cannot match"):
+        ModeDecomposer().method_4_decompose(p, d, modes, query)
+    assert ModeDecomposer().method_4_decompose(p, p.copy(), modes, query).rms_residual < 1e-12
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_crystal_combination_finite_mirror_metric(valid):
+    p = np.array([[4., 0., 0.], [-2., 2*np.sqrt(3), 0.], [0., 0., 6.]])
+    r = np.array([[1., -1., 0.], [0., -1., 0.], [0., 0., 1.]])
+    d = p @ np.diag([1.025, .975, 1.]) if valid else (np.eye(3) + .02*np.array(
+        [[0, 1, 0], [1, 3, 0], [0, 0, 0]])) @ p
+    h = d @ d.T
+    assert bool(np.allclose(r.T @ h @ r, h, atol=1e-12, rtol=0)) == valid
+    modes = compute_homogeneous_strain_modes([np.eye(3), r], p).modes
+    query = Method4Query(strain_mode_labels=[str(i) for i in range(len(modes))],
+                         strain_mode_irrep_labels=["test"] * len(modes),
+                         strain_mode_q_raw=[m.q_raw for m in modes],
+                         strain_mode_q_unit=[m.q_unit for m in modes],
+                         strain_mode_normfactors=[m.normfactor for m in modes])
+    def solve():
+        return ModeDecomposer().method_4_decompose(
+            Structure(p, ["Na"], [[0]*3]), Structure(d, ["Na"], [[0]*3]),
+            {"x": np.array([[1., 0., 0.]])}, query)
+    if valid:
+        result = solve()
+        assert result.metadata["strain_mode_status"] == "finite_metric_only"
+        assert not result.strain_mode_amplitudes and result.strain_raw_coordinate_sum_parent_basis is None
+        q = result.metadata["strain_metric_chart_coefficients"]
+        delta = sum(c * parent_basis_metric_perturbation(m.q_unit, p @ p.T)
+                    for c, m in zip(q.values(), modes, strict=True))
+        np.testing.assert_allclose(p @ p.T + delta, h, atol=1e-11)
+    else:
+        with pytest.raises(ValueError, match="finite metric"):
+            solve()
+
+
+def test_crystal_combination_approximate_iso_basis_cannot_certify_itself():
+    from backend.method4.strain_modes import finite_metric_coordinates
+    r = np.diag([-1., 1., 1.])
+    g = np.diag([16., 16., 10000.])
+    u = np.eye(6)[:, :4]
+    u[5, 0] = .0004
+    m = np.eye(3) + engineering_voigt_to_tensor(.1*u[:, 0])
+    with pytest.raises(ValueError, match="violates subgroup rotation"):
+        finite_metric_coordinates(g, m, u, relative_tolerance=1e-5, rotations=[np.eye(3), r])
+
+
+@pytest.mark.parametrize("shear", [0, 48, 50])
+@pytest.mark.parametrize("amount", [0., .012])
+def test_literature_resolve_strain_without_squaring_condition(shear, amount):
+    p = 4*np.array([[1., 0., 0.], [shear, 1., 0.], [0., 0., 1.]])
+    m = np.eye(3) + amount*np.array([[1., 1., 0.], [1., 0., 0.], [0., 0., -1.]])
+    t = .74
+    rotation = np.array([[np.cos(t), -np.sin(t), 0.], [np.sin(t), np.cos(t), 0.], [0., 0., 1.]])
+    result = decompose_homogeneous_strain(p, np.eye(3), m @ p @ rotation)
+    np.testing.assert_allclose(result.multiplier_parent_basis, m, atol=2e-12, rtol=0)
+    assert result.relative_metric_residual < 2e-12
+
+
+def test_literature_strain_covariance_over_random_cells_and_units():
+    rng = np.random.default_rng(48271)
+    for i in range(48):
+        def frame():
+            q, _ = np.linalg.qr(rng.standard_normal((3, 3)))
+            q[:, 0] *= np.linalg.det(q)
+            return q
+
+        basis = np.array([[(-1.)**i, i % 3, 0], [0, 1, -1], [0, 0, 2]])
+        parent = frame() @ np.diag(rng.uniform(2, 11, size=3)) @ frame()
+        axes = frame()
+        expected = axes @ np.diag(rng.uniform(.6, 1.4, size=3)) @ axes.T
+        child = basis @ expected @ parent @ frame()
+        for scale in [1e-8, 1., 1e5]:
+            result = decompose_homogeneous_strain(parent * scale, basis, child * scale)
+            np.testing.assert_allclose(result.multiplier_parent_basis, expected, atol=2e-12, rtol=0)
+            assert result.relative_metric_residual < 2e-12
+    with pytest.raises(ValueError, match="unresolved"):
+        decompose_homogeneous_strain(np.diag([1., 1., 1e-9]), np.eye(3), np.diag([1., 1., 1e-9]))

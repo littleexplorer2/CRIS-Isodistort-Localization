@@ -12,6 +12,7 @@ from pymatgen.core import PeriodicSite, Structure
 from pymatgen.core.operations import SymmOp
 from pymatgen.symmetry.groups import SpaceGroup
 
+from backend.input_cif import child_origin_translation, site_composition_key
 from backend.tables.spacegroup_meta import hall_for_number
 from backend.utils.config_loader import get_config
 from backend.utils.parent_header import format_fixed_coord, format_wyckoff_sites
@@ -96,8 +97,28 @@ def _render(spec: Any, structure: Structure, *, force_p1: bool) -> str:
         structure = resolve_strained_export_structure(spec)
     sg = spec.subgroup
     setting, shifted, sites, origin_shift = _validated_subgroup_sites(spec, structure, force_p1=force_p1)
+    if not shifted.is_ordered:
+        if getattr(spec, "displacive_data", None) is not None or getattr(spec, "mode_displacements_sc", None):
+            raise ValueError("mixed-site CIF mode export requires an explicit species-to-mode mapping")
+        # Each component of a shared site has its own type, CIF label and occupancy.
+        expanded = []
+        for n, site in enumerate(sites, 1):
+            for j, (species, fraction) in enumerate(shifted[site["index"]].species.items(), 1):
+                if not 0. < fraction <= 1. or not re.fullmatch(r"[A-Za-z][A-Za-z0-9.+-]*", str(species)):
+                    raise ValueError("unsupported mixed-site species label or occupancy in CIF")
+                expanded.append(dict(site, element=str(species), label=f"{species.symbol}{n}_{j}",
+                                     occupancy=float(fraction)))
+        sites = expanded
     lat = shifted.lattice
-    elements = list(dict.fromkeys(str(s["element"]) for s in sites)) or list(dict.fromkeys(s.species_string for s in shifted))
+    elements = list(dict.fromkeys(str(s["element"]) for s in sites))
+    oxidation = {str(sp): getattr(sp, "oxi_state", None) for site in shifted for sp in site.species}
+    type_loop = ["loop_", "_atom_type_symbol"]
+    if any(v is not None for v in oxidation.values()):
+        if any(v is None or not np.isfinite(v) for v in oxidation.values()):
+            raise ValueError("CIF export requires consistent oxidation-state annotations for all atom types")
+        type_loop.extend(["_atom_type_oxidation_number", *(f"{el} {oxidation[el]}" for el in elements)])
+    else:
+        type_loop.extend(f"{el:<4s}" for el in elements)
     lines = [
         *_header_comments(spec, force_p1=force_p1), "", "data_isodistort-output", "",
         f"_cell_length_a     {_f5(lat.a)}", f"_cell_length_b     {_f5(lat.b)}", f"_cell_length_c     {_f5(lat.c)}",
@@ -108,7 +129,7 @@ def _render(spec: Any, structure: Structure, *, force_p1: bool) -> str:
         f"_space_group.reference_setting '{setting.hall}'",
         "_space_group.transform_Pp_abc a,b,c;0,0,0", "",
         *_symop_loop(setting.symmetry_ops), "",
-        "loop_", "_atom_type_symbol", *(f"{el:<4s}" for el in elements), "",
+        *type_loop, "",
         *_atom_site_loop(sites), "",
         *_iso_mode_loops(spec, sites),
         *_parent_cell_block(spec, origin_shift), "",
@@ -120,12 +141,7 @@ def _render(spec: Any, structure: Structure, *, force_p1: bool) -> str:
 def _subgroup_sites(spec: Any, structure: Structure, *, force_p1: bool = False) -> tuple[_Setting, Structure, list[dict], np.ndarray]:
     sg = spec.subgroup
     setting = _setting(sg, force_p1=force_p1)
-    origin_hint = None
-    if not force_p1 and sg.basis_vectors and len(sg.basis_vectors) == 3:
-        try:
-            origin_hint = -np.asarray(sg.origin, dtype=float) @ np.linalg.inv(np.asarray(sg.basis_vectors, dtype=float))
-        except (ValueError, np.linalg.LinAlgError):
-            pass
+    origin_hint = None if force_p1 else child_origin_translation(sg.basis_vectors, sg.origin)
     shifted, origin_shift = _apply_origin_choice(structure, setting, origin_hint)
     return setting, shifted, _asymmetric_sites(shifted, setting, spec, origin_shift), origin_shift
 
@@ -242,49 +258,13 @@ def _ops_arrays(ops: Sequence) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _apply_origin_choice(structure: Structure, setting: _Setting, origin_hint: Sequence[float] | None = None) -> tuple[Structure, np.ndarray]:
-    if setting.int_number <= 1 or len(structure) == 0:
-        return structure, np.zeros(3)
-    ops = list(setting.symmetry_ops)
-    species = [s.species_string for s in structure]
-    best_shift, best_score, preferred = np.zeros(3), None, None
-    shifts = [np.array([dx, dy, dz], dtype=float) / 4.0 for dx in range(4) for dy in range(4) for dz in range(4)]
-    if origin_hint is not None and len(origin_hint) == 3:
-        preferred = np.mod(np.asarray(origin_hint, dtype=float), 1.0)
-        for cand in (preferred, -preferred):
-            sh = np.mod(cand, 1.0)
-            if not any(np.allclose(sh, old) for old in shifts):
-                shifts.append(sh)
-    for shift in shifts:
-        coords = np.mod(structure.frac_coords + shift, 1.0)
-        invalid = _count_invalid_images(coords, species, ops)
-        if best_score is not None and invalid > best_score[0]:
-            continue
-        sh_mag = float(np.linalg.norm(shift))
-        score = (
-            invalid,
-            float(np.linalg.norm((shift - preferred) - np.round(shift - preferred))) if preferred is not None else 0.0,
-            _count_unique(coords, species, ops),
-            -_ita_match_score(setting.int_number, coords, ops),
-            -float(np.sum(_half_special_score(coords))),
-            0 if sh_mag < 1e-8 else 1,
-            float(np.sum(_quarter_score(coords))),
-            sh_mag,
-        )
-        if best_score is None or score < best_score:
-            best_score, best_shift = score, shift
-    return _with_frac_coords(structure, np.mod(structure.frac_coords + best_shift, 1.0)), best_shift
-
-
-def _count_invalid_images(coords: np.ndarray, species: Sequence[str], ops, tol: float = 1e-4) -> int:
-    groups = {el: np.array([i for i, v in enumerate(species) if v == el]) for el in set(species)}
-    invalid = 0
-    for op in ops:
-        tf = np.mod(coords @ np.asarray(op.rotation_matrix, dtype=float).T + np.asarray(op.translation_vector, dtype=float), 1.0)
-        for idx in groups.values():
-            delta = tf[idx, None, :] - coords[None, idx, :]
-            delta -= np.round(delta)
-            invalid += int(np.count_nonzero(~np.any(np.max(np.abs(delta), axis=2) < tol, axis=1)))
-    return invalid
+    """Apply only the declared setting. A score over nearby origins cannot fix a wrong embedding."""
+    shift = np.zeros(3) if origin_hint is None else np.mod(np.asarray(origin_hint, dtype=float), 1.)
+    if shift.shape != (3,) or not np.isfinite(shift).all():
+        raise ValueError(f"invalid origin in space group {setting.int_number}")
+    if not len(structure) or not np.any(shift):
+        return structure, shift
+    return _with_frac_coords(structure, np.mod(structure.frac_coords + shift, 1.0)), shift
 
 
 def _with_frac_coords(structure: Structure, frac_coords: np.ndarray) -> Structure:
@@ -292,23 +272,6 @@ def _with_frac_coords(structure: Structure, frac_coords: np.ndarray) -> Structur
         PeriodicSite(s.species, c, structure.lattice, coords_are_cartesian=False, label=s.label, properties=s.properties)
         for s, c in zip(structure, frac_coords, strict=True)
     ])
-
-
-def _count_unique(coords: np.ndarray, species: Sequence[str], ops, tol: float = 1e-4) -> int:
-    rots, trs = _ops_arrays(ops)
-    used, n_unique = [False] * len(coords), 0
-    for i, frac in enumerate(coords):
-        if used[i]:
-            continue
-        n_unique += 1
-        used[i] = True
-        imgs = np.mod(rots @ frac + trs, 1.0)
-        for j in range(i + 1, len(coords)):
-            if not used[j] and species[j] == species[i]:
-                d = np.abs(imgs - coords[j])
-                if np.any(np.all(np.minimum(d, 1.0 - d) < tol, axis=1)):
-                    used[j] = True
-    return n_unique
 
 
 def _half_special_score(coords: np.ndarray) -> np.ndarray:
@@ -320,16 +283,11 @@ def _quarter_score(coords: np.ndarray) -> np.ndarray:
     return (np.min(np.abs(coords[..., None] - np.array([0.25, 0.75])), axis=-1) < 1e-4).astype(float)
 
 
-def _ita_match_score(sg_number: int, coords: np.ndarray, ops) -> float:
-    table = _wyckoff_table(sg_number)
-    return sum(1.0 for frac in coords if any(_in_orbit(frac, rep, ops) for _, _, rep in table)) if table else 0.0
-
-
 def _asymmetric_sites(structure: Structure, setting: _Setting, spec: Any, origin_shift: np.ndarray) -> list[dict]:
     ops = list(setting.symmetry_ops)
     unique_idx, orbit_types = [], []
     for i, site in enumerate(structure):
-        otype = next((gi + 1 for gi, j in enumerate(unique_idx) if site.species_string == structure[j].species_string and _in_orbit(site.frac_coords, structure[j].frac_coords, ops)), None)
+        otype = next((gi + 1 for gi, j in enumerate(unique_idx) if site_composition_key(site) == site_composition_key(structure[j]) and _in_orbit(site.frac_coords, structure[j].frac_coords, ops)), None)
         if otype is None:
             unique_idx.append(i)
             otype = len(unique_idx)
@@ -771,7 +729,7 @@ def _atom_site_loop(sites: list[dict]) -> list[str]:
     ]
     for r in sites:
         x, y, z = (float(c) for c in r["frac"])
-        lines.append(f"{r['label']:<6s} {r['element']:<4s}{r['multiplicity']:2d} {r['wyckoff']}  {_f5(x)}  {_f5(y)}  {_f5(z)}  {_f5(r['occupancy'])} {r['symmform']:<8s}")
+        lines.append(f"{r['label']:<6s} {r['element']:<4s} {r['multiplicity']:2d} {r['wyckoff']}  {_f5(x)}  {_f5(y)}  {_f5(z)}  {_f5(1.) if r['occupancy'] == 1. else str(float(r['occupancy']))} {r['symmform']:<8s}")
     return lines
 
 

@@ -5,13 +5,16 @@ import math
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
+from numbers import Integral
 
 import numpy as np
 from pymatgen.core import Lattice, Structure
 from scipy.optimize import linear_sum_assignment
 
+from backend.input_cif import site_composition_key
 from backend.utils.config_loader import get_config
 from .strain import decompose_homogeneous_strain
+from .strain_modes import finite_metric_coordinates
 
 
 @dataclass
@@ -28,6 +31,7 @@ class Method4Query:
     strain_mode_q_raw: Sequence[Sequence[float]] | None = None
     strain_mode_q_unit: Sequence[Sequence[float]] | None = None
     strain_mode_normfactors: Sequence[float] | None = None
+    strain_rotations_fractional: Sequence[Sequence[Sequence[float]]] = ()
 
 
 @dataclass
@@ -86,9 +90,10 @@ class ModeDecomposer:
             raise ValueError(f"Selected Method 4 basis is incompatible with the undistorted reference cell (relative metric residual {ref_res:.6g} > {lat_tol:.6g})")
         strain = decompose_homogeneous_strain(ref_parent, p2c, distorted_structure.lattice.matrix)
 
-        assignments = self._match_atoms(parent_structure, distorted_structure, query)
+        assignments, tied_species = self._match_atoms(parent_structure, distorted_structure, query)
         lattice = np.asarray(parent_structure.lattice.matrix, dtype=float)
-        delta = (self._build_delta_vector(parent_structure, distorted_structure, assignments, query).reshape((-1, 3)) @ lattice).reshape(-1)
+        fractional, image_ties = self._build_delta_vector(parent_structure, distorted_structure, assignments, query)
+        delta = (fractional @ lattice).reshape(-1)
 
         labels = list(mode_displacements.keys())
         if not labels:
@@ -109,12 +114,13 @@ class ModeDecomposer:
             raise ValueError(f"Method 4 mode basis is linearly dependent: rank {rank} for {len(labels)} modes; amplitudes are not unique")
         residual = delta - a_mat @ coeffs
 
-        prim_mult = int(query.primitive_cell_multiplicity)
-        if prim_mult <= 0:
+        multiplicity = query.primitive_cell_multiplicity
+        if isinstance(multiplicity, bool) or not isinstance(multiplicity, Integral) or multiplicity <= 0:
             raise ValueError("primitive_cell_multiplicity must be a positive integer")
+        prim_mult = int(multiplicity)
         sc_size = float(query.supercell_size)
-        if not math.isfinite(sc_size) or sc_size <= 0:
-            raise ValueError("supercell_size must be a positive finite value")
+        if isinstance(query.supercell_size, (bool, np.bool_)) or not sc_size.is_integer() or sc_size <= 0:
+            raise ValueError("supercell_size must be a positive integer index")
 
         prim_norms = np.linalg.norm(a_mat, axis=0) / math.sqrt(prim_mult)
         if bool(np.any(prim_norms <= 0)):
@@ -136,13 +142,16 @@ class ModeDecomposer:
         s_defs: list[dict[str, object]] = []
         s_raw_sum: dict[str, float] | None = None
         s_status = "unresolved_missing_canonical_basis"
+        chart, metric_error, coordinate_error, rotation_error = {}, None, None, None
         lens = {len(s_labels), len(s_irreps), len(s_raw), len(s_unit), len(s_nf)}
         if lens != {0}:
             if len(lens) != 1 or not s_labels:
                 raise ValueError("Method 4 canonical strain mode fields must be supplied together with equal nonzero lengths")
+            if len(set(s_labels)) != len(s_labels):
+                raise ValueError("Method 4 canonical strain labels must be unique")
             raw_m = np.column_stack([np.asarray(r, dtype=float) for r in s_raw])
             unit_m = np.column_stack([np.asarray(r, dtype=float) for r in s_unit])
-            if raw_m.shape[0] != 6 or unit_m.shape != raw_m.shape:
+            if raw_m.shape != (6, len(s_labels)) or unit_m.shape != raw_m.shape:
                 raise ValueError("Method 4 canonical strain modes must contain six-component rows")
             if not np.all(np.isfinite(raw_m)) or not np.all(np.isfinite(unit_m)):
                 raise ValueError("Method 4 canonical strain modes must be finite")
@@ -154,15 +163,23 @@ class ModeDecomposer:
             s_coeffs, _, s_rank, _ = np.linalg.lstsq(unit_m, strain.applied_engineering_q_parent_basis, rcond=None)
             if int(s_rank) < len(s_labels):
                 raise ValueError("Method 4 canonical strain basis is dependent")
-            if float(np.linalg.norm(unit_m @ s_coeffs - strain.applied_engineering_q_parent_basis)) > max(5.0e-7, lat_tol * 10.0):
-                raise ValueError("Method 4 applied strain is outside the selected subgroup's canonical strain fixed space")
-            s_amps = {lb: float(s_coeffs[i]) for i, lb in enumerate(s_labels)}
-            s_raw_sum = {lb: float(v) for lb, v in zip(strain.voigt_order, raw_m @ s_coeffs, strict=True)}
+            metric_coeffs, metric_error, rotation_error = finite_metric_coordinates(
+                ref_parent @ ref_parent.T, strain.multiplier_parent_basis, unit_m, relative_tolerance=lat_tol,
+                rotations=query.strain_rotations_fractional)
+            chart = {lb: float(v) for lb, v in zip(s_labels, metric_coeffs, strict=True)}
+            coordinate_error = float(np.linalg.norm(unit_m @ s_coeffs - strain.applied_engineering_q_parent_basis))
+            # Do not label a projected approximation as an exact ISO coordinate.
+            # The input lattice tolerance governs the metric test above, not this identity.
+            roundoff = 64 * np.finfo(float).eps * (
+                1 + np.linalg.norm(unit_m) * np.linalg.norm(s_coeffs))
+            if coordinate_error <= roundoff:
+                s_amps = {lb: float(s_coeffs[i]) for i, lb in enumerate(s_labels)}
+                s_raw_sum = {lb: float(v) for lb, v in zip(strain.voigt_order, raw_m @ s_coeffs, strict=True)}
             s_defs = [
                 {"label": lb, "irrep_label": s_irreps[i], "q_raw": [float(v) for v in raw_m[:, i]], "q_unit": [float(v) for v in unit_m[:, i]], "normfactor": float(s_nf[i])}
                 for i, lb in enumerate(s_labels)
             ]
-            s_status = "canonical_iso_rank_12"
+            s_status = "canonical_iso_rank_12" if s_amps else "finite_metric_only"
 
         return Method4Result(
             amplitudes=amplitudes,
@@ -180,6 +197,9 @@ class ModeDecomposer:
             strain_multiplier_parent_basis=[[float(v) for v in r] for r in strain.multiplier_parent_basis],
             metadata={
                 "atom_matching_method": query.atom_matching_method,
+                "nearest_image_tie_indices": image_ties,
+                "assignment_tie_species": tied_species,
+                "matching_metric": "unstrained child lattice, angstrom",
                 "provided_origin_shift": list(query.provided_origin_shift) if query.provided_origin_shift is not None else None,
                 "residual_unit": "angstrom",
                 "lattice_metric_relative_residual": lat_res,
@@ -193,6 +213,10 @@ class ModeDecomposer:
                 "strain_metric_equation": strain.metric_equation,
                 "strain_convention": "parent-lattice-basis engineering q order (E11,E22,E33,2E23,2E13,2E12); M=I+E; child row lattice B@M@P",
                 "strain_mode_status": s_status,
+                "strain_metric_chart_coefficients": chart,
+                "strain_metric_chart_relative_residual": metric_error,
+                "strain_iso_coordinate_residual": coordinate_error,
+                "strain_rotation_relative_residual": rotation_error,
                 "deprecated_result_aliases": {"strain_voigt_engineering": "strain_applied_engineering_q_parent_basis", "strain_tensor": "strain_tensor_parent_basis"},
                 "mode_matrix_rank": int(rank),
                 "mode_matrix_columns": len(labels),
@@ -211,43 +235,86 @@ class ModeDecomposer:
         )
 
     @staticmethod
-    def _fractional_delta(a: np.ndarray, b: np.ndarray, lattice: Lattice) -> np.ndarray:
-        dist, image = lattice.get_distance_and_image(a, b)
-        delta = b - a
-        rounded = delta - np.round(delta)
-        if math.isclose(float(np.linalg.norm(rounded @ lattice.matrix)), float(dist), rel_tol=16.0 * np.finfo(float).eps, abs_tol=0.0):
-            return rounded
-        return delta + image
+    def _fractional_delta(a: np.ndarray, b: np.ndarray, lattice: Lattice, shift: np.ndarray) -> tuple[np.ndarray, bool]:
+        # Use a bounded representative before the Cartesian conversion.
+        # Large cell offsets otherwise spoil the equal-distance comparison.
+        delta = (np.remainder(b, 1.) - shift) - np.remainder(a, 1.)
+        dist, image = lattice.get_distance_and_image(np.zeros(3), delta)
+        # Keep the documented rounding convention for diagnostic fits. A
+        # tie does not identify a signed displacement. Compare Cartesian
+        # lengths at the scale of the lattice multiplication's roundoff.
+        tol = 16 * np.finfo(float).eps * max(float(dist), float(np.linalg.norm(lattice.matrix)))
+        near = lattice.get_points_in_sphere([delta], np.zeros(3), float(dist) + tol)
+        minima = [point for point, d, _, _ in near if abs(float(d) - dist) <= tol]
+        if len(minima) > 1:
+            raw = b - shift - a
+            rounded = raw - np.round(raw)
+            for point in minima:
+                if np.linalg.norm((point - rounded) @ lattice.matrix) <= tol:
+                    return np.asarray(point), True
+        return delta + image, len(minima) > 1
 
-    def _match_atoms(self, parent_structure: Structure, distorted_structure: Structure, query: Method4Query) -> list[int]:
+    def _match_atoms(self, parent_structure: Structure, distorted_structure: Structure, query: Method4Query) -> tuple[list[int], list[str]]:
         if query.atom_matching_method not in {"nearest-site", "robust"}:
             raise ValueError("atom_matching_method must be 'nearest-site' or 'robust'")
         thresh = float(query.robust_distance_threshold)
         if not math.isfinite(thresh) or thresh <= 0:
             raise ValueError("robust_distance_threshold must be a positive finite angstrom value")
         shift = self._origin_shift(query)
-        d_coords = np.asarray(distorted_structure.frac_coords, dtype=float) - shift
-        p_coords = np.asarray(parent_structure.frac_coords, dtype=float)
+        d_coords = np.remainder(distorted_structure.frac_coords, 1.) - shift
+        p_coords = np.remainder(parent_structure.frac_coords, 1.)
         assignments = [-1] * len(parent_structure)
-        p_sp = [s.species_string for s in parent_structure]
-        d_sp = [s.species_string for s in distorted_structure]
-        for sp in sorted(set(p_sp) | set(d_sp)):
-            p_idx = [i for i, v in enumerate(p_sp) if v == sp]
-            d_idx = [i for i, v in enumerate(d_sp) if v == sp]
+        tied_species = []
+        p_sp = [site_composition_key(s) for s in parent_structure]
+        d_sp = [site_composition_key(s) for s in distorted_structure]
+        for key in dict.fromkeys(p_sp + d_sp):
+            p_idx = [i for i, v in enumerate(p_sp) if v == key]
+            d_idx = [i for i, v in enumerate(d_sp) if v == key]
+            site = parent_structure[p_idx[0]] if p_idx else distorted_structure[d_idx[0]]
+            sp = site.species_string if site.is_ordered else str(site.species)
             if len(p_idx) != len(d_idx):
                 raise ValueError(f"Cannot match species {sp}: parent has {len(p_idx)} site(s), distorted structure has {len(d_idx)}")
-            if not p_idx:
-                continue
             dists = parent_structure.lattice.get_all_distances(p_coords[p_idx], d_coords[d_idx])
-            rows, cols = linear_sum_assignment(dists)
+            if not np.all(np.isfinite(dists)):
+                raise ValueError("Cannot match sites with non-finite Cartesian distances")
+            if query.atom_matching_method == "robust":
+                # The threshold constrains edges, not the unconstrained solution.
+                dists[dists > thresh] = np.inf
+            try:
+                rows, cols = linear_sum_assignment(dists)
+            except ValueError as exc:
+                raise ValueError(f"Cannot match all {sp} sites within {thresh:.6g} angstrom") from exc
+            if self._has_assignment_tie(dists, cols):
+                tied_species.append(sp)
             for r, c in zip(rows, cols, strict=True):
-                dist, pi = float(dists[r, c]), p_idx[int(r)]
-                if query.atom_matching_method == "robust" and dist > thresh:
-                    raise ValueError(f"Cannot match parent atom index {pi} ({sp}): best global assignment distance {dist:.6g} angstrom exceeds threshold {thresh:.6g} angstrom")
-                assignments[pi] = d_idx[int(c)]
+                assignments[p_idx[int(r)]] = d_idx[int(c)]
         if any(i < 0 for i in assignments):
             raise ValueError("Cannot construct a complete species-preserving atom assignment")
-        return assignments
+        return assignments, tied_species
+
+    @staticmethod
+    def _has_assignment_tie(cost: np.ndarray, cols: np.ndarray) -> bool:
+        """An alternative optimum differs by at least one zero-cost cycle."""
+        n = len(cols)
+        if n < 2:
+            return False
+        chosen = cost[np.arange(n), cols]
+        # Cost of giving row i the current partner of row j instead.
+        change = cost[:, cols] - chosen[:, None]
+        np.fill_diagonal(change, np.inf)
+        # Distances are in angstrom. Allow roundoff in differences and in
+        # sums of at most n edges, never a fraction of the matching cutoff.
+        scale = float(np.max(cost[np.isfinite(cost)]))
+        tol = 16 * np.finfo(float).eps * n * scale
+        if np.min(change) > tol:
+            return False
+        # Min-plus closure, initially excluding the empty cycle. A minimum
+        # assignment has no improving cycle. An infinite edge stays forbidden.
+        for k in range(n):
+            np.minimum(change, change[:, k, None] + change[None, k, :], out=change)
+            if np.min(change.diagonal()) <= tol:
+                return True
+        return False
 
     @staticmethod
     def _origin_shift(query: Method4Query) -> np.ndarray:
@@ -256,12 +323,12 @@ class ModeDecomposer:
         shift = np.asarray(query.provided_origin_shift, dtype=float)
         if shift.shape != (3,) or not bool(np.all(np.isfinite(shift))):
             raise ValueError("provided_origin_shift must contain three finite fractional values")
-        return shift
+        return shift - np.rint(shift)
 
-    def _build_delta_vector(self, parent_structure: Structure, distorted_structure: Structure, assignments: Sequence[int], query: Method4Query) -> np.ndarray:
+    def _build_delta_vector(self, parent_structure: Structure, distorted_structure: Structure, assignments: Sequence[int], query: Method4Query) -> tuple[np.ndarray, list[int]]:
         shift = self._origin_shift(query)
         rows = [
-            self._fractional_delta(np.asarray(parent_structure[i].frac_coords), np.asarray(distorted_structure[j].frac_coords) - shift, parent_structure.lattice)
+            self._fractional_delta(np.asarray(parent_structure[i].frac_coords), np.asarray(distorted_structure[j].frac_coords), parent_structure.lattice, shift)
             for i, j in enumerate(assignments)
         ]
-        return np.asarray(rows, dtype=float).reshape(-1)
+        return np.asarray([v for v, _ in rows]), [i for i, (_, tied) in enumerate(rows) if tied]

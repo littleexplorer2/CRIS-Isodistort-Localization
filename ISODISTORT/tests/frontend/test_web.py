@@ -90,6 +90,7 @@ function state(revision) {
 const productionRenderTypes = renderTypes;
 renderTypes = () => {};
 renderStatusBar = s => {nodes.currentRevision = s && s.revision;};
+const productionRenderResultTable = renderResultTable;
 renderResultTable = () => {};
 const productionRenderKvecBox = renderKvecBox;
 renderKvecBox = () => {};
@@ -2839,3 +2840,47 @@ def test_api_vs_web_state_structure(server):
     # 晶格参数一致性（网页端从同一结构序列化）
     assert abs(st["lattice"]["a"] - iso.structure.lattice.a) < MATCH_TOL
     assert abs(st["lattice"]["c"] - iso.structure.lattice.c) < MATCH_TOL
+
+
+def test_parent_setting_diagnostic_is_visible_until_verified():
+    _run_page_javascript(r"""
+MSG = {"web.unverifiedParent": "Diagnostic only", "web.done": "Done."};
+STATE.structure = {space_group_number: 1, space_group_symbol: "P1",
+  lattice: {a: 1, b: 2, c: 3, alpha: 90, beta: 90, gamma: 90},
+  preferences: "", wyckoff: [], parent_setting_status: "unavailable"};
+renderSessionState(STATE);
+assert.match(nodes.infoPara.innerHTML, /role="alert".*Diagnostic only/);
+assert.ok(!nodes.infoPara.innerHTML.includes("Done."));
+STATE.structure.parent_setting_status = "available";
+renderSessionState(STATE);
+assert.match(nodes.infoPara.innerHTML, /^Done\./);
+assert.ok(!nodes.infoPara.innerHTML.includes("Diagnostic only"));
+""")
+
+
+def test_method4_distinguishes_finite_metric_from_iso_amplitudes():
+    _run_page_javascript(r"""
+bindResultTable = () => {};
+MSG['m4.finiteMetric'] = 'Metric {0}';
+MSG['m4.isoStrain'] = 'ISO {0}';
+MSG['m4.rawStrain'] = 'Raw {0}';
+resultRevisions[4] = currentRevision();
+m4Items = [{mode:'mode', As:0, Ap:0, raw:0, normfactor:1}];
+m4Meta = {rms:0, maxAbs:0, strainApplied:{'11':0}, strainAmplitudes:{'amp':99},
+  strainRaw:{'11':3}, metadata:{strain_voigt_order:['11'], strain_mode_status:'finite_metric_only',
+    strain_metric_chart_coefficients:{'<e>':0.125}}};
+const summary = () => {
+  productionRenderResultTable(4);
+  return document.getElementById(tblContainer(4)).innerHTML;
+};
+const finite = summary();
+assert.match(finite, /Metric &lt;e&gt;=0.125/);
+assert.doesNotMatch(finite, /ISO amp|Raw 11/);
+m4Meta.metadata.strain_mode_status = 'canonical_iso_rank_12';
+const canonical = summary();
+assert.match(canonical, /ISO amp=99/);
+assert.match(canonical, /Raw 11=3/);
+assert.doesNotMatch(canonical, /Metric &lt;e/);
+m4Meta.metadata.strain_mode_status = 'unresolved_missing_canonical_basis';
+assert.doesNotMatch(summary(), /Metric &lt;e|ISO amp|Raw 11/);
+""")

@@ -17,25 +17,28 @@ def main():
     notes = ['# 注释书目', '', '由 `sources.json` 生成；仅在该文件维护书目和注释。', '',
              '“核验材料”说明本次实际检查层级；下载成功不等于全文审读，更不等于实现验证。', '']
     for row in rows:
-        article = bool(row.get('journal'))
+        chapter = bool(row.get('booktitle'))
+        article = bool(row.get('journal')) and not chapter
         fields = {
             'author': ' and '.join(row['authors']) if row.get('authors') else '{' + row['corporate_author'] + '}',
             'title': '{' + row['title'] + '}',
         }
         fields['year'] = str(row['year']) if row.get('year') else 'n.d.'
-        for name in ('journal', 'volume', 'pages', 'doi'):
+        for name in ('journal', 'booktitle', 'series', 'editor', 'publisher', 'address', 'volume', 'pages', 'doi'):
             if row.get(name):
-                fields[name] = row[name]
+                fields[name] = row[name].replace('-', '--') if name == 'pages' else row[name]
         if not row.get('doi'):
             fields['url'] = row['url']
-        if not article:
+        if not (article or chapter):
             fields['note'] = 'Accessed ' + row['accessed'] + '; ' + row['type'].replace('_', ' ')
         if row.get('copy_note'):
             fields['note'] = row['copy_note']
-        bib.append('@' + ('article' if article else 'misc') + '{' + row['id'] + ',')
+        bib.append('@' + ('incollection' if chapter else 'article' if article else 'misc') + '{' + row['id'] + ',')
         for name, value in fields.items():
             # URL and DOI are consumed by url/natbib; do not put backslashes into URLs.
             escaped = str(value) if name in ('url', 'doi') else tex(value)
+            if name == 'title' and row.get('title_tex'):
+                escaped = '{' + row['title_tex'] + '}'
             bib.append('  ' + name + ' = {' + escaped + '},')
         bib.append('}\n')
         annotation = row['annotation']

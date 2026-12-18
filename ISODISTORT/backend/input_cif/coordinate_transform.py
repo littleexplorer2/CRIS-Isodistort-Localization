@@ -16,6 +16,7 @@ from backend.utils.lattice import (
     as_fraction,
     crystallographic_fraction,
     determinant,
+    inverse,
     is_integral,
     is_sublattice,
     rational_matrix,
@@ -29,6 +30,20 @@ _MERGE_TOL = 1e-4
 def wrap_to_unit_cell(coords: np.ndarray) -> np.ndarray:
     """将分数坐标归一化到 [0, 1) 单胞范围内"""
     return coords % 1.0
+
+
+def child_origin_translation(basis, origin) -> np.ndarray:
+    """Return the additive shift -o B^-1 in child fractional row coordinates."""
+    values = tuple(as_fraction(v) for v in (origin if origin is not None and len(origin) else (0, 0, 0)))
+    if len(values) != 3:
+        raise ValueError("subgroup origin must contain three exact coordinates")
+    transform = rational_matrix(basis if basis is not None and len(basis) else np.eye(3).tolist())
+    return -np.asarray(values, dtype=float) @ np.asarray(inverse(transform), dtype=float)
+
+
+def site_composition_key(site) -> frozenset:
+    """Exact species/occupancy at input precision, independent of display rounding and order."""
+    return frozenset(site.species.items())
 
 
 def map_supercell_sites(parent: Structure, child: Structure, basis,
@@ -62,7 +77,7 @@ def map_supercell_sites(parent: Structure, child: Structure, basis,
             parent.frac_coords, coordinate @ parent.lattice.matrix, limit,
         ):
             index = int(index)
-            if distance <= limit and site.species == parent[index].species:
+            if distance <= limit and site_composition_key(site) == site_composition_key(parent[index]):
                 image = np.rint(fractional - parent[index].frac_coords).astype(int)
                 candidates.append((index, image))
         if len(candidates) != 1:

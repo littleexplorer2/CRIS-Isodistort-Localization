@@ -78,6 +78,22 @@ def production_source_paths(package_root: Path) -> dict[str, Path]:
     }
 
 
+def cif_reader_source_paths(package_root: Path) -> dict[str, Path]:
+    """Keep stage audit labels stable while signing the whole reader package."""
+    root = package_root / "backend"
+    reader = root / "input_cif"
+    sources = {
+        "source:cif-reader": reader / "cif_io.py",
+        "source:structure-api": reader / "__init__.py",
+        "source:text-parser": root / "utils/text_parser.py",
+        "source:spacegroup-tables": root / "tables/spacegroup_meta.py",
+    }
+    for label, path in production_source_paths(package_root).items():
+        if path.is_relative_to(reader) and path not in sources.values():
+            sources[label] = path
+    return sources
+
+
 def update_file_digest(digest: Any, path: Path, label: str) -> None:
     """Append a labelled file or explicit missing marker to an audit digest."""
     digest.update(label.encode("utf-8"))

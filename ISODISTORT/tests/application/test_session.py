@@ -648,7 +648,41 @@ def test_collection_can_skip_only_unresolved_identity_candidates() -> None:
         "candidate_error_message"
     ]
 
-def test_collection_cancels_at_candidate_boundary_and_keeps_completed_spec() -> None:
+@pytest.mark.parametrize("method", [1, 2, 3])
+def test_cancelled_cif_batch_returns_report_before_first_candidate(method):
+    api = _bare_export_session()
+    api.structure = Structure(Lattice.cubic(4), ["Na"], [[0, 0, 0]])
+    body = api.export_subgroups_zip(
+        formats=["cif"], subgroups=[_export_fail_closed_candidate(0, "GM1+")],
+        export_method=method, cancel_check=lambda: True,
+    )
+    with zipfile.ZipFile(io.BytesIO(body)) as z:
+        name = next(path for path in z.namelist() if path.endswith("export_candidate_status.json"))
+        report = json.loads(z.read(name))
+        assert report["status"] == "cancelled"
+        assert report["cancelled_candidate_count"] == 1
+        assert report["unresolved_identity_candidate_count"] == 0
+        assert not any(path.endswith(".cif") for path in z.namelist())
+
+
+@pytest.mark.parametrize("marker", ["tag", "key"])
+def test_diagnostic_route_cannot_bypass_selection_by_exporting_cif_only(marker, tmp_path):
+    api = _bare_export_session()
+    api.structure = Structure(Lattice.cubic(4), ["Na"], [[0, 0, 0]])
+    candidate = _export_fail_closed_candidate(0, "GM1+")
+    if marker == "tag":
+        candidate.method3_route_resolution = "affine_only_unresolved_coupled_route"
+    else:
+        api._unresolved_method3_embedding_keys = {api._method3_embedding_guard_key(candidate)}
+    api._supercell_for_subgroup = Mock(side_effect=AssertionError("must not construct diagnostic structure"))
+    with pytest.raises(ExportPreparationError, match="no resolved single-IR or coupled-IR"):
+        api.export_subgroups(tmp_path / "dest", formats=["cif"], subgroups=[deepcopy(candidate)], export_method=3)
+    api._supercell_for_subgroup.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("allow_skips", [False, True])
+def test_collection_cancels_at_candidate_boundary_and_keeps_completed_spec(allow_skips) -> None:
     candidates = [_export_fail_closed_candidate(0, "GM1+"), _export_fail_closed_candidate(1, "GM2+")]
     iso = _bare_export_session()
     cancelled = False
@@ -679,7 +713,7 @@ def test_collection_cancels_at_candidate_boundary_and_keeps_completed_spec() -> 
         candidates,
         ["modes"],
         True,
-        allow_unresolved_identities=True,
+        allow_unresolved_identities=allow_skips,
         progress_callback=progress,
         cancel_check=lambda: cancelled,
     )
@@ -1636,6 +1670,20 @@ def _diagnostic_api(parent=None):
     api.distortion_types = ["displacive"]
     api.number_of_independent_modulations = 7
     return api
+
+@pytest.mark.parametrize("entry,args", [
+    ("method1_options", ()), ("list_subgroups", ()),
+    ("list_subgroups_at", ("GM", "GM1+")), ("list_subgroups_at_kpoint", ("GM",)),
+])
+def test_unavailable_setting_blocks_candidate_enumeration(entry, args):
+    api = _diagnostic_api()
+    api._iso = Mock()
+    api._smodes = Mock()
+    with pytest.raises(IsodistortError, match="Parent setting has not been verified"):
+        getattr(api, entry)(*args)
+    assert not api._iso.mock_calls and not api._smodes.mock_calls
+    assert api.subgroups == []
+
 
 def test_failed_setting_verification_keeps_the_upload_available_for_diagnostics():
     api = _diagnostic_api()
@@ -2938,6 +2986,27 @@ def _method3_filter_api(smodes) -> _search_methods_IsoDistort:
     api._smodes = smodes
     return api
 
+@pytest.mark.parametrize("method", [2, 3])
+def test_unknown_smodes_activity_is_distinct_from_confirmed_empty(method):
+    smodes = Mock()
+    api = _method3_filter_api(smodes)
+    api.distortion_types = ["displacive"]
+    api._is_parametric_kpoint = lambda label: False
+    route = _export_fail_closed_candidate(0, "GM1+")
+
+    def search():
+        if method == 2:
+            return api._filter_subgroups_for_search([route], "GM", None)
+        item = Method3ResultItem(route, "4mm", route.basis_vectors, [route])
+        return api._filter_method3_routes_by_types([item], api.distortion_types)
+
+    smodes.active_irreps.return_value = set()
+    assert search() == []
+    smodes.active_irreps.return_value = None
+    with pytest.raises(RuntimeError, match="displacive irrep activity"):
+        search()
+
+
 def test_method_3_filters_routes_with_parameter_specific_activity() -> None:
     class _RecordingSmodes:
         def __init__(self) -> None:
@@ -3375,11 +3444,10 @@ def test_method4_accepts_repeated_daughters_with_same_committed_basis(monkeypatc
     class DecomposerStub:
         def method_4_decompose(self, parent, daughter, modes, query):
             calls.append((parent, daughter, modes))
-            return SimpleNamespace(amplitudes={}, rms_residual=0)
+            return SimpleNamespace(amplitudes={}, rms_residual=0, metadata={})
 
     monkeypatch.setattr(core_api, "ModeDecomposer", DecomposerStub)
     monkeypatch.setattr(core_api, "read_cif", lambda _path: session.structure)
-    monkeypatch.setattr(core_api, "read_cif_space_group_number", lambda _path: 1)
     previous_key = session._mode_cache_key
     kwargs = {"number_of_independent_modulations": committed_nmod} if with_expectation else {}
     for filename in ("first.cif", "second.cif"):
@@ -3389,6 +3457,52 @@ def test_method4_accepts_repeated_daughters_with_same_committed_basis(monkeypatc
     assert session.number_of_independent_modulations == committed_nmod
     for _basis_parent, _daughter, modes in calls:
         np.testing.assert_array_equal(modes["H-only"], [[1, 0, 0], [0, 0, 0]])
+
+
+@pytest.mark.parametrize("ambiguity", ["image", "assignment", "reordered", "translated"])
+def test_method4_does_not_publish_ambiguous_signed_displacements(monkeypatch, ambiguity):
+    session = _mode_context_review_session()
+    lattice = Lattice.cubic(4)
+    if ambiguity in {"image", "translated"}:
+        lattice = Lattice.from_parameters(2.8, 3.6, 4.8, 70, 75, 70)
+        elements = ["Na", "Cl"]
+        source = [[0, 0, 0], [.25, .25, .25]]
+        observed = [[.5, 0, 0], [.25, .25, .25]]
+    else:
+        elements = ["Na", "Na"]
+        source = [[3/8, .5, .5], [5/8, .5, .5]]
+        observed = [[.5, 3/8, .5], [.5, 5/8, .5]]
+        if ambiguity == "reordered":
+            observed.reverse()
+    session.structure = Structure(lattice, elements, source)
+    session.symmetry_info["space_group_number"] = 1
+    session._selected_subgroup = SubgroupInfo(index=0, parent_sg=1, space_group_number=1)
+    session.mode_displacements_sc = {"x": np.array([[1., 0., 0.], [-1., 0., 0.]]),
+                                     "y": np.array([[0., 1., 0.], [0., -1., 0.]])}
+    session.distortion_types = ["displacive"]
+    session.distortion_scope = {}
+    session._mode_cache_key = session._mode_context_key(session._selected_subgroup, 0, session.distortion_types)
+    monkeypatch.setattr(core_api, "read_cif", lambda _: Structure(lattice, elements, observed))
+    with pytest.raises(ValueError, match="ambiguous"):
+        session.search_method_4("daughter.cif", provided_origin_shift=[-1000, 1000, -1000] if ambiguity == "translated" else None)
+
+
+def test_method4_normalization_uses_selected_reference_translations(monkeypatch):
+    session = _mode_context_review_session()
+    # An I parent de-centred into P contains two parent primitive cells.
+    # A daughter with zero displacement can regain I translations.
+    session.structure = Structure(Lattice.cubic(4), ["Na", "Na"], [[0, 0, 0], [.5, .5, .5]])
+    session.symmetry_info["space_group_number"] = 229
+    session._selected_subgroup = SubgroupInfo(index=0, parent_sg=229, space_group_number=1)
+    session.mode_displacements_sc = {"x": np.array([[1., 0., 0.], [-1., 0., 0.]])}
+    session.distortion_types = ["displacive"]
+    session.distortion_scope = {}
+    session._mode_cache_key = session._mode_context_key(session._selected_subgroup, 0, session.distortion_types)
+    monkeypatch.setattr(core_api, "read_cif", lambda _: session.structure.copy())
+    result = session.search_method_4("daughter.cif")
+    assert result.metadata["primitive_cell_multiplicity"] == 1
+    assert result.metadata["supercell_size"] == 2
+    assert result.mode_normfactors["x"] == pytest.approx(1 / np.sqrt(32))
 
 
 def _calculated_session():
@@ -4580,3 +4694,18 @@ def test_eual4_ld1_c1_parametric_complete_modes():
         assert b"requested=1 successful=1 ineligible=0" in archive.read(
             "export_candidate_status.txt"
         )
+
+
+@pytest.mark.parametrize("extra", [0., .0625])
+def test_crystal_combination_selected_origin_is_not_displacement(monkeypatch, extra):
+    session = _calculated_session()
+    selected = session._selected_subgroup
+    from fractions import Fraction
+    selected.origin = [Fraction(1, 4), 0, 0]
+    session._mode_cache_key = session._mode_context_key(selected, 0, session.distortion_types)
+    basis = np.asarray(selected.basis_vectors, dtype=float)
+    daughter = Structure(basis @ session.structure.lattice.matrix, session.structure.species,
+                         (session.structure.frac_coords - [.25, 0, 0]) @ np.linalg.inv(basis) + [extra, 0., 0.])
+    monkeypatch.setattr(core_api, "read_cif", lambda _: daughter)
+    result = session.search_method_4("daughter.cif", provided_origin_shift=[extra, 0., 0.])
+    assert max(map(abs, result.amplitudes.values())) < 1e-12

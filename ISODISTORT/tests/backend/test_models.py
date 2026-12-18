@@ -15,6 +15,7 @@ from backend.models.phase_path import normalize_distortion_types
 from backend.models.phase_path import validate_modulation_count
 from backend.utils.text_parser import parse_wyckoff_character_tables
 from dataclasses import replace
+from fractions import Fraction
 from tests.support_backend_export import _anti_coupled_fixture
 from tests.support_backend_method2 import ISODISTORT_ROOT
 from tests.support_backend_method2 import _block
@@ -118,6 +119,43 @@ def _character_table(row: dict) -> OrientedSiteCharacterTable:
 def _matrix(projectors, label: str) -> np.ndarray:
     item = next(projector for projector in projectors if projector.label == label)
     return np.asarray(item.matrix, dtype=float)
+
+def _site_projection(matrices, rows):
+    labels = tuple(str(i) for i in range(len(matrices)))
+    catalog = IsoPointOperationCatalog(labels, matrices, "exact test group")
+    table = OrientedSiteCharacterTable(
+        "a", "test", tuple(SiteOperation(label, (0, 0, 0)) for label in labels),
+        tuple(SiteIrrepCharacter(label, tuple(map(Fraction, values))) for label, values in rows),
+    )
+    return build_site_irrep_projectors(table, catalog)
+
+
+def test_real_character_pair_projects_on_plane_even_if_identity_is_not_first():
+    # In a primitive hexagonal basis the generator has order three.
+    c3 = ((0, -1, 0), (1, -1, 0), (0, 0, 1))
+    c3_inv = ((-1, 1, 0), (-1, 0, 0), (0, 0, 1))
+    identity = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+    projectors = _site_projection(
+        (c3, identity, c3_inv), [("E", (-1, 2, -1)), ("A", (1, 1, 1))]
+    )
+    assert [(p.rank, p.character_norm) for p in projectors] == [(2, 2), (1, 1)]
+    assert projectors[0].matrix == ((1, 0, 0), (0, 1, 0), (0, 0, 0))
+
+
+@pytest.mark.parametrize("rows", [
+    [("double", (2, 2)), ("u", (1, -1))],
+    [("sum", (2, 0))],
+    [("g", (1, 1)), ("alias", (1, 1)), ("u", (1, -1))],
+    [("same", (1, 1)), ("same", (1, -1))],
+])
+def test_invalid_site_characters_can_resolve_the_polar_identity(rows):
+    # Inversion annihilates the even polar projector. A polar-only check
+    # cannot tell if an even character was duplicated or rescaled.
+    identity = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+    inversion = ((-1, 0, 0), (0, -1, 0), (0, 0, -1))
+    with pytest.raises(ValueError, match="site irrep"):
+        _site_projection((identity, inversion), rows)
+
 
 def test_oriented_c2v_and_d2h_polar_vector_projectors():
     text = (

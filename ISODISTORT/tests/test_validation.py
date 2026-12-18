@@ -892,6 +892,9 @@ def test_stage_signatures_use_the_consumed_json_snapshots_after_disk_replacement
         expected_labels = ("manifest", "official-route-report", "stage-a-all-report")
         assert stage_b._load_json(captured[1], "route")["cases"] == ["consumed"]
     records = {row["label"]: row for row in state["inputs"]}
+    signed = {Path(row["path"]) for row in state["inputs"]}
+    assert set((PROJECT_ROOT / "backend/input_cif").rglob("*.py")) <= signed
+    assert PROJECT_ROOT / "backend/utils/text_parser.py" in signed
     for label, snapshot in zip(expected_labels, captured):
         assert records[label]["sha256"] == snapshot.sha256
         assert records[label]["sha256"] != FileSnapshot.capture(snapshot.path).sha256

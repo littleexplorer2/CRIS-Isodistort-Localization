@@ -53,7 +53,7 @@ if str(PACKAGE_ROOT) not in sys.path:
 
 from application.session import IsoDistort  # noqa: E402
 from backend.wrappers import SubgroupInfo  # noqa: E402
-from backend.utils.affine_embeddings import AffineEmbedding
+from backend.utils.affine_embeddings import AffineEmbedding, AffineOperation
 from backend.method3.coupled_routes import CoupledRouteWitness  # noqa: E402
 
 try:  # Package import in pytest; direct import when this file is executed.
@@ -227,6 +227,8 @@ def _route_readiness(item: Any) -> dict[str, Any]:
         len(embedding.operations) if isinstance(embedding, AffineEmbedding) else None
     )
     target_subgroup_order = getattr(witness, "target_subgroup_order", None)
+    translation_index = getattr(witness, "target_translation_index", 1)
+    domains = getattr(witness, "domain_operations", ()) or ()
     quotient_order = getattr(witness, "quotient_order", None)
     explored_intersection_count = getattr(
         witness, "explored_intersection_count", None
@@ -311,6 +313,10 @@ def _route_readiness(item: Any) -> dict[str, Any]:
                         f"exact coupled route witness component {component_index} has no IR label"
                     )
 
+            if (domains or translation_index != 1) and (
+                len(domains) != len(components) or not all(isinstance(op, AffineOperation) for op in domains)
+            ):
+                issues.append("witness requires one affine domain operation per component")
             valid_target_order = (
                 isinstance(target_subgroup_order, int)
                 and not isinstance(target_subgroup_order, bool)
@@ -320,9 +326,11 @@ def _route_readiness(item: Any) -> dict[str, Any]:
                 issues.append(
                     "exact coupled route requires a positive integer target_subgroup_order"
                 )
+            elif type(translation_index) is not int or translation_index <= 0:
+                issues.append("witness target_translation_index must be a positive integer")
             elif (
                 affine_operation_count is not None
-                and target_subgroup_order != affine_operation_count
+                and target_subgroup_order != affine_operation_count * translation_index
             ):
                 issues.append(
                     "witness target_subgroup_order must equal affine embedding operation count"
@@ -371,6 +379,11 @@ def _route_readiness(item: Any) -> dict[str, Any]:
         "affine_operation_count": affine_operation_count,
         "coupled_component_count": len(components),
         "target_subgroup_order": target_subgroup_order,
+        "target_translation_index": translation_index if witness else None,
+        "domain_operations": [
+            _json_value({"rotation": op.rotation, "translation": op.translation})
+            for op in domains if isinstance(op, AffineOperation)
+        ],
         "quotient_order": quotient_order,
         "explored_intersection_count": explored_intersection_count,
         "issues": issues,

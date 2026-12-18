@@ -77,7 +77,9 @@ EXPECTED_NOVEL_CASES = {"M3-ND-12": 1, "M3-ND-13": 2}
 RUNTIME_DISTRIBUTIONS = ("numpy", "spglib", "pymatgen")
 
 
-from tests.validation.backend.provenance import FileSnapshot, runtime_state, validation_source_paths, write_json_atomic  # noqa: E402
+from tests.validation.backend.provenance import (  # noqa: E402
+    FileSnapshot, cif_reader_source_paths, runtime_state, validation_source_paths, write_json_atomic,
+)
 
 
 def _now() -> str:
@@ -156,6 +158,7 @@ def _signature_state(
     )
     inputs = [
         *validation_source_paths(package_root).items(),
+        *cif_reader_source_paths(package_root).items(),
         ("manifest", manifest_path),
         ("official-route-report", route_report_path),
         ("stage-a-all-report", stage_a_report_path),
@@ -177,7 +180,6 @@ def _signature_state(
             "source:config-loader",
             package_root / "backend" / "utils" / "config_loader.py",
         ),
-        ("source:cif-reader", package_root / "backend" / "input_cif" / "cif_io.py"),
         ("config", package_root / "resources" / "config" / "settings.yaml"),
         *[(f"parent-cif:{name}", input_root / name) for name in parent_names],
     ]

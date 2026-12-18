@@ -2059,3 +2059,98 @@ def test_direction_transport_disambiguates_antiphase_domains_and_requests_gendb(
     assert transport.symbol == "P2"
     assert transport.domain_number == 2
     assert seen_kwargs == [{"k_parameters": ("1/3",), "generate_if_missing": True}]
+
+
+@pytest.mark.parametrize("stdout", [
+    "Irrep (ML) Dim Active\nZ1 2 yes\nZ2 6\n*",
+    "Irrep (ML) Dim Active\nZ2 6 unknown\n*",
+    "Irrep (ML) Dim\nZ2 6\n*",
+    "Irrep Dim Active Lan Lif\nZ2 6 0 1\n*",
+    "Irrep Dim Active\nZ2 97 no\n*",
+    "Z2 6 no\n*",
+])
+def test_list_irreps_rejects_ambiguous_output(stdout):
+    from backend.utils import OutputParseError
+    from backend.wrappers import IsoWrapper
+
+    iso = object.__new__(IsoWrapper)
+    iso._run_session = lambda cmds: stdout
+    with pytest.raises(OutputParseError):
+        iso.list_irreps(1, "Z")
+
+
+@pytest.mark.parametrize("query", ["list_irreps", "list_subgroups"])
+@pytest.mark.parametrize("parent, table, values", [
+    (1, "GP (a,b,g) (a,b,g)", ["3/2", "-1/2", "0"]),
+    (2, "GP (a,b,g) (a,b,g),(-a,-b,-g)", ["0", "0", "0"]),
+    (221, "GP (a,b,g) (a,b,g),(b,a,g)", ["1/3", "4/3", "1/5"]),
+    (139, "GP (a,b,g) (a,b,g),(-a,-b,-g)", ["1/2", "1/2", "0"]),
+])
+def test_parametric_star_collision_precedes_generic_irrep_and_subgroup_queries(parent, table, values, query):
+    from backend.wrappers import IsoWrapper
+
+    iso = object.__new__(IsoWrapper)
+
+    def session(commands, **kwargs):
+        assert "DISPLAY KPOINT" in commands
+        return table + "\n"
+
+    iso._run_session = session
+    args = (parent, "GP") if query == "list_irreps" else (parent, "GP", "GP1")
+    with pytest.raises(ValueError, match="special"):
+        getattr(iso, query)(*args, k_parameters=values)
+
+
+@pytest.mark.parametrize("parent, value", [(139, "1/2"), (1, "1/3"), (1, "0.50000000000000001")])
+def test_star_uses_true_centering_and_exact_character_not_distance(parent, value):
+    from backend.wrappers import IsoWrapper
+
+    iso = object.__new__(IsoWrapper)
+    table = ("D (a,0,0) (a,0,0),(-a,0,0),(0,a,0),(0,-a,0)\n" if parent == 139
+             else "D (a,0,0) (a,0,0)\n")
+    iso._run_session = lambda commands: table if "DISPLAY KPOINT" in commands else "Irrep Dim Active\nD1 2 no\n*"
+    ir, = iso.list_irreps(parent, "D", [value])
+    assert (ir.dimension, ir.active) == (2, False)
+
+
+def test_kvalue_exact_ratio_and_native_rejection_before_table(monkeypatch):
+    from backend.utils import OutputParseError
+    from backend.wrappers import IsoWrapper
+
+    iso = object.__new__(IsoWrapper)
+    iso.binary = "iso"
+    assert iso._kvalue_command(["0.2", "-6/4", "+000"]) == "VALUE KVALUE 3,1/5,-3/2,0"
+    monkeypatch.setattr(iso, "_can_use_persistent_iso", lambda: False)
+    decline = "DISPLAY ISOTROPY\nn\n"
+    output = "*cached table\n*Syntax error: N\n*"
+    monkeypatch.setattr(iso, "run_stdin", lambda *args, **kwargs: output)
+    assert iso._run_session(decline).strip() == "*cached table"
+    with pytest.raises(OutputParseError, match="Syntax error"):
+        iso._run_session("DISPLAY IRREP\n")
+    output = "*Syntax error: 1/0\n" + output
+    with pytest.raises(OutputParseError, match="Syntax error"):
+        iso._run_session("VALUE KVALUE 1,1/0\n" + decline)
+    result = "*****Syntax error: 3,1/5,0,0\n*****Irrep (ML) Dim Active\nGP1 2 no\n*"
+    monkeypatch.setattr(iso, "run_stdin", lambda *args, **kwargs: result)
+    with pytest.raises(OutputParseError, match="Syntax error"):
+        iso._run_session("VALUE KVALUE 3,1/5,0,0\nDISPLAY IRREP\n")
+
+
+def test_parametric_star_rejects_missing_star_column():
+    from backend.utils import OutputParseError
+    from backend.wrappers import IsoWrapper
+
+    iso = object.__new__(IsoWrapper)
+    iso._run_session = lambda cmd: "GP (a,b,g)\n" if "DISPLAY KPOINT" in cmd else "Irrep Dim Active\nGP1 2 no"
+    with pytest.raises(OutputParseError, match="STAR"):
+        iso.list_irreps(221, "GP", ["1/3", "1/3", "1/5"])
+
+
+def test_parametric_star_rejects_truncated_nonempty_orbit():
+    from backend.wrappers import IsoWrapper
+
+    iso = object.__new__(IsoWrapper)
+    iso._run_session = lambda cmd: ("D (0,0,a) (0,0,a),(0,0,-a)\n" if "DISPLAY KPOINT" in cmd
+                                   else "Irrep Dim Active\nD1 6 yes")
+    with pytest.raises(ValueError, match="incomplete"):
+        iso.list_irreps(221, "D", ["1/7"])

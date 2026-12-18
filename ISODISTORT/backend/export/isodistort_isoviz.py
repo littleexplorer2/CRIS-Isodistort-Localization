@@ -45,6 +45,7 @@ class _AtomLayout:
 def render_isodistort_isoviz(spec: Any) -> str:
     """Return official-style IsoVIZ text for ``spec``."""
     spec.assert_displacive_export_ready()
+    spec.require_ordered_sites("IsoVIZ")
     from .isodistort_cif import _validated_subgroup_sites  # noqa: PLC0415
 
     if getattr(spec, "strain_data", None) is not None:

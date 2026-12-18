@@ -1,12 +1,14 @@
 """Validate library references, acquisition hashes, module pointers and compiled PDFs."""
 from __future__ import annotations
 
+import csv
 from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[2]
@@ -18,6 +20,25 @@ def digest(path):
 
 def write_json(name, value):
     (ROOT / 'audit' / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+def write_author_index(catalogue, citations):
+    """Index cited journal items and chapters. Software credits and manuals are separate."""
+    bylines = ('Stokes', 'Hatch', 'Campbell')
+    rows = [r for r in catalogue if r['id'] in citations and (r.get('journal') or r.get('booktitle'))]
+    path = ROOT / 'audit/author_coverage.csv'
+    with path.open('w', encoding='utf-8-sig', newline='') as stream:
+        out = csv.writer(stream, lineterminator='\n')
+        out.writerow(['文献键', '年份', '题名', *bylines, '原文署名顺序', '实际核读范围', '本地 PDF', '原始出处'])
+        for row in sorted(rows, key=lambda r: (str(r['year']), r['id'])):
+            names = [name.split()[-1] for name in row['authors']]
+            roles = ['第一作者' if name == names[0] else '共同署名' if name in names else ''
+                     for name in bylines]
+            pdf = ROOT / row['local_file']
+            out.writerow([row['id'], row['year'], row['title'], *roles, '、'.join(row['authors']),
+                          row['annotation']['reviewed_material'],
+                          pdf.name if pdf.suffix == '.pdf' and pdf.is_file() else '未取得',
+                          row.get('doi_url') or row['url']])
 
 
 def main():
@@ -79,7 +100,7 @@ def main():
         extra.append({'file': path.relative_to(ROOT).as_posix(), 'sha256': digest(path), 'bytes': path.stat().st_size, 'provenance': 'Exa primary-page extraction or query excerpts; filename records retrieval topic.'})
     write_json('supplementary_acquisition.json', extra)
     pdfs = []
-    for stem in ('unsupported_algorithm_proofs', 'isodistort_theoretical_foundations'):
+    for stem in ('unsupported_algorithm_proofs', 'isodistort_theoretical_foundations', 'crystal_distortion_completeness'):
         path = ROOT / 'latex' / (stem + '.pdf')
         log = (ROOT / 'latex/build' / (stem + '.log')).read_text(encoding='utf-8', errors='replace')
         problems = re.findall(r'(?m)^!.*|.*undefined.*|.*Overfull.*|.*Missing character.*', log)
@@ -97,7 +118,9 @@ def main():
         pdfs.append({'file': path.relative_to(ROOT).as_posix(), 'pages': pages, 'sha256': digest(path), 'text_characters': len(extracted), 'citations_resolved': True})
     math_results = json.loads((ROOT / 'audit/mathematical_examples.json').read_text(encoding='utf-8'))
     assert math_results['status'] == 'passed_for_listed_examples'
-    result = {'checked_at': datetime.now(timezone.utc).isoformat(), 'status': 'passed_document_integrity_checks', 'source_records': len(ids), 'cited_records': len(citations), 'capability_topics': len(coverage), 'downloaded_primary_files': available, 'reference_pdfs': pdf_count, 'scanned_pdfs_not_fully_text_reviewed': scanned, 'compiled_documents': pdfs, 'meaning': 'Checks document integrity, hashes, citations and selected examples; NOT full scientific-engine validation or formal verification. Visual review is recorded separately in DELIVERY_REVIEW.md.'}
+    result = {'checked_at': datetime.now(timezone.utc).isoformat(), 'status': 'passed_document_integrity_checks', 'source_records': len(ids), 'cited_records': len(citations), 'capability_topics': len(coverage), 'downloaded_primary_files': available, 'reference_pdfs': pdf_count, 'pdfs_with_sparse_text_layer': scanned, 'compiled_documents': pdfs, 'meaning': 'Checks document integrity, hashes, citations and selected examples; NOT full scientific-engine validation or formal verification. Visual reviews are recorded separately in LITERATURE_REVIEW_20261218.md, LIBRARY_FOLLOWUP_20261218.md and LIBRARY_RETRIEVAL_20261218.md.'}
+    subprocess.run([sys.executable, "-B", str(ROOT / "audit/build_reading_index.py")], check=True)
+    write_author_index(catalogue, citations)
     write_json('validation.json', result)
     print(json.dumps(result, ensure_ascii=True, indent=2))
 

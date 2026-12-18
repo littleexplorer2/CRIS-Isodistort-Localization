@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
@@ -20,12 +20,6 @@ _DEG_RE = re.compile(r"^Degeneracy:\s+(\d+)", re.IGNORECASE)
 _NMODES_RE = re.compile(r"^Total number of modes:\s+(\d+)", re.IGNORECASE)
 _ATOM_POS_RE = re.compile(rf"^\s*(\d+)\s+(\S+)\s+{_NUM}\s+{_NUM}\s+{_NUM}\s*$")
 _VEC_RE = re.compile(rf"^\s*{_NUM}\s+{_NUM}\s+{_NUM}\s*$")
-
-
-@dataclass
-class SmodesIrrepActivity:
-    label: str
-    species: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -46,13 +40,20 @@ class SmodesModeBlock:
     atom_indices: list[int]
     displacements_cart: np.ndarray
     active_k_coords: tuple[str, ...] | None = None
+    request_parameters: tuple[str, ...] | None = None
 
     def dense_displacements(self) -> np.ndarray:
         out = np.zeros((len(self.atoms), 3), dtype=float)
         i2r = {a.index: i for i, a in enumerate(self.atoms)}
-        for idx, vec in zip(self.atom_indices, self.displacements_cart, strict=False):
-            if (row := i2r.get(idx)) is not None:
-                out[row] = vec
+        if len(i2r) != len(self.atoms) or len(set(self.atom_indices)) != len(self.atom_indices):
+            raise ValueError("Duplicate SMODES atom index")
+        vectors = np.asarray(self.displacements_cart, dtype=float)
+        if vectors.shape != (len(self.atom_indices), 3) or not np.isfinite(vectors).all():
+            raise ValueError("Invalid SMODES displacement array")
+        for idx, vec in zip(self.atom_indices, vectors, strict=True):
+            if idx not in i2r:
+                raise ValueError("Unknown SMODES atom index")
+            out[i2r[idx]] = vec
         return out
 
 
@@ -62,18 +63,17 @@ class SmodesWrapper(BaseWrapper):
     def __init__(self) -> None:
         super().__init__()
         self.binary = str(Path(self.cfg.iso_bin).parent / "smodes")
-        self._mode_block_cache: dict[tuple, list[SmodesModeBlock]] = {}
+        self._single_k_block_cache: dict[tuple, list[SmodesModeBlock]] = {}
 
     def active_irreps(
         self, structure: Structure, space_group_number: int, wyckoff_sites: list[dict],
         k_label: str, k_parameters: list[str] | None = None, species_filter: set[str] | None = None,
     ) -> set[str] | None:
-        try:
-            stdout = self.run_stdin(self.binary, self._build_input(structure, space_group_number, wyckoff_sites, [(k_label, k_parameters)]))
-        except Exception:  # noqa: BLE001
-            return None
-        acts = self._parse_irrep_activities(stdout)
-        return {a.label for a in acts} if not species_filter else {a.label for a in acts if a.species & species_filter}
+        label = str(k_label).strip()
+        params = tuple(str(v).strip() for v in (k_parameters or ()))
+        return self.active_irreps_batch(
+            structure, space_group_number, wyckoff_sites, [(label, list(params))], species_filter,
+        )[(label, params)]
 
     def active_irreps_batch(
         self, structure: Structure, space_group_number: int, wyckoff_sites: list[dict],
@@ -97,7 +97,7 @@ class SmodesWrapper(BaseWrapper):
             if not species_filter:
                 res[sp].add(blk.irrep)  # type: ignore[union-attr]
                 continue
-            for atom, vec in zip(blk.atoms, blk.dense_displacements(), strict=False):
+            for atom, vec in zip(blk.atoms, blk.dense_displacements(), strict=True):
                 if np.max(np.abs(vec)) > 1e-8 and (m := re.match(r"([A-Z][a-z]?)", atom.species)) and m.group(1) in species_filter:
                     res[sp].add(blk.irrep)  # type: ignore[union-attr]
                     break
@@ -109,54 +109,47 @@ class SmodesWrapper(BaseWrapper):
     ) -> list[SmodesModeBlock] | None:
         if not k_specs:
             return []
-        skey = (
-            tuple(round(float(v), 8) for v in structure.lattice.matrix.ravel()),
-            tuple(s.species_string for s in structure),
-            tuple(round(float(v), 8) for v in np.asarray(structure.frac_coords, dtype=float).ravel()),
-        )
-        norm = [(str(sp[0]), tuple(str(v) for v in (sp[1] or ()))) for sp in k_specs]
-        scache = getattr(self, "_single_k_block_cache", None)
-        if scache is None:
-            scache = self._single_k_block_cache = {}
-        bkey = (int(space_group_number), skey)
-        miss_raw, miss_norm, seen = [], [], set()
-        for raw, ns in zip(k_specs, norm, strict=True):
-            if (bkey, ns) not in scache and ns not in seen:
-                seen.add(ns)
-                miss_raw.append(raw)
-                miss_norm.append(ns)
-        if miss_raw:
+        # The exact serialized structure includes Wyckoff assignments and
+        # standard representatives, which can differ at identical geometry.
+        basis = self._build_input(structure, space_group_number, wyckoff_sites, [])
+        norm = [(str(label), tuple(str(v) for v in (params or ()))) for label, params in k_specs]
+        cache = self._single_k_block_cache
+        resolved = {key: cache[(basis, key)] for key in norm if (basis, key) in cache}
+        missing = [key for key in dict.fromkeys(norm) if key not in resolved]
+        if missing:
+            requests = [(label, list(params) or None) for label, params in missing]
             try:
-                stdout = self.run_stdin(self.binary, self._build_input(structure, space_group_number, wyckoff_sites, miss_raw))
+                stdout = self.run_stdin(self.binary, self._build_input(structure, space_group_number, wyckoff_sites, requests))
             except Exception:  # noqa: BLE001
                 return None
-            parsed = parse_smodes_mode_blocks(stdout)
-            if len(miss_norm) == 1:
-                scache[(bkey, miss_norm[0])] = parsed
-            else:
-                buckets: dict[tuple[str, tuple[str, ...]], list[SmodesModeBlock]] = {ns: [] for ns in miss_norm}
-                by_lbl: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
-                for ns in miss_norm:
-                    by_lbl.setdefault(ns[0], []).append(ns)
-                cursor: dict[str, int] = {}
-                last_kc: dict[str, tuple[str, ...]] = {}
-                for blk in parsed:
-                    choices = by_lbl.get(blk.k_label)
-                    if not choices:
-                        continue
-                    if len(choices) == 1:
-                        buckets[choices[0]].append(blk)
-                    else:
-                        ci = cursor.get(blk.k_label, 0)
-                        if blk.k_label in last_kc and blk.k_coords != last_kc[blk.k_label]:
-                            ci = min(ci + 1, len(choices) - 1)
-                        cursor[blk.k_label], last_kc[blk.k_label] = ci, blk.k_coords
-                        buckets[choices[ci]].append(blk)
-                for ns, blks in buckets.items():
-                    if len(scache) >= 256:
-                        scache.pop(next(iter(scache)))
-                    scache[(bkey, ns)] = blks
-        return [copy.copy(blk) for ns in norm for blk in scache.get((bkey, ns), ())]
+            # Preserve zero-mode sections and repeated labels at different k.
+            # Never shift a following section into an omitted request.
+            lines = stdout.rstrip().splitlines()
+            # A final sparse displacement column can be truncated even if
+            # the declared degeneracy and the number of columns still agree.
+            if not lines or lines[-1].strip() != "End of output":
+                return None
+            headers = [(i, m.group(1)) for i, line in enumerate(lines) if (m := _KVEC_RE.match(line.strip()))]
+            if [label for _, label in headers] != [label for label, _ in missing]:
+                return None
+            starts = [i for i, _ in headers] + [len(lines)]
+            for key, start, end in zip(missing, starts[:-1], starts[1:], strict=True):
+                section = lines[start:end]
+                counts = [int(m.group(1)) for line in section if (m := _NMODES_RE.match(line.strip()))]
+                try:
+                    parsed = parse_smodes_mode_blocks("\n".join(section))
+                except ValueError:
+                    return None
+                if not counts or sum(counts) != sum(block.degeneracy for block in parsed):
+                    return None
+                for block in parsed:
+                    block.request_parameters = key[1]
+                resolved[key] = parsed
+            for key in missing:
+                if len(cache) >= 256:
+                    cache.pop(next(iter(cache)))
+                cache[(basis, key)] = resolved[key]
+        return [copy.deepcopy(block) for key in norm for block in resolved[key]]
 
     @staticmethod
     def _build_input(
@@ -184,16 +177,6 @@ class SmodesWrapper(BaseWrapper):
         return "\n".join(lines) + "\n"
 
     @staticmethod
-    def _parse_irrep_activities(stdout: str) -> list[SmodesIrrepActivity]:
-        by_lbl: dict[str, SmodesIrrepActivity] = {}
-        for blk in parse_smodes_mode_blocks(stdout):
-            act = by_lbl.setdefault(blk.irrep, SmodesIrrepActivity(label=blk.irrep))
-            for atom, vec in zip(blk.atoms, blk.dense_displacements(), strict=False):
-                if np.max(np.abs(vec)) > 1e-8 and (m := re.match(r"([A-Z][a-z]?)", atom.species)):
-                    act.species.add(m.group(1))
-        return list(by_lbl.values())
-
-    @staticmethod
     def smodes_kparams(k_parameters: list[str] | None) -> list[str] | None:
         return [str(Fraction(str(p).strip())) for p in k_parameters] if k_parameters else None
 
@@ -207,25 +190,43 @@ def parse_smodes_mode_blocks(stdout: str) -> list[SmodesModeBlock]:
     c_idx: list[int] = []
     c_disp: list[list[float]] = []
 
+    expected: int | None = None
+    first_block = 0
+
+    def _finish_irrep() -> None:
+        nonlocal expected, first_block
+        _flush()
+        if irrep and (expected is None or expected != sum(b.degeneracy for b in blocks[first_block:])):
+            raise ValueError(f"Incomplete SMODES irrep {irrep}")
+        first_block, expected = len(blocks), None
+
     def _flush() -> None:
         nonlocal c_idx, c_disp
-        if c_idx and irrep and atoms:
-            lat = np.asarray(superlat, dtype=float) if len(superlat) == 3 else np.eye(3)
-            blocks.append(SmodesModeBlock(irrep, deg, k_label, k_coords, lat, list(atoms), list(c_idx), np.asarray(c_disp, dtype=float)))
+        if c_idx:
+            if not irrep or not atoms or deg < 1 or not all(np.isfinite(a.cart).all() for a in atoms):
+                raise ValueError("Incomplete SMODES mode header or atom table")
+            lat = np.asarray(superlat, dtype=float)
+            if lat.shape != (3, 3) or not np.isfinite(lat).all() or np.linalg.matrix_rank(lat) < 3:
+                raise ValueError("Missing or singular SMODES superlattice")
+            block = SmodesModeBlock(irrep, deg, k_label, k_coords, lat, list(atoms), list(c_idx), np.asarray(c_disp, dtype=float))
+            block.dense_displacements()
+            blocks.append(block)
         c_idx, c_disp = [], []
 
     for raw in stdout.splitlines():
         line, s = raw.rstrip(), raw.strip()
         if m := _KVEC_RE.match(s):
-            _flush()
+            _finish_irrep()
             k_label, k_coords, irrep, atoms, superlat, mode = m.group(1), tuple(p.strip() for p in m.group(2).split(",")), "", [], [], ""
         elif m := _IRREP_RE.match(s):
-            _flush()
+            _finish_irrep()
             irrep, deg, superlat, atoms, mode = m.group(1), 1, [], [], ""
         elif m := _DEG_RE.match(s):
             deg = int(m.group(1))
-        elif _NMODES_RE.match(s):
-            continue
+        elif m := _NMODES_RE.match(s):
+            if expected is not None:
+                raise ValueError("Duplicate SMODES mode count")
+            expected = int(m.group(1))
         elif s.lower().startswith("vectors defining superlattice"):
             superlat, mode = [], "lat"
         elif s.lower().startswith("atom") and "position" in s.lower():
@@ -242,6 +243,8 @@ def parse_smodes_mode_blocks(stdout: str) -> list[SmodesModeBlock]:
         elif mode == "atoms":
             if m := _ATOM_POS_RE.match(line):
                 atoms.append(SmodesAtom(int(m.group(1)), m.group(2), np.array([float(m.group(i)) for i in range(3, 6)], dtype=float)))
+            elif s and s[0].isdigit():
+                raise ValueError("Invalid SMODES numeric atom row")
             elif s.startswith(("*", "Irrep")):
                 mode = ""
         elif mode == "modes":
@@ -250,10 +253,14 @@ def parse_smodes_mode_blocks(stdout: str) -> list[SmodesModeBlock]:
             elif ("displacement" in s and "atom" in s) or s.lower().startswith("the following include"):
                 continue
             elif m := _ATOM_POS_RE.match(line):
+                if not any(a.index == int(m.group(1)) and a.species == m.group(2) for a in atoms):
+                    raise ValueError("Inconsistent SMODES atom identity")
                 c_idx.append(int(m.group(1)))
                 c_disp.append([float(m.group(i)) for i in range(3, 6)])
+            elif s and s[0].isdigit():
+                raise ValueError("Invalid SMODES numeric atom row")
             elif s.startswith(("*", "Irrep")):
                 _flush()
                 mode = ""
-    _flush()
+    _finish_irrep()
     return blocks

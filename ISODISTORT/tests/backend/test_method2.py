@@ -2543,7 +2543,22 @@ def test_symbolic_point_alignment_handles_permutation_and_gamma_integer_shifts()
         shifted_reference, equivalent, np.eye(3)
     ).matched
 
-def test_non_gamma_exact_common_rows_prove_nondiagonal_whole_space_match():
+def test_full_rank_intersection_cannot_override_inconsistent_transported_rows():
+    gamma = ("0", "0", "0")
+    points = [("x", "0", "0"), ("0", "y", "0")]
+    shifted = [points[0], ("1", "y", "0")]
+    x, y, z = np.eye(3)
+    ref = [_mode(points, [x, y], k_coordinates=gamma)]
+    for last, expected in [(y, True), (z, False)]:
+        candidate = [_mode(shifted, [x, last], k_coordinates=gamma)]
+        selected, diagnostic = _select_verified_microscopic_modes(
+            Structure(Lattice.cubic(4), ["O"], [[0, 0, 0]]), ref, candidate, parent_sg=139,
+        )
+        assert next(iter(diagnostic.values())).matched == expected
+        assert selected[0].mode_identity.status == ("verified" if expected else "unresolved")
+
+
+def test_non_gamma_full_rank_intersection_requires_all_supplied_rows():
     reference_points = [
         ("x", "0", "z"),
         ("y", "0", "z"),
@@ -2577,12 +2592,14 @@ def test_non_gamma_exact_common_rows_prove_nondiagonal_whole_space_match():
         ),
     ]
 
-    validation = validate_symbolic_mode_subspaces(
-        reference, candidate, np.eye(3)
-    )
-
-    assert validation.matched
-    assert validation.reference_rank == validation.candidate_rank == 2
+    # The known third row cannot be discarded just because rows 1 and 2
+    # determine an invertible change of basis. A genuinely sparse table can.
+    with pytest.raises(ValueError, match="non-injectively"):
+        validate_symbolic_mode_subspaces(reference, candidate, np.eye(3))
+    sparse = [_mode(candidate_points[:2], [tuple(b.displacements[0]) for b in mode.bush_modes[:2]],
+                    site_irrep=mode.site_irrep) for mode in candidate]
+    validation = validate_symbolic_mode_subspaces(reference, sparse, np.eye(3))
+    assert validation.matched and validation.reference_rank == validation.candidate_rank == 2
 
 def test_non_gamma_rank_losing_common_rows_still_require_phase_proof():
     reference_points = [("x", "0", "z"), ("y", "0", "z")]
@@ -3381,6 +3398,33 @@ def test_folding_candidates_keep_compatible_rotated_star_arm():
         for item in dt_thirds
     )
 
+def test_folding_counts_real_characters_in_primitive_coordinates():
+    # F -> P, B = 2I. The 64 half-grid vectors modulo 2 represent 32
+    # characters (also quotient by (1,1,1)); compare their ± orbits.
+    points = [tuple(Fraction(int(x), 2) for x in v) for v in np.ndindex(4, 4, 4)]
+    kpoints = [_kp(f"test{i}", list(map(str, v))) for i, v in enumerate(points)]
+    folded = folding_k_candidates(225, kpoints, 2 * np.eye(3), None, nmod=0)
+
+    def key(k):
+        x, y, z = k
+        return min(tuple((s * v / 2) % 1 for v in (x+y, y+z, z+x)) for s in (1, -1))
+
+    expected = {key(k) for k in points}
+    assert len(expected) == len(folded) == 20
+    assert {key(item.active_coords) for item in folded} == expected
+
+
+@pytest.mark.parametrize("nmod", [1, 2, 3])
+def test_harmonics_follow_active_arm_in_both_directions(nmod):
+    dt = _kp("DT", ["0", "b", "0"], special=False, parameters=["b"])
+    q = _KCandidate("Y", np.array([1/3, 1/2, 0.]), ["1/3"], ("1/3", "1/2", "0"))
+    folded = folding_k_candidates(123, [dt], np.diag([3, 2, 1]), q, nmod)
+    assert any(np.allclose(np.abs(item.active_coords), [1/3, 0, 0], atol=1e-12, rtol=0) for item in folded)
+    q = _KCandidate("DT", np.array([0., 1/3, 0.]), ["1/3"], ("0", "1/3", "0"))
+    folded = folding_k_candidates(123, [dt], np.diag([3, 3, 1]), q, nmod)
+    assert folded and all(abs(item.active_coords[0]) < 1e-12 for item in folded)
+
+
 def test_rotated_star_arm_keeps_physical_k_for_phase_generation():
     """The website representative must not replace a rotated arm's phase k."""
     parent = Structure(Lattice.cubic(4.0), ["O"], [[0, 0, 0]])
@@ -3415,12 +3459,13 @@ def test_rotated_star_arm_keeps_physical_k_for_phase_generation():
     assert blocks[0].k_coords == ("0", "1/3", "0")
     assert blocks[0].active_k_coords == ("1/3", "0", "0")
 
-def test_smodes_mapping_rejects_an_uncovered_child_atom():
+@pytest.mark.parametrize("fraction", [0.1, 0.5])
+def test_smodes_mapping_rejects_an_uncovered_child_atom(fraction):
     """An unmatched row must not be emitted as a genuine zero displacement."""
     child = Structure(
         Lattice.cubic(10.0),
         ["Fe", "Fe"],
-        [[0.0, 0.0, 0.0], [0.5, 0.0, 0.0]],
+        [[0.0, 0.0, 0.0], [fraction, 0.0, 0.0]],
     )
     incomplete = SmodesModeBlock(
         irrep="X1",
@@ -3434,6 +3479,9 @@ def test_smodes_mapping_rejects_an_uncovered_child_atom():
     )
 
     assert _map_smodes_block_to_supercell(incomplete, child) is None
+    # A real repetition of the source lattice is admissible.
+    repeated = Structure(Lattice.orthorhombic(20, 10, 10), ["Fe", "Fe"], [[0, 0, 0], [.5, 0, 0]])
+    assert np.allclose(_map_smodes_block_to_supercell(incomplete, repeated), [[.05, 0, 0]] * 2)
 
 def test_smodes_mapping_preserves_a_covered_zero_displacement_atom():
     """Coverage is positional; a symmetry-required zero vector remains valid."""
@@ -3560,3 +3608,127 @@ def test_translation_orbit_bfs_recovers_body_centered_sublattice_for_multiarm_wa
     all_vecs = np.vstack([seed.ravel()] + [p.ravel() for p in partners])
     assert np.linalg.matrix_rank(all_vecs, tol=1e-6) == 4
     assert any(np.max(np.abs(p[1::2])) > 0.5 for p in partners)
+
+
+def test_reynolds_requires_composition_even_for_unique_site_permutations():
+    lattice = Lattice.hexagonal(1, 2)
+    structure = Structure(lattice, ["O", "O"], [[.009, 0, 0], [-.009, 0, 0]])
+    rotation = np.array([[0, -1, 0], [1, -1, 0], [0, 0, 1]])
+    ops = [SymmOp.from_rotation_and_translation(np.linalg.matrix_power(rotation, n)) for n in range(3)]
+    disp = np.array([[0., 0., 1.], [0., 0., -1.]])
+    assert _project_invariant(disp, structure, ops, atol=.01) is None
+    exact = Structure(lattice, ["O"] * 3, [[.2, 0, 0], [0, .2, 0], [-.2, -.2, 0]])
+    v = np.arange(9.).reshape(3, 3)
+    projected = _project_invariant(v, exact, ops, atol=.01)
+    assert projected is not None
+    assert np.allclose(_project_invariant(projected, exact, ops, atol=.01), projected)
+    assert _project_invariant(v, exact, ops[:2], atol=.01) is None
+    assert _project_invariant(v, exact, [ops[0], ops[0], *ops[1:]], atol=.01) is None
+
+
+def test_reynolds_respects_centering_and_lattice_translation():
+    structure = Structure(Lattice.cubic(5.), ["O"] * 2, [[0, 0, 0], [.5, .5, .5]])
+    ops = [SymmOp.from_rotation_and_translation(np.eye(3), [t]*3) for t in (0., .5)]
+    disp = np.array([[0., 0., 1.], [0., 0., 3.]])
+    assert np.allclose(_project_invariant(disp, structure, ops), [[0., 0., 2.]]*2)
+
+
+def test_primary_candidate_validates_the_activated_real_arm():
+    subgroup = SubgroupInfo(1, 1, k_point_label="DT", k_coordinates=["0", "1/3", "0"],
+                            k_parameters=["1/3"], k_active_raw=" (1/3,0,0)")
+    primary = superspace_module._primary_candidate(subgroup, 123, nmod=1)
+    assert np.allclose(primary.active_coords, [1/3, 0, 0])
+    for raw in ("(1/4,0,0)", "(0,1/3,0),(1/3,0,0)", "(1/3,0,0)truncated"):
+        subgroup.k_active_raw = raw
+        with pytest.raises(ValueError, match="active"):
+            superspace_module._primary_candidate(subgroup, 123, nmod=1)
+
+
+def test_smodes_rejects_missing_lattice_and_inconsistent_atom_identity():
+    sample = _SAMPLE.read_text(encoding="utf-8")
+    broken = sample.replace("Vectors defining superlattice", "missing", 1)
+    with pytest.raises(ValueError, match="lattice"):
+        parse_smodes_mode_blocks(broken)
+    block = parse_smodes_mode_blocks(sample)[0]
+    block.atom_indices[0] = 999
+    with pytest.raises(ValueError, match="atom"):
+        block.dense_displacements()
+
+
+def test_smodes_missing_activity_is_unknown_and_never_cached(monkeypatch):
+    wrapper = object.__new__(superspace_module.SmodesWrapper)
+    wrapper.binary = "smodes"
+    wrapper._single_k_block_cache = {}
+    structure = Structure(Lattice.cubic(4), ["O"], [[0, 0, 0]])
+    responses = iter(["incomplete output", "k vector GM = (0,0,0)\nTotal number of modes: 0\nEnd of output\n"])
+    monkeypatch.setattr(wrapper, "run_stdin", lambda *_: next(responses))
+    assert wrapper.active_irreps(structure, 1, [], "GM") is None
+    assert wrapper.active_irreps(structure, 1, [], "GM") == set()
+
+
+@pytest.mark.parametrize("number", [0, 231])
+def test_invalid_space_groups_cannot_supply_a_fake_identity(number):
+    with pytest.raises(ValueError, match="Unknown parent space group"):
+        superspace_module._parent_space_group_ops(number)
+    with pytest.raises(ValueError, match="Unknown child space group"):
+        superspace_module._standard_child_ops(number)
+
+
+def test_rotated_arms_can_generate_the_same_finite_cyclic_group():
+    subgroup = SubgroupInfo(1, 1, k_point_label="GEN", k_coordinates=["1/5", "2/5", "0"],
+                            k_active_raw=" (1/5,2/5,0),(-2/5,1/5,0)")
+    primary = superspace_module._primary_candidate(subgroup, 123, nmod=1)
+    assert _harmonic_order(np.array([-2/5, 1/5, 0]), primary.active_coords, parent_sg=123) == 3
+    subgroup.k_active_raw = "(1/5,2/5,0),(2/5,4/5,1/2)"
+    with pytest.raises(ValueError, match="active"):
+        superspace_module._primary_candidate(subgroup, 123, nmod=1)
+
+
+def test_smodes_frame_covariance_of_positions_lattice_and_displacements():
+    raw = parse_smodes_mode_blocks(_SAMPLE.read_text(encoding="utf-8"))[0]
+    # A Cartesian oblique rotation changes all three axes.
+    angle = np.deg2rad(5.)
+    c, s = np.cos(angle), np.sin(angle)
+    turn = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
+    base = Structure(raw.superlattice_cart, [a.species for a in raw.atoms],
+                     [a.cart for a in raw.atoms], coords_are_cartesian=True)
+    rotated = Structure(raw.superlattice_cart @ turn, [a.species for a in raw.atoms], base.frac_coords)
+    stub = SimpleNamespace(compute_mode_blocks=lambda *_: [raw])
+    gamma = _KCandidate("GM", np.zeros(3), None, ("0", "0", "0"))
+    expected = _map_smodes_block_to_supercell(raw, base)
+    assert expected is not None
+    block, = _collect_smodes_blocks(stub, rotated, 123, [], [(gamma, ("GM", None))])
+    got = _map_smodes_block_to_supercell(block, rotated)
+    assert got is not None
+    np.testing.assert_allclose(got, expected, atol=2e-15, rtol=0)
+    np.testing.assert_allclose(block.superlattice_cart, rotated.lattice.matrix, atol=2e-14, rtol=0)
+
+
+def test_smodes_inconsistent_counts_or_nonfinite_rows_do_not_enter_cache(monkeypatch):
+    wrapper = object.__new__(superspace_module.SmodesWrapper)
+    wrapper.binary = "smodes"
+    wrapper._single_k_block_cache = {}
+    structure = Structure(Lattice.cubic(4), ["O"], [[0, 0, 0]])
+    sample = _SAMPLE.read_text(encoding="utf-8").split("k vector Z")[0] + "End of output\n"
+    swapped = sample.replace("modes:   3", "modes:   2", 1).replace("modes:   1", "modes:   2", 1)
+    invalid = sample.replace("  2   Cu     0.00000   0.00000   1.00000", "  2   Cu   0 NaN 1", 1)
+    partial = sample.split("Irrep GM4-")[0].splitlines()
+    partial = "\n".join(partial[:-2])
+    responses = iter([swapped, invalid, partial, sample])
+    monkeypatch.setattr(wrapper, "run_stdin", lambda *_: next(responses))
+    for _ in range(3):
+        assert wrapper.active_irreps(structure, 123, [], "GM") is None
+        assert wrapper._single_k_block_cache == {}
+    assert wrapper.active_irreps(structure, 123, [], "GM") == {"GM3-", "GM4-", "GM5-"}
+
+
+def test_crystal_combination_inversion_must_preserve_complete_occupation():
+    from backend.method2.superspace import _displacement_actions
+    from pymatgen.core import Lattice, Structure
+    from pymatgen.core.operations import SymmOp
+
+    ops = [SymmOp.from_xyz_str(x) for x in ("x,y,z", "-x,-y,-z")]
+    a, b = {"Na": .5004, "K": .4996}, {"Na": .4996, "K": .5004}
+    for other, valid in ((a, True), (b, False)):
+        s = Structure(Lattice.cubic(4), [a, other], [[.2]*3, [.8]*3])
+        assert (_displacement_actions(s, ops, require_group=True) is not None) == valid

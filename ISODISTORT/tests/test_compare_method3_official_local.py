@@ -1148,3 +1148,20 @@ def test_comparison_cli_accept_provisional_flag_is_narrow(monkeypatch) -> None:
 
     report["summary"]["skipped_no_unique_official_result_count"] = 1
     assert comparison_module.main(["--accept-provisional"]) == 2
+
+
+def test_literature_readiness_counts_target_translations_over_normal_core():
+    item = _exact_fixed_space_item()
+    identity = AffineOperation(identity_matrix(), (Fraction(0),) * 3)
+    item.coupled_witness = replace(item.coupled_witness, quotient_order=16,
+                                   target_subgroup_order=2, target_translation_index=2,
+                                   domain_operations=(identity, identity))
+    current = comparison_module._route_readiness(item)
+    assert current["ready"] and current["target_translation_index"] == 2
+    assert len(current["domain_operations"]) == 2
+    for invalid in (0, True, 3):
+        item.coupled_witness = replace(item.coupled_witness, target_translation_index=invalid)
+        assert not comparison_module._route_readiness(item)["ready"]
+    item.coupled_witness = replace(item.coupled_witness, target_translation_index=2,
+                                   domain_operations=(identity,))
+    assert not comparison_module._route_readiness(item)["ready"]

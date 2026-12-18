@@ -324,6 +324,7 @@ class Method3ResultItem:
     coupled_witness: CoupledRouteWitness | None = None
     feasibility_status: str | None = None
     fixed_space_dimension: int | None = None
+    conjugacy_class: int | None = None  # local to one search, absent for unverified/diagnostic rows
 
     @property
     def route_resolution(self) -> str:
@@ -332,6 +333,26 @@ class Method3ResultItem:
     @property
     def embedding_id(self) -> str | None:
         return self.subgroup.method3_embedding_id
+
+
+def distinct_method3_products(items: Sequence[Method3ResultItem]) -> list[Method3ResultItem]:
+    """Keep distinct active routes with their own verified bases and origins."""
+    seen, selected = set(), []
+    for item in items:
+        index = getattr(item, "conjugacy_class", None)
+        if index is not None:
+            routes = item.routes or (item.coupled_witness.components if item.coupled_witness else ())
+            signatures = frozenset(
+                (r.irrep_label, r.k_point_label, tuple(map(str, r.k_parameters or ())),
+                 tuple(map(str, r.k_coordinates or ())), r.opd_symbol, r.opd_dir_raw)
+                for r in routes)
+            key = index, item.route_resolution, signatures
+            if key in seen:
+                continue
+            seen.add(key)
+        item.subgroup.index = len(selected)
+        selected.append(item)
+    return selected
 
 
 def _legacy_subgroup_key(sg: SubgroupInfo) -> tuple:
@@ -509,12 +530,13 @@ class Method3Solver:
 
             if res not in {"known_single_ir", "exact_fixed_space"} and not query.include_affine_only_diagnostics:
                 continue
-            if (
-                not query.include_affine_only_diagnostics
-                and model is not None and parent_model is not None
-                and any(affine_equivalence(model, ex, parent_model, allow_parent_conjugacy=True) is not None for ex in product_models)
-            ):
-                continue
+            conjugacy_class = None
+            if not query.include_affine_only_diagnostics and model is not None and parent_model is not None:
+                conjugacy_class = next((i for i, ex in enumerate(product_models)
+                                        if affine_equivalence(model, ex, parent_model, allow_parent_conjugacy=True) is not None),
+                                       len(product_models))
+                if conjugacy_class == len(product_models):
+                    product_models.append(model)
             sg.index = len(result)
             sg.method3_route_resolution = res
             sg.method3_embedding_id = (
@@ -525,13 +547,11 @@ class Method3Solver:
             result.append(Method3ResultItem(
                 subgroup=sg, point_group=_space_group_to_point_group(sg.space_group_number),
                 basis=[list(r) for r in (sg.basis_vectors or [])], routes=embedding_routes[idx],
-                affine_embedding=model, coupled_witness=witness,
+                affine_embedding=model, coupled_witness=witness, conjugacy_class=conjugacy_class,
                 feasibility_status=(diag.status if diag is not None else None),
                 fixed_space_dimension=(fs.fixed_dimension if fs is not None and hasattr(fs, "fixed_dimension") else None),
             ))
-            if model is not None:
-                product_models.append(model)
-        return result
+        return distinct_method3_products(result)
 
     def _method3_parametric_subgroups(
         self, parent_sg: int, selected_primitive, parent_primitive, distortion_types,

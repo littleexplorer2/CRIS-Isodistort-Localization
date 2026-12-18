@@ -22,7 +22,9 @@ from collections.abc import Sequence
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
-from backend.utils.lattice import rational_rref
+from backend.utils.lattice import centering_primitive_matrix, rational_rref, wavevector_translation_phases
+from backend.utils.opd_format import reciprocal_point_rotations
+from backend.utils.schoenflies import hm_symbol
 from backend.utils.text_parser import k_coordinate_parameters, parse_affine_coordinate
 
 if TYPE_CHECKING:
@@ -123,12 +125,74 @@ def official_kparams_to_iso(parent_sg: int,
     return converted
 
 
-def iso_star_coordinates(point: KPointInfo, values: Sequence[str] | None) -> tuple[tuple[str, ...], ...]:
-    """Evaluate every arm with the same ordered ISO variables, including offsets."""
+def iso_star_coordinates(
+    point: KPointInfo, values: Sequence[str] | None, *, parent_sg: int | None = None,
+) -> tuple[tuple[str, ...], ...]:
+    """Evaluate the declared arms and optionally certify their real-star stratum."""
     if len(point.parameters) != len(values or ()):
         raise ValueError("ISO k parameter count does not match the wavevector")
-    return tuple(tuple(str(Fraction(_substitute_k_component(c, point.parameters, values or ())))
-                       for c in arm) for arm in (point.star or (point.coordinates,)))
+    arms = point.star or (point.coordinates,)
+    result = tuple(tuple(str(Fraction(_substitute_k_component(c, point.parameters, values or ())))
+                         for c in arm) for arm in arms)
+    if parent_sg is not None and point.parameters:
+        _check_star_specialization(point, arms, result, parent_sg)
+    return result
+
+
+def _check_star_specialization(
+    point: KPointInfo, templates: Sequence[Sequence[str]], arms: Sequence[Sequence[str]], parent_sg: int,
+) -> None:
+    """Detect collisions of distinct affine translation characters, including -k.
+
+    In primitive direct coordinates only the constant phase is defined mod 1.
+    Slopes are exact, since the free parameters are continuous. A partner
+    already present in the symbolic star must not cause a false collision.
+    """
+    translations = centering_primitive_matrix(hm_symbol(parent_sg)[0])
+
+    def coefficients(template):
+        columns = []
+        for component in template:
+            affine = parse_affine_coordinate(component, point.parameters)
+            if affine is None:
+                raise ValueError(f"Unsupported ISO wavevector expression: {component!r}")
+            slopes, offset = affine
+            columns.append((*slopes, offset))
+        return tuple(zip(*columns, strict=True))
+
+    def phase_key(vector):
+        return tuple(x % 1 for x in wavevector_translation_phases(vector, translations))
+
+    def family(vectors):
+        # The primitive change of basis is nonsingular, so the slopes may
+        # be compared in conventional coordinates without a modulo reduction.
+        return (*vectors[:-1], phase_key(vectors[-1]))
+
+    declared = set()
+    seen = {}
+    for template, arm in zip(templates, arms, strict=True):
+        vectors = coefficients(template)
+        declared.add(family(vectors))
+        phases = phase_key(arm)
+        for sign in (1, -1):
+            key = tuple((sign * x) % 1 for x in phases)
+            signature = family(tuple(tuple(sign*x for x in v) for v in vectors))
+            if seen.setdefault(key, signature) != signature:
+                raise ValueError(
+                    f"The parameters specialize the {point.label} star. "
+                    "Select the corresponding special point or line before choosing an irrep."
+                )
+
+    # An intact-looking prefix of a wrapped STAR line can hide a collision.
+    # Check the spatial orbit before adding signs; ISO lists only spatial arms.
+    representative = coefficients(point.coordinates)
+    expected = set()
+    for rotation in reciprocal_point_rotations(parent_sg):
+        image = tuple(tuple(sum(a*b for a, b in zip(row, v, strict=True)) for row in rotation)
+                      for v in representative)
+        expected.add(family(image))
+    if declared != expected or len(declared) != len(templates):
+        raise ValueError(f"ISO STAR is incomplete or inconsistent for {point.label}")
 
 
 def official_special_k_coords(

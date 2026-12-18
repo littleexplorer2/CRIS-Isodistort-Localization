@@ -1,7 +1,7 @@
 """Recover ISODISTORT homogeneous strain from parent and daughter metrics.
 
 Let ``P`` contain parent direct-lattice vectors as rows and ``B`` be a child
-basis in parent fractional coordinates. ISODISTORT's symmetric parent-basis
+basis in parent fractional coordinates. The local symmetric parent-basis
 multiplier is ``M = I + E``. With column basis ``C=P.T`` it acts on the right,
 ``C -> C @ M``; in the row convention used by pymatgen it acts on the left,
 ``P -> M @ P``. The child lattice is therefore ``B @ M @ P`` up to an
@@ -92,26 +92,17 @@ def _matrix3(values: object, description: str) -> np.ndarray:
     return matrix
 
 
-def _positive_symmetric_sqrt(matrix: np.ndarray, description: str) -> np.ndarray:
-    symmetric = (matrix + matrix.T) / 2.0
-    values, vectors = np.linalg.eigh(symmetric)
-    scale = max(float(np.max(np.abs(values))), 1.0)
-    cutoff = np.finfo(float).eps * scale * 128.0
-    if float(np.min(values)) <= cutoff:
-        raise ValueError(f"{description} must be symmetric positive definite")
-    return (vectors * np.sqrt(values)) @ vectors.T
-
-
 def decompose_homogeneous_strain(
     parent_lattice: object,
     parent_to_child_basis: object,
     distorted_child_lattice: object,
 ) -> HomogeneousStrainResult:
-    """Recover the official applied parent-basis strain from a daughter cell.
+    """Recover the applied parent-basis strain under the local SPD convention.
 
     ``distorted_child_lattice`` may have any rigid Cartesian orientation. Only
-    its row metric is used. The returned engineering ``q`` is the physical
-    normalized-vector sum ``sum(amplitude_i * q_unit_i)``. Official CIF
+    its row metric is used. Engineering ``q`` describes M-I, which need not lie
+    in a linearized strain basis. When it does, its normalized-vector
+    sum is ``sum(amplitude_i * q_unit_i)``. Official CIF
     ``_iso_strain_value`` rows instead use the raw-coordinate sum
     ``sum(amplitude_i * q_raw_i)``; those are intentionally separate fields in
     the export contract.
@@ -120,38 +111,44 @@ def decompose_homogeneous_strain(
     parent = _matrix3(parent_lattice, "parent lattice")
     basis = _matrix3(parent_to_child_basis, "parent-to-child basis")
     distorted = _matrix3(distorted_child_lattice, "distorted child lattice")
-    if abs(float(np.linalg.det(parent))) <= np.finfo(float).eps:
+    parent_sign = np.linalg.slogdet(parent)[0]
+    basis_sign = np.linalg.slogdet(basis)[0]
+    distorted_sign = np.linalg.slogdet(distorted)[0]
+    if not parent_sign:
         raise ValueError("parent lattice must be nonsingular")
-    if abs(float(np.linalg.det(basis))) <= np.finfo(float).eps:
+    if not basis_sign:
         raise ValueError("parent-to-child basis must be nonsingular")
-    if abs(float(np.linalg.det(distorted))) <= np.finfo(float).eps:
+    if not distorted_sign:
         raise ValueError("distorted child lattice must be nonsingular")
+    if distorted_sign != basis_sign * parent_sign:
+        raise ValueError("Opposite lattice handedness requires an explicit basis change before strain recovery")
 
-    parent_metric = parent @ parent.T
+    # F=M P Q and P^t F=(P^t M P)Q. The orthogonal polar factor is Q.
+    # Avoid the additional squaring of the condition number in the old
+    # square-root sandwich, which rejected unstrained skew lattice bases.
     distorted_metric = distorted @ distorted.T
-    basis_inverse = np.linalg.inv(basis)
-    strained_parent_metric = (
-        basis_inverse @ distorted_metric @ basis_inverse.T
-    )
-
-    parent_sqrt = _positive_symmetric_sqrt(parent_metric, "parent metric")
-    parent_inverse_sqrt = np.linalg.inv(parent_sqrt)
-    middle = parent_sqrt @ strained_parent_metric @ parent_sqrt
-    multiplier = (
-        parent_inverse_sqrt
-        @ _positive_symmetric_sqrt(middle, "transformed distorted metric")
-        @ parent_inverse_sqrt
-    )
+    aligned = np.linalg.solve(basis, distorted)
+    left, singular, right_t = np.linalg.svd(parent.T @ aligned)
+    if singular[-1] <= 128 * np.finfo(float).eps * singular[0]:
+        raise ValueError("strain polar factor is numerically unresolved")
+    unrotated = aligned @ (left @ right_t).T
+    multiplier = np.linalg.solve(parent.T, unrotated.T).T
     multiplier = (multiplier + multiplier.T) / 2.0
+    if not np.all(np.isfinite(multiplier)) or np.linalg.eigvalsh(multiplier)[0] <= 0:
+        raise ValueError("strain multiplier must be symmetric positive definite")
     strain_tensor = multiplier - np.eye(3)
     applied_q = tensor_to_engineering_voigt(strain_tensor)
 
     reconstructed_lattice = basis @ multiplier @ parent
     reconstructed_metric = reconstructed_lattice @ reconstructed_lattice.T
-    metric_scale = max(float(np.linalg.norm(distorted_metric)), 1.0)
+    metric_scale = float(np.linalg.norm(distorted_metric))
+    if not np.isfinite(metric_scale) or metric_scale == 0:
+        raise ValueError("distorted metric scale is outside floating-point range")
     residual = float(
         np.linalg.norm(reconstructed_metric - distorted_metric) / metric_scale
     )
+    if not np.isfinite(residual):
+        raise ValueError("strain reconstruction residual is not finite")
     return HomogeneousStrainResult(
         multiplier_parent_basis=multiplier,
         strain_tensor_parent_basis=strain_tensor,

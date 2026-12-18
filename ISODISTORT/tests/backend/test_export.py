@@ -4315,3 +4315,39 @@ def test_spglib_wyckoff_precheck_avoids_mismatched_hall_hang():
     res = cif_writer._spglib_wyckoff_letters(st, 127, orbit_types=[1, 1, 2, 2, 3, 3, 3, 3])
     assert res is None
     assert time.perf_counter() - t0 < 0.5
+
+
+def test_crystal_combination_indefinite_multiplier_cannot_be_exported():
+    spec = _p1_export_spec((-2., -2., 0., 0., 0., 0.))
+    with pytest.raises(ValueError, match="positive definite"):
+        render_cif(spec.structure, spec)
+
+
+def test_crystal_combination_cif_origin_and_mixed_occupancy_round_trip():
+    source = _p1_export_spec()
+    source.subgroup.origin = [.25, 0., 0.]
+    text = render_cif(source.structure, source)
+    assert "a,b,c;1/4,0,0" in text
+    back = CifParser.from_str(text).parse_structures(primitive=False)[0]
+    np.testing.assert_allclose(back.frac_coords, (source.structure.frac_coords - [.25, 0, 0]) % 1, atol=5.1e-6)
+    mixed = Structure(source.structure.lattice, [{"K": .4996, "Na": .5004}], [[.13, .27, .39]])
+    back = CifParser.from_str(render_cif(mixed)).parse_structures(primitive=False)[0]
+    assert len(back) == 1
+    assert back[0].species["Na"] == pytest.approx(.5004)
+    assert back[0].species["K"] == pytest.approx(.4996)
+
+
+@pytest.mark.parametrize("composition", [{"Fe2+": .4, "Fe3+": .6}, {"Fe2+": 1.}, {"Na": .5}])
+def test_crystal_combination_cif_retains_species_and_valence(composition):
+    source = Structure(Lattice.cubic(4.), [composition], [[.13, .27, .39]])
+    back = CifParser.from_str(render_cif(source)).parse_structures(primitive=False)[0]
+    assert len(back) == 1 and back[0].species == source[0].species
+
+
+@pytest.mark.parametrize("composition", [{"Na": .5}, {"Fe": .6, "Ni": .4}])
+@pytest.mark.parametrize("writer", [render_topas, render_isoviz])
+def test_crystal_combination_unsupported_partial_site_export(composition, writer):
+    spec = _p1_export_spec()
+    spec.structure = Structure(spec.structure.lattice, [composition], [[.13, .27, .39]])
+    with pytest.raises(ValueError, match="fully occupied"):
+        writer(spec)

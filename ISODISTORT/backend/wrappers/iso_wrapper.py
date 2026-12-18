@@ -577,7 +577,7 @@ class IsoWrapper(BaseWrapper):
                 self._require_open()
                 self._runtime_used = True
                 try:
-                    return self._ensure_iso_worker(eff_t).run(commands, timeout=eff_t)
+                    output = self._ensure_iso_worker(eff_t).run(commands, timeout=eff_t)
                 except subprocess.TimeoutExpired as exc:
                     self._iso_worker = None
                     terr = WrapperTimeoutError("iso", eff_t)
@@ -589,7 +589,17 @@ class IsoWrapper(BaseWrapper):
                 except WrapperRunError:
                     self._iso_worker = None
                     raise
-        return self.run_stdin(self.binary, self._session(commands), timeout=timeout)
+        else:
+            output = self.run_stdin(self.binary, self._session(commands), timeout=timeout)
+        # ISO may still print a generic table and exit normally after rejecting
+        # VALUE KVALUE. Never certify that table for the requested parameters.
+        # The optional generation prompt consumes our negative reply only
+        # on a cache miss. With a cached table it is a trailing extra command.
+        if commands.rstrip().upper().endswith("DISPLAY ISOTROPY\nN"):
+            output = re.sub(r"(?im)^[ \t]*\*+[ \t]*syntax error:[ \t]*N[ \t\r\n*]*\Z", "", output)
+        if error := re.search(r"(?im)^[ \t]*\**[ \t]*syntax\s+error\b[^\r\n]*", output):
+            raise OutputParseError("iso", error.group(0).strip())
+        return output
 
     @staticmethod
     def _embedding_commands(subgroup: SubgroupInfo) -> list[str]:
@@ -1053,26 +1063,37 @@ class IsoWrapper(BaseWrapper):
             cache[sg] = res
         return [KPointInfo(kp.label, list(kp.coordinates), list(kp.parameters), kp.is_special, kp.kovalev, kp.star) for kp in res]
 
+    def _resolved_star(self, parent_sg: int, k_point: str, values: Sequence[str] | None):
+        point = next((p for p in self.list_k_points(parent_sg) if p.label == k_point), None)
+        if point is None:
+            raise OutputParseError("iso", f"Missing coordinate template for {k_point}")
+        if values and not point.star:
+            raise OutputParseError("iso", f"Missing STAR column for {k_point}")
+        return point, iso_star_coordinates(point, values, parent_sg=parent_sg)
+
     def list_irreps(self, parent_sg: int, k_point: str, k_parameters: Sequence[str] | None = None) -> list[IrrepInfo]:
+        if k_parameters:
+            self._resolved_star(parent_sg, k_point, k_parameters)
         cmds = [f"VALUE PARENT {parent_sg}", f"VALUE KPOINT {k_point}"]
         if k_parameters:
             cmds.append(self._kvalue_command(k_parameters))
         cmds.extend(("SHOW IRREP", "SHOW DIMENSION", "SHOW ACTIVE", "DISPLAY IRREP"))
         stdout = self._run_session("\n".join(cmds) + "\n")
         try:
-            return [IrrepInfo(**row) for row in parse_irrep_table(stdout)]
+            return [IrrepInfo(**row) for row in parse_irrep_table(stdout, require_active=True)]
         except (ValueError, IndexError) as exc:
             raise OutputParseError("iso", f"解析不可约表示列表失败: {exc}") from exc
 
     @staticmethod
     def _kvalue_command(k_parameters: Sequence[str]) -> str:
-        vals = [str(v).strip() for v in k_parameters]
+        vals = [str(as_fraction(str(v).strip())) for v in k_parameters]
         return f"VALUE KVALUE {len(vals)},{','.join(vals)}"
 
     def list_subgroups(
         self, parent_sg: int, k_point: str, irrep_label: str, k_parameters: Sequence[str] | None = None,
         opd_symbol: str | None = None, start_index: int = 0, generate_if_missing: bool = False,
     ) -> list[SubgroupInfo]:
+        resolved = self._resolved_star(parent_sg, k_point, k_parameters) if k_parameters else None
         cmds = [f"VALUE PARENT {parent_sg}", f"VALUE KPOINT {k_point}", f"VALUE IRREP {irrep_label}"]
         if k_parameters:
             cmds.append(self._kvalue_command(k_parameters))
@@ -1102,10 +1123,7 @@ class IsoWrapper(BaseWrapper):
             rows = [r for r in rows if r["opd_symbol"] == opd_symbol]
         if not rows:
             return []
-        point = next((p for p in self.list_k_points(parent_sg) if p.label == k_point), None)
-        if point is None:
-            raise OutputParseError("iso", f"Missing coordinate template for {k_point}")
-        star = iso_star_coordinates(point, k_parameters)
+        point, star = resolved or self._resolved_star(parent_sg, k_point, k_parameters)
         kcoords = list(star[0])
         kparams = list(k_parameters) if k_parameters else []
         return [self._subgroup_from_row(r, index=start_index + i, k_point=k_point, irrep_label=irrep_label, k_parameters=kparams, k_coordinates=kcoords, parent_sg=parent_sg, iso_star=star if point.star else ()) for i, r in enumerate(rows)]

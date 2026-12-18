@@ -240,7 +240,7 @@ SPACE_GROUP_META: dict[int, tuple[str, str]] = {
 }
 
 
-def _hall_catalog() -> tuple[dict[int, str], dict[int, int]]:
+def _hall_catalog() -> tuple[dict[int, str], dict[int, int], dict[str, tuple[int, int]]]:
     """Map IT number → Hall setting. Prefer origin choice 2 (ISODISTORT default)."""
     cached = getattr(_hall_catalog, "_cache", None)
     if cached is not None:
@@ -248,12 +248,13 @@ def _hall_catalog() -> tuple[dict[int, str], dict[int, int]]:
     symbols: dict[int, str] = {}
     numbers: dict[int, int] = {}
     choices: dict[int, str] = {}
+    settings: dict[str, tuple[int, int]] = {}
     try:
         import warnings  # noqa: PLC0415 - optional spglib compatibility path
 
         from spglib import get_spacegroup_type  # noqa: PLC0415
     except ImportError:
-        empty: tuple[dict[int, str], dict[int, int]] = ({}, {})
+        empty = ({}, {}, {})
         _hall_catalog._cache = empty
         return empty
     for hall_n in range(1, 531):
@@ -263,6 +264,7 @@ def _hall_catalog() -> tuple[dict[int, str], dict[int, int]]:
         sg_n = int(info.number)
         choice = str(getattr(info, "choice", "") or "")
         hall_sym = f"{sg_n:03d}:{info.hall_symbol}"
+        settings.setdefault(" ".join(info.hall_symbol.split()), (hall_n, sg_n))
         if sg_n not in symbols:
             symbols[sg_n] = hall_sym
             numbers[sg_n] = hall_n
@@ -273,12 +275,21 @@ def _hall_catalog() -> tuple[dict[int, str], dict[int, int]]:
             symbols[sg_n] = hall_sym
             numbers[sg_n] = hall_n
             choices[sg_n] = choice
-    _hall_catalog._cache = (symbols, numbers)
-    return symbols, numbers
+    _hall_catalog._cache = (symbols, numbers, settings)
+    return symbols, numbers, settings
+
+
+def hall_from_symbol(symbol: str) -> tuple[int, int]:
+    """Resolve a specific Hall symbol without imposing the preferred origin."""
+    _, _, settings = _hall_catalog()
+    try:
+        return settings[" ".join(symbol.split())]
+    except KeyError as exc:
+        raise ValueError(f"unsupported Hall space group symbol {symbol!r}") from exc
 
 
 def hall_for_number(sg_number: int) -> tuple[int, str]:
-    symbols, numbers = _hall_catalog()
+    symbols, numbers, _ = _hall_catalog()
     return numbers.get(sg_number, 0), symbols.get(sg_number, f"{sg_number:03d}")
 
 

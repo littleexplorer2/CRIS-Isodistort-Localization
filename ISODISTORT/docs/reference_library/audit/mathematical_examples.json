@@ -17,5 +17,26 @@
   },
   "right_action_order": "Exact noncommuting counterexample checked with rational matrices.",
   "subspace_not_column_identity": "Equal projectors and different coordinates verified.",
+  "active_pullback": "Quarter turn, m=(1,0), shift=(0,1/4): m_new=(0,1), factor=-i.",
+  "fcc_real_classes": [
+    20,
+    8
+  ],
+  "nonrepresentation": "Two exchanges on the threefold orbit give a non-idempotent average.",
+  "fixed_strata_ranks": [
+    0,
+    2,
+    3
+  ],
+  "metric_mirror_offdiagonal": "-96*b**2",
+  "sheared_twofold_entry": "2*d",
+  "joint_distances_angstrom": [
+    "4/5",
+    "16/5"
+  ],
+  "tilt_branch_test": {
+    "tested": 729,
+    "feasible": 125
+  },
   "status": "passed_for_listed_examples"
 }

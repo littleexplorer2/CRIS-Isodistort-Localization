@@ -1,76 +1,40 @@
 # ISODISTORT 理论参考资料库
 
-本库为 CRIS 的科学计算提供可追踪的文献、数学合同和证明入口。初版书目检索于
-2026-10-15。2026-12-13 通过 Google Scholar 补查四种方法的依据，回读原文与官网帮助，
-核读范围和指纹见[证据说明](notes/METHODS_EVIDENCE_20261213.md)。检索摘要不作为证明。
+本库为 CRIS 科学计算提供可追踪的文献、数学合同与证明入口。检索摘要不作为证明；新增或修改证明须遵守仓库根 [AGENTS.md](../../../AGENTS.md) 第 3.4 节的跨文档符号与严谨性规范。
 
-## 两份论文
+## 1. 本地文献查询
 
-- **补充证明**：[LaTeX 源文件](latex/unsupported_algorithm_proofs.tex) ·
-  [阅读 PDF](latex/unsupported_algorithm_proofs.pdf)。讨论缺少直接实现依据的环节：
-  精确稳定子与有理见证、平移格与谐波、周期匹配、模式身份、斜晶格应变、
-  非公度微观模式构造和搜索完备性的条件。
-- **完整能力的理论框架**：[LaTeX 源文件](latex/isodistort_theoretical_foundations.tex) ·
-  [阅读 PDF](latex/isodistort_theoretical_foundations.pdf)。按官方帮助的能力范围解释
-  空间群、物理表示、Method 1–4、调制、幅度、畴、子群树、衍射、导出与精修；
-  包含定义、假设、定理、证明和参考文献。
+打开 [文献索引](文献索引.html)（另有 [表格版](文献索引.csv) 与 [筛选记录](audit/paper_search_20261218.json)），支持按作者、年份、DOI、晶体名或中文笔记筛选，并区分本地副本、逐页核读、直接相关缺文、会议摘要与待补项。离线查询依赖同级 `pdf/` 目录；第三方全文留在本机（Git 忽略），馆藏副本（`institutional_copy`）限个人研究使用，切勿对外发布。
 
-两份文档是项目技术论证，尚未经独立同行评审。它们证明明确假设下的数学合同，
-不声称形式化认证全部官网程序、外部二进制、表数据、GUI 或浮点容差分支。
-已发表分类算法作为带来源的前提；无法确定的官网约定和实现条件单独列出，
-不能用“主题已覆盖”代替“全部实现已验证”。
+## 2. 三篇证明论文与技术附录
 
-## 查找与审核
+三篇论文均为项目技术论证（未经独立同行评审），仅在显式列出的数学假设下成立，不替代外部二进制、数据库、GUI 或浮点容差分支的形式化认证：
 
-- [架构迁移合同与证明](notes/ARCHITECTURE_CONTRACTS_20261019.md)：行/列基、Seitz 共轭、GD 倒易变换反例、不可变模式快照、归一化适用域和事务/证据不变量。
-- [四种方法的勘误与功能表](notes/METHODS_EVIDENCE_20261213.md) 按 26 类能力说明公式、程序责任、精度及适用范围。
-- [四种导出格式](notes/EXPORT_FORMATS_20261213.md) 给出实测字段、关联键、单位、重建和拒绝条件。
-- [Lean 证明](audit/CrystalMethods.lean) 给出群作用、平移格与残差恒等式的可执行证明。
+- **理论框架**：[isodistort_theoretical_foundations.tex](latex/isodistort_theoretical_foundations.tex) · [PDF](latex/isodistort_theoretical_foundations.pdf) — 空间群、物理表示、Method 1–4、调制、幅度、畴、子群树、衍射与导出的统一推导。
+- **补充证明**：[unsupported_algorithm_proofs.tex](latex/unsupported_algorithm_proofs.tex) · [PDF](latex/unsupported_algorithm_proofs.pdf) — 精确稳定子与有理见证、平移格与谐波、周期匹配、模式身份、斜晶格应变、非公度微观模式与有界搜索完备性。
+- **分类、组合与完备性**：[crystal_distortion_completeness.tex](latex/crystal_distortion_completeness.tex) · [PDF](latex/crystal_distortion_completeness.pdf) — 对照 26 类能力合同，证明有限群受约束稳定子枚举、正定度量坐标，并分析非线性、非周期、随机场与逆问题可解条件。
+- **技术附录与 Lean 证明**：[technical_appendix.pdf](latex/technical_appendix.pdf) · [CrystalMethods.lean](audit/CrystalMethods.lean) — 汇编方法勘误、架构合同、Method 2 选样、四种导出格式与 Lean 4 代数证明。
 
-- [注释书目](notes/ANNOTATED_SOURCES.md)：逐条说明支持内容、实际核验材料及限制。
-- [能力覆盖清单](coverage.json)：26 个主题与来源、证明标签、本地模块的对应关系。
-- [信源和数学审核](audit/QUALITY_REVIEW.md)：来源取舍、冲突处理、未解决的证明义务。
-- [理论与代码审查](audit/THEORY_CODE_AUDIT.md)：实际反例、已修复路径、能力限制及
-  [逐项实现审查清单](audit/implementation_audit.json)；不将文献覆盖当作软件认证。
-- [书目主数据](sources.json)：50 条来源的唯一可编辑元数据。
-- [统一 BibTeX](latex/references.bib)：由主数据生成，两篇论文共用。
-- [检索记录](audit/search_log.json)、[下载清单与 SHA-256](audit/download_manifest.json)、
-  [当前文档检查结果](audit/validation.json)：分别记录发现、获取和验收证据。
+**跨文档符号约定**：正文默认列基 $A=(\bm a_1,\bm a_2,\bm a_3)$、列坐标 $x,k$、度量 $G=A^\T A$、左作用特征标 $\chi_k(t)=e^{-2\pi i k^\T t}$；局部对齐代码改用行基（$P=A^\T, B_{\mathrm{row}}=B_{\mathrm{col}}^\T$）或改用晶胞整数相位（相对位点绝对相位相差 $Qx_j$）之处均在节首显式标注。
 
-建议先读官方帮助与 Campbell 2006，再读 Stokes 1991、逆 Landau 2002、
-ISO-IR 2013 和超空间 2017；随后按需要读模式晶体学综述、磁超空间综述以及独立
-AMPLIMODES/spglib 方法。扫描 PDF、仅摘要、出版社入口与取得的正文节选在书目中分开标记。
+## 3. 核心文档与审计索引
 
-## 文件布局与获取边界
+- **主数据与映射**：[sources.json](sources.json)（唯一可编辑书目主数据）、[references.bib](latex/references.bib)（脚本生成）、[coverage.json](coverage.json)（26 类能力↔来源↔证明↔模块映射）。
+- **笔记与合同**：[ANNOTATED_SOURCES.md](notes/ANNOTATED_SOURCES.md)、[READING_20261218_LIBRARY.md](notes/READING_20261218_LIBRARY.md)、[METHODS_EVIDENCE_20261213.md](notes/METHODS_EVIDENCE_20261213.md)、[ARCHITECTURE_CONTRACTS_20261019.md](notes/ARCHITECTURE_CONTRACTS_20261019.md)、[EXPORT_FORMATS_20261213.md](notes/EXPORT_FORMATS_20261213.md)、[METHOD2_TARGETED_EVIDENCE_20261020.md](notes/METHOD2_TARGETED_EVIDENCE_20261020.md)。
+- **审计记录**：[THEORY_CODE_AUDIT.md](audit/THEORY_CODE_AUDIT.md) · [implementation_audit.json](audit/implementation_audit.json)、[QUALITY_REVIEW.md](audit/QUALITY_REVIEW.md)、[LIBRARY_RETRIEVAL_20261218.md](audit/LIBRARY_RETRIEVAL_20261218.md)、[author_coverage.csv](audit/author_coverage.csv)、[validation.json](audit/validation.json)、[download_manifest.json](audit/download_manifest.json)。历史轮次记录保留在 `audit/` 中供追溯。
 
-`pdf/` 保存合法公开获取的作者/机构 PDF，`snapshots/` 保存网页及抓取文本；
-`notes/` 保存注释，`latex/` 保存两篇论文、共享排版和书目，`audit/` 保存来源与审核证据。
-本次本地取得 26 份参考 PDF。其余来源保留权威链接及获取状态；403、证书错误或
-未取得全书正文都没有被标为下载成功，也没有绕过访问控制。
+建议阅读顺序：官方帮助与 `Campbell2006` → `Stokes1991`、`Hatch2002`、`Stokes2013`、`Stokes2017` → `PerezMato2010`、`Magnetic2012`、`Amplimodes2009`、`Spglib2024`。
 
-第三方全文、网页快照、提取文本、排版缓存和渲染图在 `.gitignore` 中按路径排除；
-它们仍在本地资料目录中。主数据、链接、注释、证明源文件、两份自写 PDF 和审核结果
-可纳入版本管理。从远程重新获取仓库时，用下列脚本恢复可公开取得的资料；
-同一 URL 内容可能更新，重新获取后的 SHA-256 必须复核。
+## 4. 复现与校验命令
 
-## 更新与复现
-
-从 CRIS 根目录运行；使用已有 `.venv`，不安装或重建项目环境：
+从 CRIS 根目录使用已有 `.venv` 运行（勿重建环境）：
 
 ```powershell
-.\.venv\Scripts\python.exe ISODISTORT/docs/reference_library/audit/acquire_sources.py
-# 也可只获取某些条目，例如 --ids Campbell2006 IsoIr
+.\.venv\Scripts\python.exe ISODISTORT/docs/reference_library/audit/acquire_sources.py   # 可用 --ids 限定条目
 .\.venv\Scripts\python.exe ISODISTORT/docs/reference_library/audit/build_catalogue.py
-& ISODISTORT/docs/reference_library/latex/build.ps1
+& ISODISTORT/docs/reference_library/latex/build.ps1                                     # 可用 -Latexmk 指定路径
 .\.venv\Scripts\python.exe ISODISTORT/docs/reference_library/audit/check_library.py
+.\.venv\Scripts\python.exe ISODISTORT/docs/reference_library/audit/check_mathematical_examples.py
 ```
 
-编译需要现有 TeX Live 的 `latexmk`、XeLaTeX、BibTeX 和 Fandol 中文字体。
-`build.ps1 -Latexmk 'D:\texlive\2026\bin\windows\latexmk.exe'` 可指定本机路径。
-PDF 提取/检查需要 `pdftotext` 和 `pdfinfo` 在 PATH 上；获取脚本对扫描件不伪造 OCR。
-数学例证检查另运行 `audit/check_mathematical_examples.py`，结果仅校验文中例证，
-不替代一般证明或 CRIS 科学回归。排版中间文件和 TeX 缓存均保存在本资料库内。
-
-新增计算或修改约定时，先更新相应来源/证明与 `coverage.json`，明确坐标、单位、
-输入域、列身份及不变量，再在原模块做实现和科学验收。未来验收必须使用当时的源码签名；
-本资料库中的源码定位摘要不是软件测试通过证据。
+编译依赖本机 TeX Live（`latexmk`、XeLaTeX、BibTeX 与 Fandol 中文字体），PDF 提取依赖 `pdftotext` 与 `pdfinfo`（不伪造扫描件 OCR）。新增或修改算法约定前须先同步本库证明与 `coverage.json`，再进行实现与科学验收。

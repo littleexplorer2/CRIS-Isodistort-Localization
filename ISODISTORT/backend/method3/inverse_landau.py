@@ -431,6 +431,69 @@ def analyze_fixed_space(representation: RationalRepresentation, subgroup: Iterab
     return FixedSpaceFeasibility(subgroup=canonical, projector=proj, fixed_basis=basis, pointwise_stabilizer=stab, is_reachable=reachable, obstruction=obstruction)
 
 
+@dataclass(frozen=True)
+class ConstrainedStabilizer:
+    """Generic stabilizer on the span of the listed independent vectors."""
+    subgroup: tuple[GroupElement, ...]
+    basis: tuple[RationalVectorN, ...]
+
+
+def enumerate_constrained_stabilizers(
+    representation: RationalRepresentation, constraints: MatrixInput = (), *, max_spaces: int,
+) -> tuple[ConstrainedStabilizer, ...]:
+    """All nonzero order-parameter stabilizers in ker(C), without conjugacy folding.
+
+    Intersect the constraint row space with each additional fixed-space
+    equation by stacking rows. Canonical RREF identifies duplicates. See
+    crystal_distortion_completeness.tex, sec:closure. The cap aborts the
+    entire request, so an incomplete traversal cannot look exhaustive.
+    """
+    if type(max_spaces) is not int or max_spaces < 1:
+        raise ValueError("max_spaces must be a positive integer")
+    n = representation.dimension
+    if any(len(row) != n for row in constraints):
+        raise ValueError("each constraint row must match the representation dimension")
+    # Read exact decimal or rational coefficients without tolerance snapping.
+    initial = tuple(tuple(Fraction(str(v)) for v in row) for row in constraints)
+    equations = tuple(tuple(tuple(v - int(i == j) for j, v in enumerate(row))
+                            for i, row in enumerate(m)) for m in representation.matrices)
+    spaces: list[tuple[RationalMatrixN, list[int]]] = []
+    seen: set[RationalMatrixN] = set()
+
+    def add(rows):
+        work, pivots = rational_rref(rows)
+        if len(pivots) == n:
+            return
+        key = tuple(map(tuple, work[:len(pivots)]))
+        if key in seen:
+            return
+        if len(seen) >= max_spaces:
+            raise RuntimeError("constrained stabilizer space limit reached, no partial result returned")
+        seen.add(key)
+        spaces.append((key, pivots))
+
+    add(initial)
+    results = []
+    # The list grows only when an intersection strictly drops in dimension.
+    for rows, pivots in spaces:
+        vectors = []
+        for free in range(n):
+            if free in pivots:
+                continue
+            v = [Fraction(0)] * n
+            v[free] = Fraction(1)
+            for row, pivot in zip(rows, pivots, strict=True):
+                v[pivot] = -row[free]
+            vectors.append(tuple(v))
+        basis = tuple(vectors)
+        subgroup = pointwise_stabilizer(representation, basis)
+        results.append(ConstrainedStabilizer(subgroup, basis))
+        for g, extra in zip(representation.group.elements, equations, strict=True):
+            if g not in subgroup:
+                add(rows + extra)
+    return tuple(results)
+
+
 def direct_sum_representations(representations: Sequence[RationalRepresentation], *, name: str = "coupled") -> RationalRepresentation:
     comps = tuple(representations)
     if not comps:
@@ -590,6 +653,7 @@ __all__ = [
     "ExactCharacterRepresentation", "FiniteGroup", "FixedSpaceFeasibility",
     "FixedSpaceFeasibilityAnalyzer", "FixedSpaceFeasibilitySummary", "GroupElement",
     "MatrixInput", "RationalMatrixN", "RationalRepresentation", "RationalVectorN",
+    "ConstrainedStabilizer", "enumerate_constrained_stabilizers",
     "analyze_fixed_space", "character_representation", "direct_sum_character_representations",
     "direct_sum_representations", "fixed_space_basis", "fixed_space_projector",
     "homogeneous_strain_representation", "pointwise_stabilizer", "polar_vector_representation",

@@ -136,6 +136,9 @@ MESSAGES: dict[str, str] = {
     'm4.robust': 'robust (reject assignments beyond threshold)',
     'm4.residualSummary': 'RMS residual {0} angstrom · max |residual component| {1} angstrom',
     'm4.strainSummary': 'Homogeneous strain ({0}): {1}',
+    'm4.finiteMetric': 'Finite metric coordinates only. No exact linear ISO strain amplitudes are available. {0}',
+    'm4.isoStrain': 'ISO strain amplitudes  {0}',
+    'm4.rawStrain': 'Sum in raw parent strain coordinates  {0}',
     'st.stopping': 'Stopping the server and releasing the port…',
     'st.srvDown': 'Cannot reach the server — it may have stopped. Close this page or rerun main_web.py.',
     'st.noSubs': 'No subgroups.',
@@ -145,6 +148,7 @@ MESSAGES: dict[str, str] = {
     'm1.orderParam': 'Order parameter:',
     'web.reading': 'Reading CIF file...',
     'web.done': 'Done.',
+    'web.unverifiedParent': 'Diagnostic only. FINDSYM could not verify the parent setting. Check the runtime and reload the parent CIF before searching or exporting.',
     'web.lattice': 'Lattice parameters:',
     'web.prefs': 'Default space-group preferences:',
     'dist.note': (

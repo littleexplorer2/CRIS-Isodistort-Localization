@@ -87,6 +87,7 @@ def test_stage_a_signature_covers_sources_config_parents_runtime_and_tolerances(
         package_root / "resources" / "config" / "settings.yaml": "config-v1",
         package_root / "backend" / "utils" / "lattice.py": "lattice-v1",
         package_root / "backend" / "input_cif" / "cif_io.py": "cif-reader-v1",
+        package_root / "backend" / "input_cif" / "_magnetic_setting.py": "basis-v1",
         package_root
         / "tests"
         / "method3_affine_equivalence.py": "affine-v1",
@@ -136,6 +137,7 @@ def test_stage_a_signature_covers_sources_config_parents_runtime_and_tolerances(
         (package_root / "resources" / "config" / "settings.yaml", "config-v2"),
         (package_root / "backend" / "utils" / "lattice.py", "lattice-v2"),
         (package_root / "backend" / "input_cif" / "cif_io.py", "cif-reader-v2"),
+        (package_root / "backend" / "input_cif" / "_magnetic_setting.py", "basis-v2"),
         (input_root / "Eu parent.cif", "eu-v2"),
         (input_root / "Nd parent.cif", "nd-v2"),
     ]

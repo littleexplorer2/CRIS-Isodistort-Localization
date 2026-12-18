@@ -1,0 +1,4675 @@
+{
+  "as_of": "2026-12-18",
+  "origins": {
+    "stokes": "https://physics.byu.edu/department/publications/stokes",
+    "campbell": "https://physics.byu.edu/department/publications/campbell",
+    "hatch": "https://physics.byu.edu/department/publications/hatch"
+  },
+  "references": "https://iso.byu.edu/references.php",
+  "openalex_authors": [
+    "A5018607267",
+    "A5110012964",
+    "A5000947850"
+  ],
+  "screening": "按 DOI、题名和原文版本核对。直接相关、相关应用、会议短记录、其他、重复分别保留。题名初筛有漏检可能。初检使用 CUHK 香港本部，续查加入深圳馆。",
+  "records": [
+    {
+      "key": "B001",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4410868073"
+      ],
+      "byuid": "12090",
+      "title": "Exploitation of pseudo-symmetry in the Cambridge Structural Database for molecular ferroelectric discovery",
+      "names": "Sam Y. Thompson, Harold T. Stokes, Branton J. Campbell, Elliot D. Goldberg, and John S. O. Evans",
+      "year": 2025,
+      "doi": "10.1039/d5ce00445d",
+      "cite": "CrystEngComm, (2025).",
+      "link": "https://pubs.rsc.org/ce/article/27/35/5803-5818/885261",
+      "holding": "CUHK 的 DOI 未命中，题名仅见新闻报道。深圳馆标示本校用户可获取全文。 另查 RSC 原刊入口，遇到独立的 SSO 登录，未取得可存档的 PDF。RSC 另需进入独立机构登录，自动审批未放行该步骤，访问状态未定。",
+      "holding_status": "not_matched"
+    },
+    {
+      "key": "B002",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4405472583"
+      ],
+      "byuid": "12061",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 EBSCO Academic Search Ultimate 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB002"
+    },
+    {
+      "key": "B003",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4402843928"
+      ],
+      "byuid": "12015",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本次取得深圳馆 EBSCO 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB003"
+    },
+    {
+      "key": "B004",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4283641533"
+      ],
+      "byuid": "7718",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 EBSCO Academic Search Ultimate 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB004"
+    },
+    {
+      "key": "B005",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4210314613"
+      ],
+      "byuid": "4679",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 EBSCO Academic Search Ultimate 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB005"
+    },
+    {
+      "key": "B006",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W3210974984"
+      ],
+      "byuid": "3646",
+      "suite": "2021 Campbell b.pdf",
+      "source_id": "IsoB006"
+    },
+    {
+      "key": "B007",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W3210119149"
+      ],
+      "byuid": "4665",
+      "suite": "2021 Campbell a.pdf",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。 早期仅查到片段。深圳馆题录命中，未显示可用全文。IUCr 直达入口需订阅，深圳馆 Wiley 按 DOI 精确检索为 Full Access，单项下载取得正文。已取得深圳馆 Wiley Online Library 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB007"
+    },
+    {
+      "key": "B008",
+      "scope": "adjacent",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2947674334"
+      ],
+      "byuid": "3272",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。 馆藏标记为开放获取，早期 ACS 原刊入口遇到验证页。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB008"
+    },
+    {
+      "key": "B009",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2890346010"
+      ],
+      "byuid": "3191",
+      "suite": "2018 Liu.pdf",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。 原书目用 room-temperature，按 ACS 原刊首页更正为 Above-Room-Temperature。深圳馆显示 Get PDF 入口。本次取得深圳馆链接至 ACS 原刊。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB009",
+      "original_title": "Understanding the behaviour of the room-temperature molecular ferroelectric 5,6-dichloro-2-methylbenzimidazole using symmetry adapted distortion mode analysis"
+    },
+    {
+      "key": "B010",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2888559047"
+      ],
+      "byuid": "3152",
+      "suite": "2018 Campbell.pdf",
+      "source_id": "Campbell2018"
+    },
+    {
+      "key": "B011",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2559347315"
+      ],
+      "byuid": "3030",
+      "suite": "2017 Stokes.pdf",
+      "source_id": "Stokes2017"
+    },
+    {
+      "key": "B012",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2524082192"
+      ],
+      "byuid": "2930",
+      "suite": "2016 Stokes.pdf",
+      "source_id": "Stokes2016"
+    },
+    {
+      "key": "B013",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2415137491"
+      ],
+      "byuid": "2906",
+      "suite": "2016 Lewis.pdf",
+      "source_id": "IsoB013"
+    },
+    {
+      "key": "B014",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2340733089"
+      ],
+      "byuid": "2768",
+      "suite": "2015 Campbell.pdf",
+      "source_id": "IsoB014"
+    },
+    {
+      "key": "B015",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2106225888"
+      ],
+      "byuid": "2543",
+      "suite": "2014 Mshumi.pdf",
+      "source_id": "IsoB015"
+    },
+    {
+      "key": "B016",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2011149289"
+      ],
+      "byuid": "2540",
+      "suite": "2014 Muller.pdf",
+      "source_id": "Muller2014"
+    },
+    {
+      "key": "B017",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2073689331"
+      ],
+      "byuid": "508",
+      "suite": "2013 Howard.pdf",
+      "source_id": "IsoB017"
+    },
+    {
+      "key": "B018",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W1977233473"
+      ],
+      "byuid": "509",
+      "suite": "2013 Stokes.pdf",
+      "source_id": "Stokes2013"
+    },
+    {
+      "key": "B019",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2058742631"
+      ],
+      "byuid": "932",
+      "title": "New developments in evolutionary structure prediction algorithm USPEX",
+      "names": "Andriy O. Lyakhov, Artem R. Oganov, Harold T. Stokes, and Qiang Zhu",
+      "year": 2013,
+      "doi": "10.1016/j.cpc.2012.12.009",
+      "cite": "Comput. Phys. Commun. 184 (4), 1172-1182 (2013).",
+      "link": "https://linkinghub.elsevier.com/retrieve/pii/S0010465512004055",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆显示其他在线选项。深圳馆 ScienceDirect 机构登录返回机构选择，文章入口出现人机验证。未判定为无馆藏。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B020",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2010799836"
+      ],
+      "byuid": "511",
+      "suite": "2013 van Smaalen.pdf",
+      "source_id": "Smaalen2013"
+    },
+    {
+      "key": "B021",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2134329894"
+      ],
+      "byuid": "662",
+      "source_id": "IsoB021"
+    },
+    {
+      "key": "B022",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2048748763"
+      ],
+      "byuid": "933",
+      "source_id": "IsoB022"
+    },
+    {
+      "key": "B023",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2005444444"
+      ],
+      "byuid": "515",
+      "suite": "2012 Kerman.pdf",
+      "source_id": "Kerman2012"
+    },
+    {
+      "key": "B024",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2787631021"
+      ],
+      "byuid": "934",
+      "source_id": "IsoB024"
+    },
+    {
+      "key": "B025",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1992328011"
+      ],
+      "byuid": "935",
+      "source_id": "IsoB025"
+    },
+    {
+      "key": "B026",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2046168242"
+      ],
+      "byuid": "517",
+      "suite": "2011 Stokes.pdf",
+      "source_id": "Stokes2011"
+    },
+    {
+      "key": "B027",
+      "scope": "direct",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1970348820"
+      ],
+      "byuid": "936",
+      "title": "First-principles calculation of kinetic barriers and metastability for the corundum-to-Rh2O3(II) transition in Al2O3",
+      "names": "Bin Xu, Harold Stokes, and Jianjun Dong",
+      "year": 2010,
+      "doi": "10.1088/0953-8984/22/31/315403",
+      "cite": "J. Phys.: Condens. Matter 22 (31), 315403 (2010).",
+      "link": "https://iopscience.iop.org/article/10.1088/0953-8984/22/31/315403",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆标示本校用户可获取全文。此次通过深圳馆查看 IOPscience 未获得对应文献下载权限，题录的全文提示不能代替原刊核实。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B028",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1975752830"
+      ],
+      "byuid": "937",
+      "title": "Self-consistent atomic deformation method for application of density functional theory",
+      "names": "L. L. Boyer, H. T. Stokes, M. M. Ossowski, and M. J. Mehl",
+      "year": 2008,
+      "doi": "10.1103/physrevb.78.045121",
+      "cite": "Phys. Rev. B 78 (4), 045121 (2008).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.78.045121"
+    },
+    {
+      "key": "B029",
+      "scope": "direct",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2007060407"
+      ],
+      "byuid": "938",
+      "source_id": "IsoB029"
+    },
+    {
+      "key": "B030",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "byuid": "1228",
+      "suite": "2007 Campbell.pdf",
+      "source_id": "Refinement2007"
+    },
+    {
+      "key": "B031",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2165186648"
+      ],
+      "byuid": "521",
+      "suite": "2007 Stokes.pdf",
+      "source_id": "Stokes2007"
+    },
+    {
+      "key": "B032",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2089650850"
+      ],
+      "byuid": "939",
+      "suite": "2007 Stokes b.pdf",
+      "source_id": "IsoB032"
+    },
+    {
+      "key": "B033",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2103279820"
+      ],
+      "byuid": "523",
+      "suite": "2006 Campbell.pdf",
+      "source_id": "Campbell2006"
+    },
+    {
+      "key": "B034",
+      "scope": "direct",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2040328677"
+      ],
+      "byuid": "940",
+      "title": "Resolving the controversies about the 'nearly cubic' and other phases of Sr1-xCaxTiO3 (0",
+      "names": "S. K. Mishra, R. Ranjan, D. Pandey, and H. T. Stokes",
+      "year": 2006,
+      "doi": "10.1088/0953-8984/18/6/006",
+      "cite": "J. Phys.: Condens. Matter 18 (6), 1885-1898 (2006).",
+      "link": "https://iopscience.iop.org/article/10.1088/0953-8984/18/6/006",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆标示本校用户可获取全文。此次通过深圳馆查看 IOPscience 未获得对应文献下载权限，题录的全文提示不能代替原刊核实。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B035",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2139097856"
+      ],
+      "byuid": "941",
+      "source_id": "IsoB035"
+    },
+    {
+      "key": "B036",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2032112791",
+        "https://openalex.org/W2603788070"
+      ],
+      "byuid": "942",
+      "suite": "2005 Hatch.pdf",
+      "source_id": "IsoB036"
+    },
+    {
+      "key": "B037",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2008121308"
+      ],
+      "byuid": "2340",
+      "suite": "2005 Stokes.pdf",
+      "source_id": "Findsym2005"
+    },
+    {
+      "key": "B038",
+      "scope": "direct",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1578113917"
+      ],
+      "byuid": "943",
+      "suite": "2005 Howard.pdf",
+      "source_id": "IsoB038"
+    },
+    {
+      "key": "B039",
+      "scope": "direct",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1965929052"
+      ],
+      "byuid": "944",
+      "suite": "2004 Howard.pdf",
+      "source_id": "IsoB039"
+    },
+    {
+      "key": "B040",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2038947073"
+      ],
+      "byuid": "945",
+      "source_id": "IsoB040"
+    },
+    {
+      "key": "B041",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2047182382"
+      ],
+      "byuid": "946",
+      "source_id": "IsoB041"
+    },
+    {
+      "key": "B042",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1895865515"
+      ],
+      "byuid": "947",
+      "source_id": "IsoB042"
+    },
+    {
+      "key": "B043",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1974846374"
+      ],
+      "byuid": "1591",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "not_matched",
+      "source_id": "IsoB043"
+    },
+    {
+      "key": "B044",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W7118599308"
+      ],
+      "byuid": "1593",
+      "holding": "CUHK 本次只找到 2003 年题名近似的期刊论文，与目标会议记录类型、题名和页码不符，未确认。深圳馆题录命中，未显示可用全文。深圳馆列 GROUP 24 会议录 The Bilbao Crystallographic Server，2003 年第 383–386 页。经深圳馆进入出版商在线阅读器，已读完整四页，未提供可保存的章节文件。",
+      "holding_status": "unconfirmed",
+      "source_id": "IsoB044"
+    },
+    {
+      "key": "B045",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2009914792"
+      ],
+      "byuid": "1877",
+      "suite": "2003 Hatch a.pdf",
+      "source_id": "Invariants2003"
+    },
+    {
+      "key": "B046",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2038529820"
+      ],
+      "byuid": "1878",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本次取得深圳馆 EBSCO 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB046"
+    },
+    {
+      "key": "B047",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2031254537"
+      ],
+      "byuid": "949",
+      "source_id": "IsoB047"
+    },
+    {
+      "key": "B048",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1979203563"
+      ],
+      "byuid": "1594",
+      "suite": "2002 Stokes c.pdf",
+      "source_id": "IsoB048"
+    },
+    {
+      "key": "B049",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2012490913"
+      ],
+      "byuid": "950",
+      "source_id": "IsoB049"
+    },
+    {
+      "key": "B050",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W36245734"
+      ],
+      "byuid": "952",
+      "source_id": "IsoB050"
+    },
+    {
+      "key": "B051",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2091542843"
+      ],
+      "byuid": "953",
+      "suite": "2002 Stokes b.pdf",
+      "source_id": "Reconstruct2002"
+    },
+    {
+      "key": "B052",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1974148920"
+      ],
+      "byuid": "954",
+      "source_id": "IsoB052"
+    },
+    {
+      "key": "B053",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2014486034"
+      ],
+      "byuid": "955",
+      "suite": "2002 Hatch a.pdf",
+      "source_id": "Hatch2002"
+    },
+    {
+      "key": "B054",
+      "scope": "adjacent",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2151024999"
+      ],
+      "byuid": "1596",
+      "source_id": "IsoB054"
+    },
+    {
+      "key": "B055",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2115958393"
+      ],
+      "byuid": "1876",
+      "suite": "2002 Hatch b.pdf",
+      "source_id": "COPL2002"
+    },
+    {
+      "key": "B056",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1990124949"
+      ],
+      "byuid": "956",
+      "source_id": "IsoB056"
+    },
+    {
+      "key": "B057",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2038633315"
+      ],
+      "byuid": "957",
+      "title": "Non-linear normal modes for systems with discrete symmetry",
+      "names": "George M. Chechin, Vladimir P. Sakhnenko, Harold T. Stokes, Anthony D. Smith†, and Dorian M. Hatch",
+      "year": 2000,
+      "doi": "10.1016/s0020-7462(99)00037-2",
+      "cite": "Int. J. Non-Linear Mech. 35 (3), 497-513 (2000).",
+      "link": "https://linkinghub.elsevier.com/retrieve/pii/S0020746299000372",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆题录命中，未显示可用全文。深圳馆 ScienceDirect 机构登录返回机构选择，文章入口出现人机验证。未判定为无馆藏。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B058",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2089463037"
+      ],
+      "byuid": "958",
+      "source_id": "IsoB058"
+    },
+    {
+      "key": "B059",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2070888618"
+      ],
+      "byuid": "959",
+      "source_id": "IsoB059"
+    },
+    {
+      "key": "B060",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "byuid": "1875",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆标示本校用户可获取全文。AIP 原刊核对 DOI 10.1063/1.1324475，卷 535，页 364–371。此前文件导出未成功。本轮已取得深圳馆 AIP Publishing 个人研究副本。",
+      "holding_status": "not_matched",
+      "source_id": "IsoB060"
+    },
+    {
+      "key": "B061",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1506173210"
+      ],
+      "byuid": "960",
+      "title": "Ab initio calculation of spin gap behavior in CaV4O9",
+      "names": "C. S. Hellberg, W. E. Pickett, L. L. Boyer, H. T. Stokes, and M. J. Mehl",
+      "year": 1999,
+      "doi": "10.1143/jpsj.68.3489",
+      "cite": "J. Phys. Soc. Jpn. 68 (11), 3489-3492 (1999).",
+      "link": "http://journals.jps.jp/doi/10.1143/JPSJ.68.3489"
+    },
+    {
+      "key": "B062",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2017202258"
+      ],
+      "byuid": "1874",
+      "title": "A pedagogical note on the relativistic velocity addition formula",
+      "names": "William E. Dibble, Grant W. Hart, and Harold T. Stokes",
+      "year": 1999,
+      "doi": "10.1119/1.880351",
+      "cite": "Phys. Teach. 37 (6), 369 (1999).",
+      "link": "https://pubs.aip.org/pte/article/37/6/369/1017102/A-pedagogical-note-on-the-relativistic-velocity"
+    },
+    {
+      "key": "B063",
+      "scope": "direct",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2056657089"
+      ],
+      "byuid": "961",
+      "suite": "1998 Howard.pdf",
+      "source_id": "Howard1998"
+    },
+    {
+      "key": "B064",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2006035054"
+      ],
+      "byuid": "1873",
+      "title": "Application of a Kohn-Sham-like formulation of the self-consistent atomic deformation model",
+      "names": "L. L. Boyer, H. T. Stokes, and M. J. Mehl",
+      "year": 1997,
+      "doi": "10.1080/00150199708016091",
+      "cite": "Ferroelectrics 194 (1), 173-186 (1997).",
+      "link": "http://www.tandfonline.com/doi/abs/10.1080/00150199708016091"
+    },
+    {
+      "key": "B065",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1968424746"
+      ],
+      "byuid": "1603",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "not_matched",
+      "source_id": "IsoB065"
+    },
+    {
+      "key": "B066",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2048145926"
+      ],
+      "byuid": "1870",
+      "title": "Development of a Kohn-Sham like potential in the self-consistent atomic deformation model",
+      "names": "M. J. Mehl, H. T. Stokes, and L. L. Boyer",
+      "year": 1996,
+      "doi": "10.1016/0022-3697(96)00005-4",
+      "cite": "J. Phys. Chem. Solids 57 (10), 1405-1407 (1996).",
+      "link": "https://linkinghub.elsevier.com/retrieve/pii/0022369796000054"
+    },
+    {
+      "key": "B067",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2002650443"
+      ],
+      "byuid": "1872",
+      "title": "Spherical self-consistent atomic deformation model for first-principles energy calculations in ionic crystalline solids",
+      "names": "Harold T. Stokes, L. L. Boyer, and M. J. Mehl",
+      "year": 1996,
+      "doi": "10.1103/physrevb.54.7729",
+      "cite": "Phys. Rev. B 54 (11), 7729-7736 (1996).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.54.7729"
+    },
+    {
+      "key": "B068",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2097479736"
+      ],
+      "byuid": "1871",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。 馆藏题名、DOI 与作者相符。初筛年份 1995，此处据馆藏改为 1996。深圳馆题录命中，未显示可用全文。年份按原刊首页与卷期核准为 1996 年。可从深圳馆 Wiley 文章页面下载。已取得深圳馆 Wiley Online Library 个人研究副本。",
+      "original_year": 1995,
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB068"
+    },
+    {
+      "key": "B069",
+      "scope": "adjacent",
+      "byu": [
+        "stokes",
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W1986694272"
+      ],
+      "byuid": "527",
+      "source_id": "IsoB069"
+    },
+    {
+      "key": "B070",
+      "scope": "direct",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2057642775"
+      ],
+      "byuid": "1868",
+      "suite": "1995 Stokes.pdf",
+      "source_id": "Frozen1995"
+    },
+    {
+      "key": "B071",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2069523679"
+      ],
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB071"
+    },
+    {
+      "key": "B072",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1985946092"
+      ],
+      "byuid": "962",
+      "source_id": "IsoB072"
+    },
+    {
+      "key": "B073",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1990244162"
+      ],
+      "byuid": "963",
+      "source_id": "IsoB073"
+    },
+    {
+      "key": "B074",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2019254257"
+      ],
+      "byuid": "964",
+      "suite": "1991 Stokes b.pdf",
+      "source_id": "Stokes1991"
+    },
+    {
+      "key": "B075",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2077095488"
+      ],
+      "suite": "1991 Stokes a.pdf",
+      "source_id": "Coupled1991",
+      "holding": "香港馆列出 Taylor & Francis Physics Archive 1979–1996。深圳馆发现层显示题录，通过该馆机构登录后取得完整期刊版，已核对印页 64。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B076",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "byuid": "1867",
+      "title": "A TeX Previewer for 'Slow' Terminals",
+      "names": "Harold T. Stokes",
+      "year": 1990,
+      "cite": "TUGboat 11 (4), 513-514 (1990).",
+      "link": "https://tug.org/TUGboat/Contents/contents11-4.html"
+    },
+    {
+      "key": "B077",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2051612080"
+      ],
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB077"
+    },
+    {
+      "key": "B078",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1965425716"
+      ],
+      "byuid": "1612",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 IOPscience 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB078"
+    },
+    {
+      "key": "B079",
+      "scope": "adjacent",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2022287103"
+      ],
+      "byuid": "966",
+      "source_id": "IsoB079"
+    },
+    {
+      "key": "B080",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1998379783"
+      ],
+      "byuid": "967",
+      "suite": "1989 Hatch a.pdf",
+      "source_id": "IsoB080"
+    },
+    {
+      "key": "B081",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1978543078"
+      ],
+      "byuid": "968",
+      "title": "Improved student laboratory on the measurement of plancks-constant using the photoelectric effect",
+      "names": "J. Dean Barnett and Harold T. Stokes",
+      "year": 1988,
+      "doi": "10.1119/1.15387",
+      "cite": "Am. J. Phys. 56 (1), 86-87 (1988).",
+      "link": "https://pubs.aip.org/ajp/article/56/1/86/1053064/Improved-student-laboratory-on-the-measurement-of"
+    },
+    {
+      "key": "B082",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1611111870"
+      ],
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB082"
+    },
+    {
+      "key": "B083",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2017143549"
+      ],
+      "byuid": "969",
+      "suite": "1987 Hatch b.pdf",
+      "source_id": "IsoB083"
+    },
+    {
+      "key": "B084",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2075662012"
+      ],
+      "byuid": "970",
+      "suite": "1987 Hatch a.pdf",
+      "source_id": "IsoB084"
+    },
+    {
+      "key": "B085",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "stokes",
+        "hatch",
+        "hatch"
+      ],
+      "byuid": "1864",
+      "title": "Systematic Classification of Symmetry Changes in Solid-Solid Phase Transitions",
+      "names": "D. M. Hatch and H. T. Stokes",
+      "year": 1986,
+      "cite": "Computer Modeling of Phase Diagrams, edited by L. H. Bennett (Metallurgical Society, Warrendale, Pennsylvania, 1986), pp. 145-162.",
+      "link": "https://physics.byu.edu/",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆题录命中，未显示可用全文。会议题名命中，未查到全文。",
+      "holding_status": "not_matched"
+    },
+    {
+      "key": "B086",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2109964550"
+      ],
+      "byuid": "971",
+      "suite": "1987 Stokes b.pdf",
+      "source_id": "IsoB086"
+    },
+    {
+      "key": "B087",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2069998938"
+      ],
+      "byuid": "972",
+      "source_id": "IsoB087"
+    },
+    {
+      "key": "B088",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "title": "Isotropy Subgroups for Reducible Representations of Space Groups",
+      "names": "D. M. Hatch and H. T. Stokes",
+      "year": 1987,
+      "cite": "XV International Colloquium on Group Theoretical Methods in Physics, edited by R. Gilmore (World Scientific, Singapore, 1987), pp.~710-715.",
+      "link": "https://physics.byu.edu/",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆本次查询未返回匹配记录。",
+      "holding_status": "not_matched"
+    },
+    {
+      "key": "B089",
+      "scope": "adjacent",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2028328924"
+      ],
+      "byuid": "973",
+      "source_id": "IsoB089"
+    },
+    {
+      "key": "B090",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2060158012"
+      ],
+      "byuid": "974",
+      "source_id": "IsoB090"
+    },
+    {
+      "key": "B091",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W4242858566"
+      ],
+      "byuid": "975",
+      "source_id": "IsoB091"
+    },
+    {
+      "key": "B092",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1981746073"
+      ],
+      "byuid": "976",
+      "source_id": "IsoB092"
+    },
+    {
+      "key": "B093",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2088402449"
+      ],
+      "byuid": "1863",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB093"
+    },
+    {
+      "key": "B094",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1973016717",
+        "https://openalex.org/W4207058708"
+      ],
+      "byuid": "1621",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Wiley Online Library 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB094"
+    },
+    {
+      "key": "B095",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2005914778"
+      ],
+      "byuid": "1862",
+      "source_id": "IsoB095"
+    },
+    {
+      "key": "B096",
+      "scope": "adjacent",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2029829838"
+      ],
+      "byuid": "1622",
+      "source_id": "IsoB096"
+    },
+    {
+      "key": "B097",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1984056972"
+      ],
+      "byuid": "1623",
+      "suite": "1985 Hatch a.pdf",
+      "source_id": "Hatch1985"
+    },
+    {
+      "key": "B098",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2095123834"
+      ],
+      "byuid": "1624",
+      "suite": "1985 Hatch b.pdf",
+      "source_id": "HatchLayer1985"
+    },
+    {
+      "key": "B099",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2008543482"
+      ],
+      "byuid": "1625",
+      "suite": "1985 Stokes b.pdf",
+      "source_id": "Stokes1985"
+    },
+    {
+      "key": "B100",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2322338427"
+      ],
+      "byuid": "2041",
+      "source_id": "IsoB100"
+    },
+    {
+      "key": "B101",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2080913293"
+      ],
+      "byuid": "1861",
+      "source_id": "IsoB101"
+    },
+    {
+      "key": "B102",
+      "scope": "adjacent",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2003717625"
+      ],
+      "byuid": "1628",
+      "source_id": "IsoB102"
+    },
+    {
+      "key": "B103",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W4249538668"
+      ],
+      "byuid": "1629",
+      "suite": "1984 Stokes d.pdf",
+      "source_id": "IsoB103"
+    },
+    {
+      "key": "B104",
+      "scope": "direct",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2079480643"
+      ],
+      "byuid": "1630",
+      "suite": "1984 Hatch.pdf",
+      "source_id": "HatchPlane1984"
+    },
+    {
+      "key": "B105",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "title": "Nuclear Magnetic Resonance Techniques for Studying Platinum Catalysts",
+      "names": "H. T. Stokes",
+      "year": 1984,
+      "cite": "Catalytic Materials: Relationship between Structure and Reactivity, ACS Symposium Series 248, edited by T. E. White, R. A. Dalla Betta, E. G. Derouane, and R. T. K. Baker (American Chemical Society, Washington D.C., 1984), pp. 385-398.",
+      "link": "https://physics.byu.edu/"
+    },
+    {
+      "key": "B106",
+      "scope": "other",
+      "byu": [
+        "stokes",
+        "hatch"
+      ],
+      "title": "Group Theoretical Methods in Physics",
+      "names": "Dorian M. Hatch and Harold T. Stokes",
+      "year": 1984,
+      "cite": "Group Theoretical Methods in Physics, ed. W.W. Zachary (World Scientific, Singapore, 1984) pg. 427.",
+      "link": "https://physics.byu.edu/"
+    },
+    {
+      "key": "B107",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1987511774"
+      ],
+      "byuid": "1859",
+      "title": "NMR studies of platinum catalysts",
+      "names": "Harold T. Stokes, Claus D. Makowka, Po-Kang Wang, Serge L. Rudaz, Charles P. Slighter, and J.H. Sinfelt",
+      "year": 1983,
+      "doi": "10.1016/0304-5102(83)80043-1",
+      "cite": "J. Mol. Catal. 20 (3), 321-325 (1983).",
+      "link": "https://linkinghub.elsevier.com/retrieve/pii/0304510283800431"
+    },
+    {
+      "key": "B108",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2054448198"
+      ],
+      "byuid": "1856",
+      "title": "NMR of platinum catalysts. I. Line shapes",
+      "names": "Howard E. Rhodes, Po-Kang Wang, Harold T. Stokes, Charles P. Slichter, and J. H. Sinfelt",
+      "year": 1982,
+      "doi": "10.1103/physrevb.26.3559",
+      "cite": "Phys. Rev. B 26 (7), 3559-3568 (1982).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.26.3559"
+    },
+    {
+      "key": "B109",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2063601625"
+      ],
+      "byuid": "1857",
+      "title": "NMR of platinum catalysts. II. Relaxation",
+      "names": "Howard E. Rhodes, Po-Kang Wang, Claus D. Makowka, Serge L. Rudaz, Harold T. Stokes, Charles P. Slichter, and J. H. Sinfelt",
+      "year": 1982,
+      "doi": "10.1103/physrevb.26.3569",
+      "cite": "Phys. Rev. B 26 (7), 3569-3574 (1982).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.26.3569"
+    },
+    {
+      "key": "B110",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2019825182"
+      ],
+      "byuid": "1858",
+      "title": "NMR of platinum catalysts. III. Microscopic variation of the Knight shifts",
+      "names": "Harold T. Stokes, Howard. E. Rhoes, Po-Kang Wang, Charles P. Slichter, and J. H. Sinfelt",
+      "year": 1982,
+      "doi": "10.1103/physrevb.26.3575",
+      "cite": "Phys. Rev. B 26 (7), 3575-3581 (1982).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.26.3575"
+    },
+    {
+      "key": "B111",
+      "scope": "adjacent",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2081333261"
+      ],
+      "byuid": "1855",
+      "source_id": "IsoB111"
+    },
+    {
+      "key": "B112",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2027706439"
+      ],
+      "byuid": "1854",
+      "title": "NMR of Small Platinum Particles",
+      "names": "H. T. Stokes, H. E. Rhodes, P.-K. Wang, C. P. Slichter, and J. H. Sinfelt",
+      "year": 1980,
+      "doi": "10.1557/proc-3-253",
+      "cite": "(Nuclear and Electron Resonance Spectroscopies Applied to Materials Science, Nov. 1980, Boston, MA, USA) MRS Proc. 3, 253-258 (1980).",
+      "link": "http://link.springer.com/10.1557/PROC-3-253"
+    },
+    {
+      "key": "B113",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "byuid": "1851",
+      "title": "Zeeman–quadrupole cross relaxation between two nuclear spin species",
+      "names": "Harold T. Stokes and David C. Ailion",
+      "year": 1979,
+      "cite": "J. Chem. Phys. 70 (8), 3572-3576 (1979).",
+      "link": "https://pubs.aip.org/jcp/article/70/8/3572/216953/Zeeman-quadrupole-cross-relaxation-between-two"
+    },
+    {
+      "key": "B114",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "byuid": "1852",
+      "title": "NMR observations of molecular motions and Zeeman–quadrupole cross relaxation in 1,2‐difluorotetrachloroethane",
+      "names": "Harold T. Stokes, Thomas A. Case, David C. Ailion, and C. H. Wang",
+      "year": 1979,
+      "cite": "J. Chem. Phys. 70 (8), 3563-3571 (1979).",
+      "link": "https://pubs.aip.org/jcp/article/70/8/3563/216878/NMR-observations-of-molecular-motions-and-Zeeman"
+    },
+    {
+      "key": "B115",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2061201472"
+      ],
+      "byuid": "1853",
+      "title": "Versatile Pulse Sequence Generator for Pulse NMR",
+      "names": "T. A. Case and H. T. Stokes",
+      "year": 1979,
+      "doi": "10.1016/0022-2364(79)90066-0",
+      "cite": "J. Mat. Res. 35, 439-445 (1979).",
+      "link": "http://www.sciencedirect.com/science/article/pii/0022236479900660"
+    },
+    {
+      "key": "B116",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1975952908"
+      ],
+      "byuid": "1849",
+      "title": "Tuned limiter for receiver amplifier in a fast‐recovery pulsed NMR spectrometer",
+      "names": "Harold T. Stokes",
+      "year": 1978,
+      "doi": "10.1063/1.1135509",
+      "cite": "Rev. Sci. Instrum. 49 (7), 1011-1012 (1978).",
+      "link": "https://pubs.aip.org/rsi/article/49/7/1011/465263/Tuned-limiter-for-receiver-amplifier-in-a-fast"
+    },
+    {
+      "key": "B117",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2077879142"
+      ],
+      "byuid": "1850",
+      "title": "Nuclear-magnetic-resonance methods for identifying and studying diffusion of different spin species in heteronuclear systems",
+      "names": "Harold T. Stokes and David C. Ailion",
+      "year": 1978,
+      "doi": "10.1103/physrevb.18.141",
+      "cite": "Phys. Rev. B 18 (1), 141-156 (1978).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.18.141"
+    },
+    {
+      "key": "B118",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1975648546"
+      ],
+      "byuid": "1848",
+      "title": "Nuclear magnetic resonance in LiF: A single nuclear-dipolar-spin temperature in crystals with more than one spin species",
+      "names": "Harold T. Stokes and David C. Ailion",
+      "year": 1977,
+      "doi": "10.1103/physrevb.16.4746",
+      "cite": "Phys. Rev. B 16 (11), 4746-4752 (1977).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.16.4746"
+    },
+    {
+      "key": "B119",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W1999567719"
+      ],
+      "byuid": "1847",
+      "title": "Nuclear magnetic resonance in lithium metal: Thermal mixing",
+      "names": "Harold T. Stokes and David C. Ailion",
+      "year": 1977,
+      "doi": "10.1103/physrevb.16.3056",
+      "cite": "Phys. Rev. B 16 (7), 3056-3060 (1977).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.16.3056"
+    },
+    {
+      "key": "B120",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2000980054"
+      ],
+      "byuid": "1846",
+      "title": "New NMR Technique for Studying Diffusion in Multispin Crystals",
+      "names": "Harold T. Stokes and David C. Ailion",
+      "year": 1977,
+      "doi": "10.1103/physrevlett.38.1159",
+      "cite": "Phys. Rev. Lett. 38 (20), 1159-1161 (1977).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevLett.38.1159"
+    },
+    {
+      "key": "B121",
+      "scope": "other",
+      "byu": [
+        "stokes"
+      ],
+      "oa": [
+        "https://openalex.org/W2091601715"
+      ],
+      "byuid": "1830",
+      "title": "Nuclear double resonance: Cross relaxation rates between two spin species",
+      "names": "Harold T. Stokes and David C. Ailion",
+      "year": 1977,
+      "doi": "10.1103/physrevb.15.1271",
+      "cite": "Phys. Rev. B 15 (3), 1271-1282 (1977).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.15.1271"
+    },
+    {
+      "key": "B122",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2013271743"
+      ],
+      "byuid": "1589",
+      "source_id": "IsoB122"
+    },
+    {
+      "key": "B123",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2077271185"
+      ],
+      "byuid": "1590",
+      "source_id": "IsoB123"
+    },
+    {
+      "key": "B124",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2171385408"
+      ],
+      "byuid": "1592",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "not_matched",
+      "source_id": "IsoB124"
+    },
+    {
+      "key": "B125",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2014390887"
+      ],
+      "byuid": "1595",
+      "source_id": "IsoB125"
+    },
+    {
+      "key": "B126",
+      "scope": "adjacent",
+      "byu": [
+        "hatch"
+      ],
+      "byuid": "1952",
+      "source_id": "IsoB126"
+    },
+    {
+      "key": "B127",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1982452086"
+      ],
+      "byuid": "1975",
+      "source_id": "IsoB127"
+    },
+    {
+      "key": "B128",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1982043155"
+      ],
+      "byuid": "1598",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 IOPscience 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB128"
+    },
+    {
+      "key": "B129",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1987680442"
+      ],
+      "byuid": "1599",
+      "title": "Landau theory of structural transformations in titanium-nickel and gold-cadmium alloys",
+      "names": "G. R. Barsch, T. Ohba, and D. M. Hatch",
+      "year": 1999,
+      "doi": "10.1016/s0921-5093(99)00282-8",
+      "cite": "Mater. Sci. Eng. A 273, 161-165 (1999).",
+      "link": "https://linkinghub.elsevier.com/retrieve/pii/S0921509399002828",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆题录命中，未显示可用全文。深圳馆 ScienceDirect 机构登录返回机构选择，文章入口出现人机验证。未判定为无馆藏。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B130",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2091651485"
+      ],
+      "byuid": "1600",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "not_matched",
+      "source_id": "IsoB130"
+    },
+    {
+      "key": "B131",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2001716870"
+      ],
+      "byuid": "1601",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "not_matched",
+      "source_id": "IsoB131"
+    },
+    {
+      "key": "B132",
+      "scope": "adjacent",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1992236597"
+      ],
+      "byuid": "1602",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "not_matched",
+      "source_id": "IsoB132"
+    },
+    {
+      "key": "B133",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1989512837"
+      ],
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 APS 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB133"
+    },
+    {
+      "key": "B134",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1975785971"
+      ],
+      "source_id": "IsoB134"
+    },
+    {
+      "key": "B135",
+      "scope": "adjacent",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2041825021"
+      ],
+      "byuid": "1606",
+      "source_id": "IsoB135"
+    },
+    {
+      "key": "B136",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "byuid": "1607",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB136"
+    },
+    {
+      "key": "B137",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2091904188"
+      ],
+      "byuid": "1983",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB137"
+    },
+    {
+      "key": "B138",
+      "scope": "other",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2034342480"
+      ],
+      "byuid": "1186",
+      "title": "Use of Raman spectroscopy in characterizing soft x-ray multilayers: tools in understanding structure and interfaces",
+      "names": "Ming Cai†, Qi Wang†, David D. Allred, Larry V. Knight, Dorian M. Hatch, Arturo Reyes-Mena, and Guizhong Zhang",
+      "year": 1993,
+      "doi": "10.1117/12.147396",
+      "cite": "24th Annual Boulder Damage Symposium Proceedings -- Laser-Induced Damage in Optical Materials, (September 1992, Boulder, CO). Proc. SPIE 1848, 521 (1993).",
+      "link": "http://proceedings.spiedigitallibrary.org/proceeding.aspx?doi=10.1117/12.147396"
+    },
+    {
+      "key": "B139",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB139"
+    },
+    {
+      "key": "B140",
+      "scope": "other",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W4251885897"
+      ],
+      "byuid": "1187",
+      "title": "Raman Spectroscopic Analysis of Mo/Si Multilayers",
+      "names": "David D. Allred, Ming Cai†, Qi Wang†, Dorian M. Hatch, and A. Reyes-Mena",
+      "year": 1992,
+      "doi": "10.3233/xst-1992-3307",
+      "cite": "J. X-ray Sci. Technol. 3 (3), 222-228 (1992).",
+      "link": "https://journals.sagepub.com/doi/10.3233/XST-1992-3307"
+    },
+    {
+      "key": "B141",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "byuid": "1610",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB141"
+    },
+    {
+      "key": "B142",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "byuid": "1611",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB142"
+    },
+    {
+      "key": "B143",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "byuid": "1614",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB143"
+    },
+    {
+      "key": "B144",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "byuid": "1615",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB144"
+    },
+    {
+      "key": "B145",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W3034163066"
+      ],
+      "byuid": "1616",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB145"
+    },
+    {
+      "key": "B146",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "byuid": "1974",
+      "title": "Phase transitions in the grandite garnets",
+      "names": "Dorian M. Hatch and Dana T. Griffen",
+      "year": 1989,
+      "link": "http://www.minsocam.org/ammin/AM74/AM74_151.pdf",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆题录命中，未显示可用全文。EBSCO 精确检索未得到相符原件，自动拓展结果不能据以判定全文。矿物学会站点连接被拒绝。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B147",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2604462565"
+      ],
+      "byuid": "2110",
+      "title": "Symmetry analysis of the phase transition and twinning in MgSiO3 garnet; implications to mantle mineralogy",
+      "names": "Dorian M. Hatch and Subrata Ghose",
+      "year": 1989,
+      "cite": "Am. Mineral. 74 (9), 1221-1224 (1989).",
+      "link": "http://www.minsocam.org/msa/collectors_corner/amtoc/toc1989.htm",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆题录命中，未显示可用全文。深圳馆题名用 MgSiO3，American Mineralogist 74，第 1221–1224 页。EBSCO 精确检索未得到相符原件，自动拓展结果不能据以判定全文。矿物学会站点连接被拒绝。",
+      "holding_status": "catalogue_match",
+      "original_title": "Symmetry analysis of the phase transition and twinning in MgSiO, garnet: Implications to mantle mineralogy"
+    },
+    {
+      "key": "B148",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1974845908"
+      ],
+      "byuid": "1617",
+      "source_id": "IsoB148"
+    },
+    {
+      "key": "B149",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2000970501"
+      ],
+      "byuid": "1618",
+      "source_id": "IsoB149"
+    },
+    {
+      "key": "B150",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2051464428"
+      ],
+      "byuid": "1619",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 AIP Publishing 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB150"
+    },
+    {
+      "key": "B151",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2020590874"
+      ],
+      "byuid": "1626",
+      "source_id": "IsoB151"
+    },
+    {
+      "key": "B152",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1564159023"
+      ],
+      "byuid": "1627",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB152"
+    },
+    {
+      "key": "B153",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1991858933"
+      ],
+      "byuid": "1631",
+      "source_id": "IsoB153"
+    },
+    {
+      "key": "B154",
+      "scope": "adjacent",
+      "byu": [
+        "hatch"
+      ],
+      "byuid": "1880",
+      "source_id": "IsoB154"
+    },
+    {
+      "key": "B155",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2104253252"
+      ],
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Wiley Online Library 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB155"
+    },
+    {
+      "key": "B156",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2002963217"
+      ],
+      "byuid": "1633",
+      "source_id": "IsoB156"
+    },
+    {
+      "key": "B157",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1974842993"
+      ],
+      "byuid": "1634",
+      "source_id": "IsoB157"
+    },
+    {
+      "key": "B158",
+      "scope": "direct",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W2320075340"
+      ],
+      "byuid": "1635",
+      "source_id": "IsoB158"
+    },
+    {
+      "key": "B159",
+      "scope": "other",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1657456809"
+      ],
+      "byuid": "1636",
+      "title": "Measurements on a spherical electrostatic confinement system employing 6 ion guns",
+      "names": "Andrew L. Gardner, Dorian M. Hatch, A. I. Y. Chan†, and Robert P. Evans†",
+      "year": 1975,
+      "doi": "10.1111/j.1749-6632.1975.tb00090.x",
+      "cite": "Ann. NY Acad. Sci. 251, 179-189 (1975).",
+      "link": "https://physics.byu.edu/"
+    },
+    {
+      "key": "B160",
+      "scope": "other",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1991336399"
+      ],
+      "title": "Selected stable states in large quantum systems",
+      "names": "Dorian M. Hatch",
+      "year": 1975,
+      "doi": "10.1002/qua.560090407",
+      "cite": "Int. J. Quantum Chem. 9 (4), 649-655 (1975).",
+      "link": "https://onlinelibrary.wiley.com/doi/10.1002/qua.560090407"
+    },
+    {
+      "key": "B161",
+      "scope": "other",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1990647748"
+      ],
+      "title": "Further link(s) with inequivalent representations in quantum field-theory",
+      "names": "Alvin K. Benson† and Dorian M. Hatch",
+      "year": 1975,
+      "doi": "10.1007/bf01810425",
+      "cite": "Int. J. Theor. Phys. 12 (5), 321-332 (1975).",
+      "link": "http://link.springer.com/10.1007/BF01810425"
+    },
+    {
+      "key": "B162",
+      "scope": "other",
+      "byu": [
+        "hatch"
+      ],
+      "oa": [
+        "https://openalex.org/W1992582812"
+      ],
+      "byuid": "1642",
+      "title": "Microscopic mechanism for macroscopic asymmetry of ferromagnetism",
+      "names": "Alvin K. Benson† and Dorian M. Hatch",
+      "year": 1973,
+      "doi": "10.1103/physrevb.8.4410",
+      "cite": "Phys. Rev. B 8 (9), 4410-4415 (1973).",
+      "link": "https://link.aps.org/doi/10.1103/PhysRevB.8.4410"
+    },
+    {
+      "key": "B163",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W7203440032"
+      ],
+      "byuid": "12243",
+      "title": "Large magnetovolume effect in multifunctional ferromagnet MnSb driven by unconventional magnetostructural coupling",
+      "names": "Blake Hawkins‡, Edison P. Carlisle†, Raju Baral†, Jacquelyn Clark, Matthew Scherer‡, Rajendra P. Gautam†, Alexis Gibson†, … Karine Chesnel, … Branton J. Campbell, and Benjamin A. Frandsen (3 other authors)",
+      "year": 2026,
+      "doi": "10.1016/j.actamat.2026.122645",
+      "cite": "Acta Mater. 319, 122645 (2026).",
+      "link": "https://linkinghub.elsevier.com/retrieve/pii/S1359645426007457",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。 馆藏标记为开放获取，尚未验证可读性。深圳馆显示其他在线选项。深圳馆 ScienceDirect 机构登录返回机构选择，文章入口出现人机验证。未判定为无馆藏。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B164",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W7170037161"
+      ],
+      "byuid": "12241",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB164"
+    },
+    {
+      "key": "B165",
+      "scope": "direct",
+      "byu": [
+        "campbell"
+      ],
+      "byuid": "12052",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本次取得深圳馆 EBSCO 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB165"
+    },
+    {
+      "key": "B166",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4400222815"
+      ],
+      "byuid": "11991",
+      "source_id": "IsoB166"
+    },
+    {
+      "key": "B167",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4389335658"
+      ],
+      "byuid": "11936",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB167"
+    },
+    {
+      "key": "B168",
+      "scope": "other",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4385799867"
+      ],
+      "byuid": "10885",
+      "title": "Electron Spin Decoherence Dynamics in Magnetic Manganese Hybrid Organic–Inorganic Crystals: The Effect of Lattice Dimensionality",
+      "names": "Haining Zheng, Arup Ghosh, M. J. Swamynadhan, Gang Wang, Qihan Zhang, Xiao Wu, … Branton J. Campbell, … (9 other authors)",
+      "year": 2023,
+      "doi": "10.1021/jacs.3c05503",
+      "cite": "J. Am. Chem. Soc. 145 (33), 18549-18559 (2023).",
+      "link": "https://pubs.acs.org/doi/10.1021/jacs.3c05503"
+    },
+    {
+      "key": "B169",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W4385568560"
+      ],
+      "byuid": "10887",
+      "source_id": "IsoB169"
+    },
+    {
+      "key": "B170",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W3109013909"
+      ],
+      "byuid": "3469",
+      "source_id": "IsoB170"
+    },
+    {
+      "key": "B171",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W3080522919"
+      ],
+      "byuid": "3445",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本轮已取得深圳馆 IEEE Xplore 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB171"
+    },
+    {
+      "key": "B172",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2993316806"
+      ],
+      "byuid": "3368",
+      "source_id": "IsoB172"
+    },
+    {
+      "key": "B173",
+      "scope": "direct",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2985825860"
+      ],
+      "byuid": "3350",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 EBSCO Academic Search Ultimate 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB173"
+    },
+    {
+      "key": "B174",
+      "scope": "direct",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2992311580"
+      ],
+      "byuid": "3355",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本次取得 PMC 开放原刊 PMC6949594。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB174"
+    },
+    {
+      "key": "B175",
+      "scope": "direct",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2964683196"
+      ],
+      "byuid": "3289",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本次取得深圳馆 EBSCO 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB175"
+    },
+    {
+      "key": "B176",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2549620727"
+      ],
+      "byuid": "2941",
+      "source_id": "IsoB176"
+    },
+    {
+      "key": "B177",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2332202015"
+      ],
+      "byuid": "2840",
+      "title": "Structural state and magnetic properties of multilayer-graphene/Fe composites",
+      "names": "A. E. Teplykh, S. G. Bogdanov, E. G. Gerasimov, P. B. Terent’ev, A. V. Korolev, V. E. Fedorov, … B. J. Campbell, … (3 other authors)",
+      "year": 2016,
+      "doi": "10.1134/s0031918x16020113",
+      "cite": "Phys. Metals Metallogr. 117 (2), 143-150 (2016).",
+      "link": "https://link.springer.com/10.1134/S0031918X16020113",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆题录命中，未显示可用全文。出版社单篇、章节入口未能确认本次会话的全文访问权。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B178",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2528626098"
+      ],
+      "byuid": "2792",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB178"
+    },
+    {
+      "key": "B179",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2327798367"
+      ],
+      "byuid": "510",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。直接打开时浏览器未能缓存，由深圳馆已认证的 ACS 文章页点击 Open PDF 后取得原文。已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB179"
+    },
+    {
+      "key": "B180",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2055829083"
+      ],
+      "byuid": "514",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB180"
+    },
+    {
+      "key": "B181",
+      "scope": "direct",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2015174672"
+      ],
+      "byuid": "518",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 Springer Nature Link 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB181"
+    },
+    {
+      "key": "B182",
+      "scope": "direct",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2089789864"
+      ],
+      "byuid": "1068",
+      "suite": "2010 Muller.pdf",
+      "source_id": "IsoB182"
+    },
+    {
+      "key": "B183",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2951567044"
+      ],
+      "byuid": "519",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB183"
+    },
+    {
+      "key": "B184",
+      "scope": "other",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2090219016"
+      ],
+      "byuid": "520",
+      "title": "The flexible embedded-fiber neutron detector",
+      "names": "T. K. McKnight†, J. B. Czirr, K. Littrell, and B. J. Campbell",
+      "year": 2008,
+      "doi": "10.1016/j.nima.2007.11.044",
+      "cite": "Nucl. Instr. Meth. Phys. Res. A 586 (2), 246-250 (2008).",
+      "link": "https://linkinghub.elsevier.com/retrieve/pii/S0168900207024102"
+    },
+    {
+      "key": "B185",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2111808938"
+      ],
+      "byuid": "522",
+      "source_id": "IsoB185"
+    },
+    {
+      "key": "B186",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W1976617324"
+      ],
+      "byuid": "1061",
+      "title": "Diffuse scattering in the layered perovskites",
+      "names": "B. J. Campbell",
+      "year": 2005,
+      "doi": "10.1524/zkri.2005.220.12.1088",
+      "cite": "Z. Krist.-Cryst. Mater. 220 (12), 1088-1098 (2005).",
+      "link": "http://www.degruyterbrill.com/view/j/zkri.2005.220.issue-12_2005/zkri.2005.220.12_2005.1088/zkri.2005.220.12_2005.1088.xml",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆题录命中，未显示可用全文。De Gruyter 显示无当前全文访问，要求独立机构认证。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B187",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "byuid": "524",
+      "title": "Structure, thermal expansion and transport properties of BaCe1−xEuxO3−δ oxides",
+      "names": "Jin-Xia Wang, Li-Ping Li, Branton J. Campbell, Zhe Lv, Yuan Ji, Yan-Feng Xue, and Wen-Hui Su",
+      "year": 2004,
+      "cite": "Mater. Chem. Phys. 86 (1), 150-155 (2004).",
+      "link": "https://linkinghub.elsevier.com/retrieve/pii/S0254058404001245",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。 据馆藏作者、年份和题名补足题名中的材料化学式。深圳馆题录命中，未显示可用全文。深圳馆 ScienceDirect 机构登录返回机构选择，文章入口出现人机验证。未判定为无馆藏。",
+      "original_title": "Structure, thermal expansion and transport properties",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B188",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W1973932594"
+      ],
+      "byuid": "525",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆标示本校用户可获取全文。本次取得深圳馆 EBSCO 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB188"
+    },
+    {
+      "key": "B189",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W1658519653"
+      ],
+      "byuid": "526",
+      "source_id": "IsoB189"
+    },
+    {
+      "key": "B190",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2005625925"
+      ],
+      "byuid": "1076",
+      "source_id": "IsoB190"
+    },
+    {
+      "key": "B191",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W1666366537"
+      ],
+      "byuid": "1077",
+      "source_id": "IsoB191"
+    },
+    {
+      "key": "B192",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W82513496"
+      ],
+      "byuid": "1078",
+      "source_id": "IsoB192"
+    },
+    {
+      "key": "B193",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2036580051"
+      ],
+      "byuid": "1079",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB193"
+    },
+    {
+      "key": "B194",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W161425353"
+      ],
+      "byuid": "3387",
+      "title": "The Structure of Jahn-Teller Polarons in the Colossal Magnetoresistive Manganites",
+      "names": "Branton J. Campbell, S. J. L. Billinge, Jeffrey W. Lynn, Ray Osborn, and Sunil K. Sinha",
+      "year": 2002,
+      "doi": "10.1007/978-1-4615-0613-3_11",
+      "cite": "In: Billinge S.J.L., Thorpe M.F. (eds) From Semiconductors to Proteins: Beyond the Average Structure. Fundamental Materials Research. Springer, Boston, MA. (2002)",
+      "link": "http://link.springer.com/10.1007/978-1-4615-0613-3_11",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆题录命中，未显示可用全文。出版社单篇、章节入口未能确认本次会话的全文访问权。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B195",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2009330337"
+      ],
+      "byuid": "1080",
+      "source_id": "IsoB195"
+    },
+    {
+      "key": "B196",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2063403161"
+      ],
+      "byuid": "1081",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆显示 Get PDF 入口。本轮已取得深圳馆 ACS Publications 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB196"
+    },
+    {
+      "key": "B197",
+      "scope": "direct",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W1555127942"
+      ],
+      "byuid": "1082",
+      "source_id": "IsoB197"
+    },
+    {
+      "key": "B198",
+      "scope": "direct",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2019369730"
+      ],
+      "byuid": "1083",
+      "source_id": "IsoB198"
+    },
+    {
+      "key": "B199",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2064567824",
+        "https://openalex.org/W3046347133"
+      ],
+      "byuid": "1084",
+      "source_id": "IsoB199"
+    },
+    {
+      "key": "B200",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "byuid": "3404",
+      "title": "The synthesis of zeolite ERS-7 and its structure determination using simulated annealing and synchrotron X-ray powder diffraction data",
+      "names": "R. Millini, G. Perego, L. Carluccio, G. Belussi, D. E. Cox, B. J. Campbell, and A. K. Cheetham",
+      "year": 1999,
+      "cite": "Proceedings of the 12th International Zeolite Conference Vol. I, pg. 541, Elsevier Science, New York, (1999).",
+      "link": "https://physics.byu.edu/",
+      "holding": "CUHK 仅检出相似的 1998 年 B201 与 ChemInform 摘要，未确认 1999 年的会议文献。深圳馆本次查询未返回匹配记录。按第 12 届国际沸石会议录复查仍未确认第 I 卷第 541 页原件。",
+      "holding_status": "unconfirmed"
+    },
+    {
+      "key": "B201",
+      "scope": "adjacent",
+      "byu": [
+        "campbell"
+      ],
+      "oa": [
+        "https://openalex.org/W2047098247"
+      ],
+      "byuid": "1085",
+      "title": "The synthesis of the new zeolite, ERS-7, and the determination of its structure by simulated annealing and synchrotron X-ray powder diffraction",
+      "names": "B. J. Campbell, G. Bellussi, L. Carluccio, G. Perego, A. K. Cheetham, D. E. Cox, and R. Millini",
+      "year": 1998,
+      "doi": "10.1039/a803572e",
+      "cite": "Chem. Commun. (16), 1725-1726 (1998).",
+      "link": "https://pubs.rsc.org/cc/article/34/16/1725-1726/145200",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆标示本校用户可获取全文。RSC 另需进入独立机构登录，自动审批未放行该步骤，访问状态未定。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B202",
+      "scope": "other",
+      "byu": [
+        "campbell"
+      ],
+      "byuid": "1235",
+      "title": "Goldhelox: A Soft X-Ray Solar Telescope",
+      "names": "D. S. Durfee‡, J. W. Moody, K. D. Brady‡, C. Brown‡, B. Campbell‡, M. K. Durfee‡, D. Early‡, E. Hansen‡, D. W. Madsen‡, D. B. Morey‡, P. W. A. Roming†, M. B. Savage‡, … (2 other authors)",
+      "year": 1995,
+      "doi": "10.3233/xst-1995-5102",
+      "cite": "J. X-ray Sci. Technol. 5 (1), 20-28 (1995).",
+      "link": "https://journals.sagepub.com/doi/full/10.3233/XST-1995-5102"
+    },
+    {
+      "key": "B203",
+      "scope": "monograph",
+      "oa": [
+        "https://openalex.org/W4297802162",
+        "https://openalex.org/W1559927361"
+      ],
+      "title": "Isotropy Subgroups of the 230 Crystallographic Space Groups",
+      "names": "Harold T. Stokes, Dorian M. Hatch",
+      "year": 1989,
+      "doi": "10.1142/0751",
+      "cite": "WORLD SCIENTIFIC eBooks",
+      "link": "https://doi.org/10.1142/0751"
+    },
+    {
+      "key": "B204",
+      "scope": "monograph",
+      "oa": [
+        "https://openalex.org/W624240358"
+      ],
+      "title": "Representations of the crystallographic space groups : irreducible representations, induced representations, and corepresentations",
+      "names": "О. В. Ковалев, Harold T. Stokes, Dorian M. Hatch, Glen Worthey",
+      "year": 1993,
+      "link": "https://bvbr.bib-bvb.de:443/F?func=service&doc_library=BVB01&local_base=BVB01&doc_number=006372736&sequence=000002&line_number=0001&func_code=DB_RECORDS&service_type=MEDIA"
+    },
+    {
+      "key": "B205",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W4408590044"
+      ],
+      "source_id": "IsoB205"
+    },
+    {
+      "key": "B206",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W2050873565",
+        "https://openalex.org/W2186615712"
+      ],
+      "suite": "1998 Howard erratum.pdf",
+      "source_id": "HowardErratum2002"
+    },
+    {
+      "key": "B207",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W1607892915"
+      ],
+      "source_id": "IsoB207"
+    },
+    {
+      "key": "B208",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W2320935016"
+      ],
+      "source_id": "IsoB208"
+    },
+    {
+      "key": "B209",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W1643871079"
+      ],
+      "source_id": "IsoB209"
+    },
+    {
+      "key": "B210",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W2095424824"
+      ],
+      "suite": "1984 Stokes d erratum.pdf",
+      "source_id": "IsoB210"
+    },
+    {
+      "key": "B211",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2330677581"
+      ],
+      "title": "Structural phase transitions: refining distortion-mode amplitudes instead of atomic coordinates",
+      "names": "Branton J. Campbell, John S. O. Evans, Francesca Perselli, Harold T. Stokes",
+      "year": 2008,
+      "doi": "10.1107/s0108767308093057",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767308093057"
+    },
+    {
+      "key": "B212",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W2330853200"
+      ],
+      "source_id": "IsoB212"
+    },
+    {
+      "key": "B213",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W3083971239"
+      ],
+      "suite": "1987 Hatch b erratum.pdf",
+      "source_id": "IsoB213"
+    },
+    {
+      "key": "B214",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2776472896"
+      ],
+      "title": "Structure solution from powder data using a symmetry-mode parameter set",
+      "names": "Branton J. Campbell, Harold T. Stokes, Gus L. W. Hart, J. W. Lewis, Ivana Radosavljević Evans, John S. O. Evans",
+      "year": 2017,
+      "doi": "10.1107/s0108767317096799",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s0108767317096799"
+    },
+    {
+      "key": "B215",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2037286603",
+        "https://openalex.org/W3048590188"
+      ],
+      "title": "General procedure for obtaining microscopic mechanisms of reconstructive phase transitions in crystalline solids",
+      "names": "Harold T. Stokes, D. M. Hatch",
+      "year": 2002,
+      "doi": "10.1107/s0108767302094989",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767302094989"
+    },
+    {
+      "key": "B216",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2780018315",
+        "https://openalex.org/W4238819427"
+      ],
+      "title": "Algebraic search for cooperative rotational rigid-unit modes",
+      "names": "Branton J. Campbell, Tyler B. Averett, Christopher J. Yost, Shae Machlus, Harold T. Stokes, Thomas A. Whittle, Siegbert Schmid, Christopher J. Howard",
+      "year": 2018,
+      "doi": "10.1107/s0108767318097131",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s0108767318097131"
+    },
+    {
+      "key": "B217",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W1979921332"
+      ],
+      "holding": "CUHK 香港本部 University Library 藏纸本会议录，索书号 QC596 .W54 1998，章节起于第 227 页。出处链接指向馆藏目录。深圳馆本次查询未返回匹配记录。本轮已取得深圳馆 AIP Publishing 个人研究副本。",
+      "original_link": "https://doi.org/10.1063/1.56275",
+      "holding_status": "physical",
+      "source_id": "IsoB217"
+    },
+    {
+      "key": "B218",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W1984895606"
+      ],
+      "title": "General method for determining atomic pathways in reconstructive phase transitions: SiC and GaN",
+      "names": "D. M. Hatch, Harold T. Stokes, Jesse Gunter, J. J. Dong, James P. Lewis",
+      "year": 2005,
+      "doi": "10.1107/s0108767305086162",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767305086162"
+    },
+    {
+      "key": "B219",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W1997362876"
+      ],
+      "title": "Proper ferroelectric transition in the multiferroic YMnO3",
+      "names": "Gwilherm Nénert, Y. Ren, M. Pollet, Bjørn C. Hauback, Ibério de P. R. Moreira, Sylvain Marinel, Harold T. Stokes, T. T. M. Palstra",
+      "year": 2006,
+      "doi": "10.1107/s0108767306097571",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767306097571"
+    },
+    {
+      "key": "B220",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2008998007"
+      ],
+      "title": "New graphical user interface for calculating structural distortions using the ISOTROPY software",
+      "names": "Harold T. Stokes, B. Campbell, Dorian M. Hatch",
+      "year": 2005,
+      "doi": "10.1107/s0108767305086174",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767305086174"
+    },
+    {
+      "key": "B221",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2086738854"
+      ],
+      "title": "Origin of the ferroelectricity in YMnO3",
+      "names": "Gwilherm Nénert, Harold T. Stokes, T. T. M. Palstra",
+      "year": 2004,
+      "doi": "10.1107/s0108767304095832",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767304095832"
+    },
+    {
+      "key": "B222",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2186020541"
+      ],
+      "title": "The expanding scope of crystallographic representational analysis",
+      "names": "Branton J. Campbell, Harold T. Stokes",
+      "year": 2014,
+      "doi": "10.1107/s2053273314099768",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s2053273314099768"
+    },
+    {
+      "key": "B223",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2248385947"
+      ],
+      "title": "Theoretical Study of Transformation Mechanism for the Corundum-to-Rh2O3(II) Transition in Al2O3",
+      "names": "Bin Xu, Jianjun Dong, Harold T. Stokes, Dorian M. Hatch",
+      "year": 2009,
+      "cite": "ORBi (University of Liège)",
+      "link": "https://orbi.uliege.be/handle/2268/139479"
+    },
+    {
+      "key": "B224",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2316811345"
+      ],
+      "title": "Order parameters for phase transitions to structures with incommensurate modulations",
+      "names": "Harold T. Stokes, Branton J. Campbell",
+      "year": 2008,
+      "doi": "10.1107/s0108767308086224",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767308086224"
+    },
+    {
+      "key": "B225",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2319461338"
+      ],
+      "title": "Standard and non-standard settings of superspace groups",
+      "names": "Sander van Smaalen, Harold T. Stokes, Branton J. Campbell",
+      "year": 2012,
+      "doi": "10.1107/s0108767312095979",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767312095979"
+    },
+    {
+      "key": "B226",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2332750554"
+      ],
+      "title": "Computer-readable database for magnetic space groups",
+      "names": "Harold T. Stokes, Branton J. Campbell",
+      "year": 2011,
+      "doi": "10.1107/s0108767311089860",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767311089860"
+    },
+    {
+      "key": "B227",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W2487364413"
+      ],
+      "title": "Reorientational Motions In Ferroelastic and Ferroelectric Crystals",
+      "names": "David C. Ailion, Harold T. Stokes, Thomas A. Case",
+      "year": 1979,
+      "doi": "10.1007/978-3-642-81344-3_335",
+      "cite": "Springer eBooks",
+      "link": "https://doi.org/10.1007/978-3-642-81344-3_335",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆本次查询未返回匹配记录。出版社单篇、章节入口未能确认本次会话的全文访问权。",
+      "holding_status": "not_matched"
+    },
+    {
+      "key": "B228",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W2489445174"
+      ],
+      "title": "NMR Techniques for Studying Platinum Catalysts",
+      "names": "Harold T. Stokes",
+      "year": 1984,
+      "doi": "10.1021/bk-1984-0248.ch019",
+      "cite": "ACS symposium series",
+      "link": "https://doi.org/10.1021/bk-1984-0248.ch019"
+    },
+    {
+      "key": "B229",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2558575802"
+      ],
+      "title": "Irreducible representations for generating (3+d)-dimensional modulated structures",
+      "names": "Harold T. Stokes, Branton J. Campbell",
+      "year": 2013,
+      "doi": "10.1107/s0108767313099145",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767313099145"
+    },
+    {
+      "key": "B230",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2621534651"
+      ],
+      "title": "Matching up the Kovalev and CDML space-group IRs",
+      "names": "Rebecca Winzer, Branton J. Campbell, Harold T. Stokes",
+      "year": 2013,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings.aps.org/Meeting/4CF13/Session/K3.4"
+    },
+    {
+      "key": "B231",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2779396675"
+      ],
+      "title": "Finite-index normal subgroups of crystallographic space groups",
+      "names": "Miles A. Clemens, Branton J. Campbell, Stephen P. Humphries, Harold T. Stokes",
+      "year": 2017,
+      "doi": "10.1107/s0108767317096362",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s0108767317096362"
+    },
+    {
+      "key": "B232",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2781115959"
+      ],
+      "title": "Exhaustive symmetry mode searches: phase transitions in pyrochlore Bi2Sn2O7",
+      "names": "James William Lewis, Julia Louise Payne, Ivana Radosavljević Evans, Harold T. Stokes, Branton J. Campbell, John S. O. Evans",
+      "year": 2017,
+      "doi": "10.1107/s205327331709012x",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s205327331709012x"
+    },
+    {
+      "key": "B233",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2990096658"
+      ],
+      "title": "Application of the self-consistent atomic deformation method to ferroelectrics",
+      "names": "Larry L. Boyer, Michael J. Mehl, Harold T. Stokes, W. N. Mei",
+      "year": 2000,
+      "cite": "APS March Meeting Abstracts",
+      "link": "https://ui.adsabs.harvard.edu/abs/2000APS..MARR20009B/abstract"
+    },
+    {
+      "key": "B234",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2990605713"
+      ],
+      "title": "Calculation of elastic constants in complex oxides by Self-Consistent Atomic Deformation (SCAD) method",
+      "names": "M. Ossowski, Larry L. Boyer, Michael J. Mehl, Harold T. Stokes",
+      "year": 2002,
+      "cite": "APS March Meeting Abstracts",
+      "link": "http://ui.adsabs.harvard.edu/abs/2002APS..MAR.U8011O/abstract"
+    },
+    {
+      "key": "B235",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2994524905"
+      ],
+      "title": "Comments on Order-Parameter Profiles in Ferroic Phase Transitions",
+      "names": "R. A. Hatt, D. M. Hatch, Harold T. Stokes",
+      "year": 1997,
+      "cite": "APS March Meeting Abstracts",
+      "link": "https://ui.adsabs.harvard.edu/abs/1997APS..MAR.Q2610H/abstract"
+    },
+    {
+      "key": "B236",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3002084027"
+      ],
+      "title": "Symmetry Based Analysis of BCC-HCP and Related Reconstructive Transitions",
+      "names": "Dorian M. Hatch, Turab Lookman, Avadh Saxena, Harold T. Stokes",
+      "year": 2001,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/2001APS..MARA21010H/abstract"
+    },
+    {
+      "key": "B237",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3002497370"
+      ],
+      "title": "Transitions in SiC",
+      "names": "Jesse Gunter, James P. Lewis, Harold T. Stokes, Dorian M. Hatch",
+      "year": 2003,
+      "cite": "APS",
+      "link": "https://ui.adsabs.harvard.edu/abs/2003APS..4CF.F3003G/abstract"
+    },
+    {
+      "key": "B238",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3002900949"
+      ],
+      "title": "Ground State Structure Search of Fluoroperovskites through Lattice Instability",
+      "names": "W. N. Mei, D. M. Hatch, Harold T. Stokes, Larry L. Boyer",
+      "year": 2002,
+      "cite": "APS March Meeting Abstracts",
+      "link": "http://ui.adsabs.harvard.edu/abs/2002APS..MARM11011M/abstract"
+    },
+    {
+      "key": "B239",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3004632436",
+        "https://openalex.org/W3108764946"
+      ],
+      "title": "Analysis of BCC-HCP Reconstructive Transformation in Ti by Coupling Symmetry to First-Principles Calculations",
+      "names": "D. M. Hatch, Harold T. Stokes, Srivilliputhur G. Srinivasan, Turab Lookman, Anubhav Saxena",
+      "year": 2002,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/2002APS..MARG21005H/abstract"
+    },
+    {
+      "key": "B240",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W3009502126"
+      ],
+      "title": "Harmonics on a Violin String",
+      "names": "Harold T. Stokes",
+      "year": 1998,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/1998APS..4CF..A106S/abstract"
+    },
+    {
+      "key": "B241",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W3010418419"
+      ],
+      "title": "Characterization of the electronic structure of CaV_nO_2n+1 using a self-consistent atomic deformation model",
+      "names": "Larry L. Boyer, Harold T. Stokes, Michael J. Mehl, Warren E. Pickett",
+      "year": 1998,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/1998APS..MAR.M2507B/abstract"
+    },
+    {
+      "key": "B242",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3010913295"
+      ],
+      "title": "Complete Titanium HCP to Omega Transformation Mechanism.",
+      "names": "Dallas R. Trinkle, Richard G. Hennig, John W. Wilkins, D. M. Hatch, Harold T. Stokes, Matthew D. Jones, Robert C. Albers, Srivilliputhur G. Srinivasan",
+      "year": 2002,
+      "cite": "APS",
+      "link": "https://ui.adsabs.harvard.edu/abs/2002APS..MARB28006T/abstract"
+    },
+    {
+      "key": "B243",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3013223377"
+      ],
+      "title": "Theoretical study of transformation pathways of SiC at high-pressure",
+      "names": "Jianjun Dong, Dorian M. Hatch, Harold T. Stokes, James Lewis",
+      "year": 2004,
+      "cite": "APS",
+      "link": "https://ui.adsabs.harvard.edu/abs/2004APS..MARJ27011D/abstract"
+    },
+    {
+      "key": "B244",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W3013820864"
+      ],
+      "title": "New Nuclear Magnetic Resonance Technique for Studying Diffusion in Multi-Spin Crystals.",
+      "names": "Harold T. Stokes",
+      "year": 1977,
+      "cite": "PhDT",
+      "link": "https://ui.adsabs.harvard.edu/abs/1977PhDT........44S/abstract"
+    },
+    {
+      "key": "B245",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W3030170477"
+      ],
+      "title": "Bonding charge from nonspherically distorted ions in a model with full ionic charges",
+      "names": "Larry L. Boyer, M. Ossowski, Michael J. Mehl, Harold T. Stokes",
+      "year": 2002,
+      "cite": "APS",
+      "link": "https://ui.adsabs.harvard.edu/abs/2002APS..MARU32006B/abstract",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆本次查询未返回匹配记录。",
+      "holding_status": "not_matched"
+    },
+    {
+      "key": "B246",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3032051579"
+      ],
+      "title": "Calculation of polarization using a self-consistent atomic deformation model",
+      "names": "Larry L. Boyer, Harold T. Stokes, Michael J. Mehl",
+      "year": 1997,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/1997APS..MAR.I2409B/abstract"
+    },
+    {
+      "key": "B247",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3093867057"
+      ],
+      "title": "Symmetries of Multidomain Structures Resulting from a Phase Transition",
+      "names": "Harold T. Stokes, D. M. Hatch",
+      "year": 2002,
+      "cite": "APS March Meeting Abstracts",
+      "link": "http://ui.adsabs.harvard.edu/abs/2002APS..MAR.B9009S/abstract"
+    },
+    {
+      "key": "B248",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3152994552"
+      ],
+      "title": "Classifying bushes of molecular vibrational modes according to their universality classes",
+      "names": "S. G. Carter, Harold T. Stokes, D. M. Hatch, G. M. Chechin, V. P. Sakhnenko",
+      "year": 1998,
+      "cite": "APS Four Corners Section Meeting Abstracts",
+      "link": "http://ui.adsabs.harvard.edu/abs/1998APS..4CF..B101C/abstract"
+    },
+    {
+      "key": "B249",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3160265243"
+      ],
+      "title": "The ISOTILT program for discovering cooperative rigid-unit modes (RUMs) in crystalline solids",
+      "names": "Branton J. Campbell, Harold T. Stokes, Shae Machlus, Christopher J. Yost",
+      "year": 2020,
+      "doi": "10.1107/s0108767320098499",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s0108767320098499"
+    },
+    {
+      "key": "B250",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W3168020884"
+      ],
+      "title": "A self-consistent atomic deformation method for application density functional theory",
+      "names": "Larry L. Boyer, Michael J. Mehl, M. Ossowski, Harold T. Stokes",
+      "year": 2003,
+      "cite": "APS March Meeting Abstracts",
+      "link": "http://ui.adsabs.harvard.edu/abs/2003APS..MARW19008B/abstract"
+    },
+    {
+      "key": "B251",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3198507107"
+      ],
+      "title": "Group theoretical methods applied to non-linear dynamics in crystals",
+      "names": "Harold T. Stokes, A. D. Smith, D. M. Hatch, G. M. Chechin, V. P. Sakhnenko",
+      "year": 1998,
+      "cite": "APS Meeting Abstracts",
+      "link": "https://ui.adsabs.harvard.edu/abs/1998APS..4CS..B301S/abstract"
+    },
+    {
+      "key": "B252",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4026404"
+      ],
+      "title": "First-principles calculation of anharmonic force constants",
+      "names": "Keivan Esfarjani, Harold T. Stokes",
+      "year": 2007,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/mar/2007/r1/252/"
+    },
+    {
+      "key": "B253",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4211000222"
+      ],
+      "title": "Advances in the application of magnetic and non-magnetic superspace-group symmetry",
+      "names": "Branton J. Campbell, Harold T. Stokes",
+      "year": 2021,
+      "doi": "10.1107/s0108767321094216",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s0108767321094216"
+    },
+    {
+      "key": "B254",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4211098063"
+      ],
+      "title": "The science of symmetry breaking: a personal journey",
+      "names": "Harold T. Stokes",
+      "year": 2021,
+      "doi": "10.1107/s0108767321096331",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s0108767321096331"
+    },
+    {
+      "key": "B255",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4295955692",
+        "https://openalex.org/W4396801220"
+      ],
+      "title": "The unified (UNI) system of magnetic space-group symbols",
+      "names": "Branton J. Campbell, Harold T. Stokes, Juan Manuel Perez-Mato, Juan Rodríguez-Carvajal",
+      "year": 2022,
+      "doi": "10.1107/s2053273322097960",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s2053273322097960"
+    },
+    {
+      "key": "B256",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4396801178"
+      ],
+      "title": "An algebraic search for large-angle rigid unit modes",
+      "names": "Bryce T. Eggers, Harold T. Stokes, Branton J. Campbell",
+      "year": 2023,
+      "doi": "10.1107/s2053273323093488",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "http://doi.org/10.1107/s2053273323093488"
+    },
+    {
+      "key": "B257",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397602989"
+      ],
+      "title": "CCDC 1875171: Experimental Crystal Structure Determination",
+      "names": "Huiyu Liu, Weiguo Zhang, P. Shiv Halasyamani, Harold T. Stokes, Branton J. Campbell, John S. O. Evans, Ivana Radosavljević Evans",
+      "year": 2018,
+      "doi": "10.5517/ccdc.csd.cc20y8dn",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc20y8dn"
+    },
+    {
+      "key": "B258",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397727279"
+      ],
+      "title": "CCDC 2018886: Experimental Crystal Structure Determination",
+      "names": "Huiyu Liu, Matthias Josef Gutmann, Harold T. Stokes, Branton J. Campbell, Ivana Radosavljević Evans, John S. O. Evans",
+      "year": 2020,
+      "doi": "10.5517/ccdc.csd.cc25rtc4",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc25rtc4"
+    },
+    {
+      "key": "B259",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397772183"
+      ],
+      "title": "CCDC 2018888: Experimental Crystal Structure Determination",
+      "names": "Huiyu Liu, Matthias Josef Gutmann, Harold T. Stokes, Branton J. Campbell, Ivana Radosavljević Evans, John S. O. Evans",
+      "year": 2020,
+      "doi": "10.5517/ccdc.csd.cc25rtf6",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc25rtf6"
+    },
+    {
+      "key": "B260",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397793286"
+      ],
+      "title": "CCDC 2018884: Experimental Crystal Structure Determination",
+      "names": "Huiyu Liu, Matthias Josef Gutmann, Harold T. Stokes, Branton J. Campbell, Ivana Radosavljević Evans, John S. O. Evans",
+      "year": 2020,
+      "doi": "10.5517/ccdc.csd.cc25rt92",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc25rt92"
+    },
+    {
+      "key": "B261",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397867474"
+      ],
+      "title": "CCDC 2018889: Experimental Crystal Structure Determination",
+      "names": "Huiyu Liu, Matthias Josef Gutmann, Harold T. Stokes, Branton J. Campbell, Ivana Radosavljević Evans, John S. O. Evans",
+      "year": 2020,
+      "doi": "10.5517/ccdc.csd.cc25rtg7",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc25rtg7"
+    },
+    {
+      "key": "B262",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397868750"
+      ],
+      "title": "CCDC 1875172: Experimental Crystal Structure Determination",
+      "names": "Huiyu Liu, Weiguo Zhang, P. Shiv Halasyamani, Harold T. Stokes, Branton J. Campbell, John S. O. Evans, Ivana Radosavljević Evans",
+      "year": 2018,
+      "doi": "10.5517/ccdc.csd.cc20y8fp",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc20y8fp"
+    },
+    {
+      "key": "B263",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397970765"
+      ],
+      "title": "CCDC 2018885: Experimental Crystal Structure Determination",
+      "names": "Huiyu Liu, Matthias Josef Gutmann, Harold T. Stokes, Branton J. Campbell, Ivana Radosavljević Evans, John S. O. Evans",
+      "year": 2020,
+      "doi": "10.5517/ccdc.csd.cc25rtb3",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc25rtb3"
+    },
+    {
+      "key": "B264",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397989898"
+      ],
+      "title": "CCDC 2018887: Experimental Crystal Structure Determination",
+      "names": "Huiyu Liu, Matthias Josef Gutmann, Harold T. Stokes, Branton J. Campbell, Ivana Radosavljević Evans, John S. O. Evans",
+      "year": 2020,
+      "doi": "10.5517/ccdc.csd.cc25rtd5",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc25rtd5"
+    },
+    {
+      "key": "B265",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4409324965"
+      ],
+      "title": "Large-angle rigid unit modes in crystalline frameworks",
+      "names": "Branton J. Campbell, Bryce T. Eggers, Harold T. Stokes",
+      "year": 2025,
+      "doi": "10.1063/4.0000587",
+      "cite": "Structural Dynamics",
+      "link": "https://doi.org/10.1063/4.0000587"
+    },
+    {
+      "key": "B266",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4415590370"
+      ],
+      "title": "The invariant theory of chiral order parameters",
+      "names": "Carter R. Baldwin, Isaac R. Burkholder, Jeremy B. Ruebush, Harold T. Stokes, Branton J. Campbell",
+      "year": 2025,
+      "doi": "10.1063/4.0000968",
+      "cite": "Structural Dynamics",
+      "link": "https://doi.org/10.1063/4.0000968"
+    },
+    {
+      "key": "B267",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4415590385"
+      ],
+      "title": "Structure property relationships and symmetry-mode analysis of single-layered hybrid organic-inorganic perovskite compounds",
+      "names": "Isaac R. Burkholder, Cindy Y. Wong, Kameron R. Hansen, John S. Colton, André Schleife, Harold T. Stokes, Branton J. Campbell",
+      "year": 2025,
+      "doi": "10.1063/4.0000967",
+      "cite": "Structural Dynamics",
+      "link": "https://doi.org/10.1063/4.0000967"
+    },
+    {
+      "key": "B268",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W655685333"
+      ],
+      "title": "First-Principles Study of the Mechanism for B4-to-B1 Phase Transformation in AlN",
+      "names": "Bin Xu, Jianjun Dong, Harold T. Stokes, Dorian M. Hatch",
+      "year": 2009,
+      "cite": "ORBi (University of Liège)",
+      "link": "https://orbi.uliege.be/handle/2268/139641",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆本次查询未返回匹配记录。机构存档入口未加载可核验文本。",
+      "holding_status": "not_matched"
+    },
+    {
+      "key": "B269",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W7249196603"
+      ],
+      "title": "Isotropy subgroups, orbit structure, and minimization of single order parameter potentials",
+      "names": "Dorian M. Hatch, Harold T. Stokes, Jai Sam Kim",
+      "year": 1986,
+      "cite": "zbMATH Open",
+      "link": "https://zbmath.org/4085909",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆本次查询未返回匹配记录。",
+      "holding_status": "not_matched"
+    },
+    {
+      "key": "B270",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W83777492"
+      ],
+      "title": "Unusual NMR Phenomena in CFCl2-CFCl2",
+      "names": "Harold T. Stokes, David C. Ailion, Chen Wang",
+      "year": 1979,
+      "doi": "10.1007/978-3-642-81344-3_69",
+      "cite": "Springer eBooks",
+      "link": "https://doi.org/10.1007/978-3-642-81344-3_69"
+    },
+    {
+      "key": "B271",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W2466343417"
+      ],
+      "title": "Crystal chemistry and symmetry of a birefringent tetragonal pyralspite 75 -grandite 25 garnet",
+      "names": "Dana T. Griffin, Dorian M. Hatch, W. R. C. Phillips, Seyfi Kulaksiz",
+      "year": 1992,
+      "cite": "Hacettepe University - AVESIS",
+      "link": "https://avesis.hacettepe.edu.tr/publication/details/45c1b240-72b2-4177-ab05-1df925bf6575/oai",
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。本次未取得全文。深圳馆题录命中，未显示可用全文。深圳馆列 American Mineralogist 77，第 399–406 页。EBSCO 精确检索未得到相符原件，自动拓展结果不能据以判定全文。矿物学会站点连接被拒绝。",
+      "holding_status": "catalogue_match"
+    },
+    {
+      "key": "B272",
+      "scope": "duplicate",
+      "oa": [
+        "https://openalex.org/W2588871046"
+      ],
+      "title": "Phase transitions in the grandite garnets",
+      "names": "Dorian M. Hatch, Dana T. Griffen",
+      "year": 1989,
+      "cite": "American Mineralogist",
+      "link": "https://pubs.geoscienceworld.org/msa/ammin/article-abstract/74/1-2/151/42148/Phase-transitions-in-the-grandite-garnets"
+    },
+    {
+      "key": "B273",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W1507002516"
+      ],
+      "title": "Application of Computational Ceramic Engineering to Photocatalytic TiO 2, Defect Structures in TiO 2, and Multidomain Ferroelectrics",
+      "names": "J. Brandon Keith, Haidi Wang, Dorian M. Hatch, James P. Lewis",
+      "year": 2006,
+      "doi": "10.1002/9781118144107.ch22",
+      "cite": "Ceramic transactions",
+      "link": "https://doi.org/10.1002/9781118144107.ch22"
+    },
+    {
+      "key": "B274",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W1991841364"
+      ],
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本轮已取得深圳馆 Taylor & Francis Online 个人研究副本。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB274"
+    },
+    {
+      "key": "B275",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W2291037511"
+      ],
+      "source_id": "IsoB275"
+    },
+    {
+      "key": "B276",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W2323355834"
+      ],
+      "source_id": "IsoB276"
+    },
+    {
+      "key": "B277",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W2998468063"
+      ],
+      "title": "Web-Delivered Conceptual Physical Science Course",
+      "names": "R. Steven Turley, Dorian M. Hatch, Juliana Boerio‐Goates, Dana Griffen, Grant W. Mason, Suzanne B. Hendrix",
+      "year": 1999,
+      "cite": "APS",
+      "link": "https://ui.adsabs.harvard.edu/abs/1999APS..4CF..ED06T/abstract"
+    },
+    {
+      "key": "B278",
+      "scope": "duplicate",
+      "oa": [
+        "https://openalex.org/W2999531734"
+      ],
+      "title": "New Fluctuation-Induced First-Order Antiferrodistortive Phase Transitions",
+      "names": "Jeffrey W. Felix, Dorian M. Hatch",
+      "year": 1985,
+      "doi": "10.1103/physrevlett.54.1337",
+      "cite": "Physical Review Letters",
+      "link": "https://doi.org/10.1103/physrevlett.54.1337"
+    },
+    {
+      "key": "B279",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W3000137364"
+      ],
+      "title": "Java applets for Physics Instruction",
+      "names": "Phillip Dukes, Dorian M. Hatch",
+      "year": 1998,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/1998APS..4CF..A104D/abstract"
+    },
+    {
+      "key": "B280",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W3024506482"
+      ],
+      "title": "Web Delivered Introductory Conceptual Physics Course",
+      "names": "Dorian M. Hatch, Phillip Dukes",
+      "year": 1998,
+      "cite": "APS Four Corners Section Meeting Abstracts",
+      "link": "http://ui.adsabs.harvard.edu/abs/1998APS..4CF..A103H/abstract"
+    },
+    {
+      "key": "B281",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W3047158802"
+      ],
+      "title": "Systematics of Elastic Compatibility in 2D Improper and 3D Proper Ferroelastic Transitions",
+      "names": "Avadh Saxena, Turab Lookman, Dorian M. Hatch, Subodh R. Shenoy",
+      "year": 2001,
+      "cite": "APS March Meeting Abstracts",
+      "link": "http://ui.adsabs.harvard.edu/abs/2001APS..MARA21006S/abstract",
+      "holding": "本次在 CUHK 香港本部按题名和可用 DOI 检索，未找到相符记录，不能排除另有馆藏。深圳馆本次查询未返回匹配记录。",
+      "holding_status": "not_matched"
+    },
+    {
+      "key": "B282",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3176278301"
+      ],
+      "title": "Antiphase Order-Parameter Profiles",
+      "names": "R. A. Hatt, Dorian M. Hatch",
+      "year": 1998,
+      "cite": "APS Four Corners Section Meeting Abstracts",
+      "link": "https://ui.adsabs.harvard.edu/abs/1998APS..4CF..B104H/abstract"
+    },
+    {
+      "key": "B283",
+      "scope": "duplicate",
+      "oa": [
+        "https://openalex.org/W1972633240"
+      ],
+      "title": "Structure, thermal expansion and transport properties of BaCe1$minus;xEuxO3$minus;$delta; oxides",
+      "names": "Jinxia Wang, Liping Li, Branton J. Campbell, Zhe Lv, Yuan Ji, Yanfeng Xue, Wenhui Su",
+      "year": 2004,
+      "doi": "10.1016/s0254-0584(04)00124-5",
+      "cite": "Materials Chemistry and Physics",
+      "link": "https://doi.org/10.1016/s0254-0584(04)00124-5"
+    },
+    {
+      "key": "B284",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W1616280500"
+      ],
+      "title": "Nanoscale defect architectures and their influence on material properties",
+      "names": "Branton J. Campbell",
+      "year": 2006,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/4cs/2006/h1/7/"
+    },
+    {
+      "key": "B285",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W1623243238"
+      ],
+      "title": "X-ray diffuse scattering from a ferroelectric relaxor",
+      "names": "Vayee Vue, Branton J. Campbell",
+      "year": 2007,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/4cs/2007/g1/4/"
+    },
+    {
+      "key": "B286",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W1655950867"
+      ],
+      "title": "The Experimental Search for New Predicted Binary-alloy Structures",
+      "names": "K. C. Erb, Lauren R. Richey, Branton J. Campbell, Gus L. W. Hart, Candace I. Lang",
+      "year": 2010,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/4cs/2010/c3/3/"
+    },
+    {
+      "key": "B287",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W181720790"
+      ],
+      "title": "Structural Characterization of Nanopolar Domains in PZN-PT",
+      "names": "Vayee Vue, Branton J. Campbell",
+      "year": 2006,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/4cs/2006/d1/8/"
+    },
+    {
+      "key": "B288",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W1980955354"
+      ],
+      "holding": "CUHK 标记开放获取，深圳馆题录匹配。已取得并核读 IUCr 会议增刊整页，原出版物为摘要。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB288"
+    },
+    {
+      "key": "B289",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W205650464"
+      ],
+      "title": "Electric-field dependent measurements of 3D x-ray diffuse scattering in piezoelectric materials",
+      "names": "Benjamin A. Frandsen, Stacey J. Smith, Branton J. Campbell, Matthew Gardner, Kevin D. Seppi",
+      "year": 2009,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/4cs/2009/f7/2/"
+    },
+    {
+      "key": "B290",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2076703030"
+      ],
+      "title": "Diffuse scattering study of 2D superstructure in a T' electron-doped cuprate superconductor",
+      "names": "Branton J. Campbell, Stephan Rosenkranz, Peter J. Chupas, H. J. Kang, Pengcheng Dai, Y. Kurita, Seiki Komiya, Yoichi Ando",
+      "year": 2005,
+      "doi": "10.1107/s0108767305099071",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767305099071"
+    },
+    {
+      "key": "B291",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2111006188"
+      ],
+      "title": "Quantitative Huang-scattering analysis of local structure in the relaxor-based piezoelectric PZN-4.5{\\%}PT",
+      "names": "Branton J. Campbell, Vayee Vue, Daniel J. Robertson, Stephan Rosenkranz, Peter Lee, Stine N. Anacona, R. Osborn",
+      "year": 2007,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings.aps.org/Meeting/MAR07/Session/B20.10"
+    },
+    {
+      "key": "B292",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2268796284"
+      ],
+      "title": "Quantitative analysis of the diffuse scattering from a bilayer manganite",
+      "names": "Stephan Rosenkranz, J. Chen, D. J. P. Morris, S. Nyborg Ancona, Hong Zheng, John F. Mitchell, M. Anitescu, R. Osborn, Branton J. Campbell",
+      "year": 2014,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/mar/2014/l6/3/"
+    },
+    {
+      "key": "B293",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W230638240"
+      ],
+      "title": "The annealing process and its relationship to superconductivity in the electron-doped superconductors",
+      "names": "Hye Jung Kang, Pengcheng Dai, Branton J. Campbell, Stephan Rosenkranz, Peter Chupus, Shiliang Li, Y. Kurita, Seiki Komiya, Yoichi Ando",
+      "year": 2006,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/mar/2006/y39/11/"
+    },
+    {
+      "key": "B294",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2313383870"
+      ],
+      "title": "Framework defects in alumino-phosphate ALPO-5",
+      "names": "Branton J. Campbell, Nichole M. Maughan, D. G. Robertson, Sumner Norman",
+      "year": 2011,
+      "doi": "10.1107/s0108767311089525",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767311089525"
+    },
+    {
+      "key": "B295",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2326032042"
+      ],
+      "title": "Symmetry-mode analysis of the alumina phase diagram",
+      "names": "Stacey J. Smith, Branton J. Campbell",
+      "year": 2011,
+      "doi": "10.1107/s0108767311082158",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767311082158"
+    },
+    {
+      "key": "B296",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2332832233"
+      ],
+      "title": "Quantitative modeling of diffuse scattering from a relaxor ferroelectric",
+      "names": "Benjamin A. Frandsen, Vayee Vue, M. Gardner, Kevin D. Seppi, Branton J. Campbell",
+      "year": 2011,
+      "doi": "10.1107/s0108767311089537",
+      "cite": "Acta Crystallographica Section A Foundations of Crystallography",
+      "link": "https://doi.org/10.1107/s0108767311089537"
+    },
+    {
+      "key": "B297",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2337006935"
+      ],
+      "title": "Simulating Order Parameters for Phase Transitions in Alloys",
+      "names": "Richard R. Vanfleet, Conrad W. Rosenbrock, Gus L. W. Hart, Branton J. Campbell",
+      "year": 2015,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/mar/2015/m33/5/"
+    },
+    {
+      "key": "B298",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2415619430"
+      ],
+      "title": "Quantitative Huang-scattering analysis of local structure in",
+      "names": "Branton J. Campbell, Daniel J. Robertson, Stephan Rosenkranz, Peter Lee, Stine N. Anacona, R. Osborn",
+      "year": 2006,
+      "link": "https://meetings-archive.aps.org/mar/2007/b20/10/"
+    },
+    {
+      "key": "B299",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2603042607"
+      ],
+      "title": "Superstructural lattice distortion within electron doped superconductor Pr$_{0.88}$LaCe$_{0.12}$CuO$_{4}$",
+      "names": "Branton J. Campbell, Stephan Rosenkranz, Peter J. Chupas, Hye Jung Kang, Pengcheng Dai, Y. Kurita, Seiki Komiya, Yoichi Ando",
+      "year": 2005,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/mar/2005/p12/7/"
+    },
+    {
+      "key": "B300",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2613024282"
+      ],
+      "title": "Defect-induced diffuse scattering in microporous aluminophosphate-5",
+      "names": "Nichole M. Maughan, Sumner Norman, Daniel G. Robertson, Branton J. Campbell",
+      "year": 2011,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/4cs/2011/m3/4/"
+    },
+    {
+      "key": "B301",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2746146608"
+      ],
+      "title": "An Exploration of CRUM’s and Algebraic CRUM Detection",
+      "names": "Shae Machlus, Branton J. Campbell",
+      "year": 2017,
+      "cite": "ScholarsArchive  (Brigham Young University)",
+      "link": "https://scholarsarchive.byu.edu/studentpub/210"
+    },
+    {
+      "key": "B302",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W2985813541"
+      ],
+      "title": "Mentoring Undergraduate Students through the Space Shuttle Hitchhiker GoldHELOX Project",
+      "names": "James Moody, Jonathan Barnes, P. W. A. Roming, Dallin Durfee, Branton J. Campbell, Steve Turley, Paul F. Eastman",
+      "year": 2015,
+      "cite": "American Astronomical Society Meeting Abstracts #225",
+      "link": "https://ui.adsabs.harvard.edu/abs/2015AAS...22542406M/abstract"
+    },
+    {
+      "key": "B303",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2991605082"
+      ],
+      "title": "Antiferromagnetic polaron correlations in Nd0.6Sr1.4MnO4",
+      "names": "Branton J. Campbell, R. Osborn, John F. Mitchell, Elvira Badica, Stephan Rosenkranz, J. W. Lynn",
+      "year": 2003,
+      "cite": "APS March Meeting Abstracts",
+      "link": "https://ui.adsabs.harvard.edu/abs/2003APS..MARY29010C/abstract"
+    },
+    {
+      "key": "B304",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2993970045"
+      ],
+      "title": "Combining symmetry-mode analysis and magnetic symmetry to characterize a magnetic structure",
+      "names": "Eric Gibbs, Branton J. Campbell, Juan Lopes",
+      "year": 2011,
+      "cite": "APS Four Corners Section Meeting Abstracts",
+      "link": "http://ui.adsabs.harvard.edu/abs/2011APS..4CF.K3004G/abstract"
+    },
+    {
+      "key": "B305",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W2997133284"
+      ],
+      "title": "High-pressure topotactic transition of layered CsCoO2 to stuffed cristobalite form",
+      "names": "Branton J. Campbell, Naveed Zafar Ali, Martin Jansen",
+      "year": 2019,
+      "doi": "10.1107/s0108767319097812",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s0108767319097812"
+    },
+    {
+      "key": "B306",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3001279907"
+      ],
+      "title": "Diffuse scattering study of lattice defects in CaCu_3Ti_4O_12.",
+      "names": "Stephan Rosenkranz, John F. Mitchell, R. Osborn, Liping Li, Branton J. Campbell",
+      "year": 2003,
+      "cite": "APS",
+      "link": "https://ui.adsabs.harvard.edu/abs/2003APS..MARV25011R/abstract"
+    },
+    {
+      "key": "B307",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3002346593"
+      ],
+      "title": "The structure of nanoscale polaron correlations in the layered manganites",
+      "names": "Branton J. Campbell",
+      "year": 2002,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/2002APS..MAR.B5004C/abstract"
+    },
+    {
+      "key": "B308",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3015109018"
+      ],
+      "title": "The Nature of Linear-Fault Defects in Zeolite Mordenite Determined Using Computer Simulations of the Diffuse Scattering",
+      "names": "Branton J. Campbell, Anthony Kevin Cheetham",
+      "year": 2000,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/2000APS..MARP19013C/abstract"
+    },
+    {
+      "key": "B309",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W3041195564"
+      ],
+      "title": "A high-efficiency device for resolving incident neutron energy at spallation sources",
+      "names": "B.Y. Underwood, Branton J. Campbell",
+      "year": 2004,
+      "cite": "APS",
+      "link": "https://ui.adsabs.harvard.edu/abs/2004APS..4CF.R2004U/abstract"
+    },
+    {
+      "key": "B310",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3041675804"
+      ],
+      "title": "Superlattice structure in electron-doped superconductor",
+      "names": "Hye Jung Kang, Pengcheng Dai, Stephan Rosenkranz, Branton J. Campbell, Peter J. Chupas, Y. Kurita, Seiki Komiya, Yoichi Ando",
+      "year": 2004,
+      "cite": "APS",
+      "link": "http://ui.adsabs.harvard.edu/abs/2004APS..MARH12014K/abstract"
+    },
+    {
+      "key": "B311",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3045527819"
+      ],
+      "title": "Structural investigations of zeolites ERS-7, mordenite, and sodalite using a combination of powder diffraction and computer simulation techniques",
+      "names": "Branton J. Campbell",
+      "year": 1999,
+      "link": "http://ui.adsabs.harvard.edu/abs/1999PhDT.......299C/abstract"
+    },
+    {
+      "key": "B312",
+      "scope": "duplicate",
+      "oa": [
+        "https://openalex.org/W3163944576"
+      ],
+      "title": "Enhanced stability of charge and orbital order in bilayered (La,Sr) manganites with x > 0.5",
+      "names": "Branton J. Campbell, D. N. Argyriou, John F. Mitchell, R. Osborn, Bachir Ouladdiaf, Chris D. Ling",
+      "year": 2004,
+      "cite": "APS March Meeting Abstracts",
+      "link": "https://ui.adsabs.harvard.edu/abs/2004APS..MARN24001C/abstract"
+    },
+    {
+      "key": "B313",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W3210403134"
+      ],
+      "holding": "CUHK 标记开放获取，深圳馆题录匹配。已取得并核读 IUCr 会议增刊整页，原出版物为摘要。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB313"
+    },
+    {
+      "key": "B314",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W3210634950",
+        "https://openalex.org/W4250215964"
+      ],
+      "title": "Algebraic analysis of topological domain-interface defects in crystals",
+      "names": "James McKenzie, Branton J. Campbell",
+      "year": 2021,
+      "doi": "10.1107/s0108767321098640",
+      "cite": "Acta Crystallographica Section A Foundations and Advances",
+      "link": "https://doi.org/10.1107/s0108767321098640"
+    },
+    {
+      "key": "B315",
+      "scope": "duplicate",
+      "oa": [
+        "https://openalex.org/W330590675"
+      ],
+      "title": "Microscopic origin of the oxygen reduction process and its impact on superconductivity in electron-doped copper oxides",
+      "names": "Hye Jung Kang, Pengcheng Dai, Branton J. Campbell, Peter J. Chupas, Stephan Rosenkranz, Peter L. Lee, Qingzhen Huang, Shiliang Li, Seiki Komiya, Yoichi Ando",
+      "year": 2007,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/mar/2007/a9/9/"
+    },
+    {
+      "key": "B316",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397083681"
+      ],
+      "title": "CSD 1907016: Experimental Crystal Structure Determination",
+      "names": "Naveed Zafar Ali, Branton J. Campbell, Martin Jansen",
+      "year": 2019,
+      "doi": "10.25505/fiz.icsd.cc220dn5",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.25505/fiz.icsd.cc220dn5"
+    },
+    {
+      "key": "B317",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397733723"
+      ],
+      "title": "CCDC 1966460: Experimental Crystal Structure Determination",
+      "names": "Nico Giordano, Christine M. Beavers, Branton J. Campbell, V. Eigner, Eugene Gregoryanz, William G. Marshall, Miriam Peña‐Álvarez, Simon J. Teat, Cara E. Vennari, Shaun Parsons",
+      "year": 2019,
+      "doi": "10.5517/ccdc.csd.cc24086n",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc24086n"
+    },
+    {
+      "key": "B318",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397743618"
+      ],
+      "title": "CCDC 2260883: Experimental Crystal Structure Determination",
+      "names": "Haining Zheng, Arup K. Ghosh, M. J. Swamynadhan, Gang Wang, Qihan Zhang, Xiao Li Wu, Ibrahim Abdelwahab, Walter P. D. Wong, Qing‐Hua Xu, Saurabh Ghosh, Jingsheng Chen, Branton J. Campbell, Alessandro Stroppa, Junhao Lin, R. Mahendiran, Kian Ping Loh",
+      "year": 2023,
+      "doi": "10.5517/ccdc.csd.cc2fwmqp",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc2fwmqp"
+    },
+    {
+      "key": "B319",
+      "scope": "other",
+      "oa": [
+        "https://openalex.org/W4397868953"
+      ],
+      "title": "CCDC 1966461: Experimental Crystal Structure Determination",
+      "names": "Nico Giordano, Christine M. Beavers, Branton J. Campbell, V. Eigner, Eugene Gregoryanz, William G. Marshall, Miriam Peña‐Álvarez, Simon J. Teat, Cara E. Vennari, Simon Parsons",
+      "year": 2019,
+      "doi": "10.5517/ccdc.csd.cc24087p",
+      "cite": "The Cambridge Structural Database",
+      "link": "https://doi.org/10.5517/ccdc.csd.cc24087p"
+    },
+    {
+      "key": "B320",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W4416913841"
+      ],
+      "title": "Introduction to the magnetic structures special issue",
+      "names": "Juan Manuel Perez-Mato, Branton J. Campbell, Vasile Ovidiu Garlea",
+      "year": 2025,
+      "doi": "10.1107/s2052520625010765",
+      "cite": "Acta Crystallographica Section B Structural Science Crystal Engineering and Materials",
+      "link": "https://doi.org/10.1107/s2052520625010765"
+    },
+    {
+      "key": "B321",
+      "scope": "adjacent",
+      "oa": [
+        "https://openalex.org/W7211902545"
+      ],
+      "source_id": "IsoB321"
+    },
+    {
+      "key": "B322",
+      "scope": "direct",
+      "oa": [
+        "https://openalex.org/W7239861283"
+      ],
+      "holding": "CUHK LibrarySearch 馆藏命中，标示可获取全文。深圳馆题录命中，未显示可用全文。本次取得 PMC 开放原刊 PMC13843731。",
+      "holding_status": "catalogue_match",
+      "source_id": "IsoB322",
+      "original_title": "Structural refinement of BaMgF 4 from X-ray diffraction ferroelectric switching contrasts"
+    },
+    {
+      "key": "B323",
+      "scope": "meeting_or_short_record",
+      "oa": [
+        "https://openalex.org/W8237876"
+      ],
+      "title": "Framework defects in microporous materials",
+      "names": "Nichole M. Maughan, Sumner Norman, D. Robertson, Branton J. Campbell",
+      "year": 2010,
+      "cite": "Bulletin of the American Physical Society",
+      "link": "https://meetings-archive.aps.org/4cs/2010/h2/3/"
+    }
+  ],
+  "cuhk": "香港本部 LibrarySearch 已登录。题录及服务标记与实际取得的全文分开登记。Easy Access 证书域名不符，未绕过。",
+  "additional_holdings": {
+    "Wagner2009": "香港馆列出开放获取及 PMC、Wiley。深圳馆题录命中，未显示可用全文。已从 IUCr 原刊取得完整 PDF。"
+  },
+  "cuhksz": {
+    "as_of": "2026-12-18",
+    "scope": "深圳馆已登录。Everything 含扩展结果。逐条检索此前 81 个缺口，DOI 优先，无 DOI 时用题名。",
+    "signals": {
+      "N": "题录命中，未显示可用全文",
+      "Y": "标示本校用户可获取全文",
+      "P": "显示 Get PDF 入口",
+      "O": "显示其他在线选项",
+      "Z": "本次查询未返回匹配记录"
+    },
+    "queries": {
+      "B075": {
+        "query": "10.1080/01411599108205192",
+        "signal": "N"
+      },
+      "Wagner2009": {
+        "query": "10.1107/s0108768109015614",
+        "signal": "N"
+      },
+      "B155": {
+        "query": "10.1002/pssb.2221060207",
+        "signal": "P"
+      },
+      "B152": {
+        "query": "10.1007/bfb0016173",
+        "signal": "P"
+      },
+      "B150": {
+        "query": "10.1063/1.526907",
+        "signal": "N"
+      },
+      "B094": {
+        "query": "10.1002/pssb.2221300104",
+        "signal": "P"
+      },
+      "B269": {
+        "query": "\"Isotropy subgroups, orbit structure, and minimization of single order parameter potentials\"",
+        "signal": "Z"
+      },
+      "B093": {
+        "query": "10.1080/01411598608209331",
+        "signal": "N"
+      },
+      "B085": {
+        "query": "\"Systematic Classification of Symmetry Changes in Solid-Solid Phase Transitions\"",
+        "signal": "N"
+      },
+      "B088": {
+        "query": "\"Isotropy Subgroups for Reducible Representations of Space Groups\"",
+        "signal": "Z"
+      },
+      "B082": {
+        "query": "10.1007/bfb0012294",
+        "signal": "P"
+      },
+      "B145": {
+        "query": "10.1007/bf00202219",
+        "signal": "Y"
+      },
+      "B144": {
+        "query": "10.1007/bf00197017",
+        "signal": "Y"
+      },
+      "B146": {
+        "query": "\"Phase transitions in the grandite garnets\"",
+        "signal": "N"
+      },
+      "B147": {
+        "query": "\"Symmetry analysis of the phase transition and twinning\"",
+        "signal": "N"
+      },
+      "B078": {
+        "query": "10.1088/0953-8984/2/5/006",
+        "signal": "Y"
+      },
+      "B143": {
+        "query": "10.1007/bf00200129",
+        "signal": "Y"
+      },
+      "B077": {
+        "query": "10.1007/bf00201453",
+        "signal": "Y"
+      },
+      "B142": {
+        "query": "10.1007/bf00203838",
+        "signal": "Y"
+      },
+      "B141": {
+        "query": "10.1007/bf00202234",
+        "signal": "Y"
+      },
+      "B271": {
+        "query": "\"Crystal chemistry and symmetry of a birefringent tetragonal\"",
+        "signal": "N"
+      },
+      "B139": {
+        "query": "10.1007/bf00203053",
+        "signal": "Y"
+      },
+      "B137": {
+        "query": "10.1080/01411599408200318",
+        "signal": "N"
+      },
+      "B136": {
+        "query": "10.1007/bf00205217",
+        "signal": "Y"
+      },
+      "B133": {
+        "query": "10.1103/physrevlett.76.1288",
+        "signal": "Y"
+      },
+      "B065": {
+        "query": "10.1080/00150199708015619",
+        "signal": "P"
+      },
+      "B131": {
+        "query": "10.1080/00150199908014792",
+        "signal": "P"
+      },
+      "B129": {
+        "query": "10.1016/s0921-5093(99)00282-8",
+        "signal": "N"
+      },
+      "B130": {
+        "query": "10.1080/00150199908230290",
+        "signal": "P"
+      },
+      "B057": {
+        "query": "10.1016/s0020-7462(99)00037-2",
+        "signal": "N"
+      },
+      "B128": {
+        "query": "10.1088/0953-8984/13/13/320",
+        "signal": "Y"
+      },
+      "B281": {
+        "query": "\"Systematics of Elastic Compatibility in 2D Improper and 3D Proper Ferroelastic Transitions\"",
+        "signal": "Z"
+      },
+      "B124": {
+        "query": "10.1080/00150190390222844",
+        "signal": "P"
+      },
+      "B046": {
+        "query": "10.1107/s0021889803003212",
+        "signal": "Y"
+      },
+      "B043": {
+        "query": "10.1080/00150190390222835",
+        "signal": "P"
+      },
+      "B044": {
+        "query": "10.1201/9781482269079-67",
+        "signal": "N"
+      },
+      "B034": {
+        "query": "10.1088/0953-8984/18/6/006",
+        "signal": "Y"
+      },
+      "B268": {
+        "query": "\"First-Principles Study of the Mechanism for B4-to-B1 Phase Transformation in AlN\"",
+        "signal": "Z"
+      },
+      "B027": {
+        "query": "10.1088/0953-8984/22/31/315403",
+        "signal": "Y"
+      },
+      "B181": {
+        "query": "10.1007/s11661-009-9893-2",
+        "signal": "P"
+      },
+      "B009": {
+        "query": "10.1021/jacs.8b08591",
+        "signal": "P"
+      },
+      "B175": {
+        "query": "10.1107/s2052520619008436",
+        "signal": "Y"
+      },
+      "B174": {
+        "query": "10.1107/s2052252519015616",
+        "signal": "Y"
+      },
+      "B173": {
+        "query": "10.1107/s205327331901218x",
+        "signal": "N"
+      },
+      "B007": {
+        "query": "10.1107/s1600576721009341",
+        "signal": "N"
+      },
+      "B004": {
+        "query": "10.1107/s2053273322003898",
+        "signal": "N"
+      },
+      "B005": {
+        "query": "10.1107/s2053273321012912",
+        "signal": "N"
+      },
+      "B003": {
+        "query": "10.1107/s2052520624008084",
+        "signal": "Y"
+      },
+      "B165": {
+        "query": "10.1107/s2052520624004268",
+        "signal": "Y"
+      },
+      "B001": {
+        "query": "10.1039/d5ce00445d",
+        "signal": "Y"
+      },
+      "B002": {
+        "query": "10.1107/s205327332401163x",
+        "signal": "N"
+      },
+      "B322": {
+        "query": "10.1107/s1600576726010265",
+        "signal": "N"
+      },
+      "B227": {
+        "query": "10.1007/978-3-642-81344-3_335",
+        "signal": "Z"
+      },
+      "B274": {
+        "query": "10.1080/00150199408016544",
+        "signal": "N"
+      },
+      "B071": {
+        "query": "10.1080/00150199508221840",
+        "signal": "N"
+      },
+      "B068": {
+        "query": "10.1111/j.1151-2916.1996.tb08934.x",
+        "signal": "N"
+      },
+      "B217": {
+        "query": "10.1063/1.56275",
+        "signal": "Z"
+      },
+      "B201": {
+        "query": "10.1039/a803572e",
+        "signal": "Y"
+      },
+      "B132": {
+        "query": "10.1080/01411599908209300",
+        "signal": "N"
+      },
+      "B200": {
+        "query": "\"The synthesis of zeolite ERS-7 and its structure determination\"",
+        "signal": "Z"
+      },
+      "B060": {
+        "query": "\"Predicted Properties of NaCaF3\"",
+        "signal": "Y"
+      },
+      "B196": {
+        "query": "10.1021/jp002751t",
+        "signal": "P"
+      },
+      "B245": {
+        "query": "\"Bonding charge from nonspherically distorted ions in a model with full ionic charges\"",
+        "signal": "Z"
+      },
+      "B193": {
+        "query": "10.1021/jp0128372",
+        "signal": "P"
+      },
+      "B288": {
+        "query": "10.1107/s010876730209414x",
+        "signal": "N"
+      },
+      "B194": {
+        "query": "10.1007/978-1-4615-0613-3_11",
+        "signal": "N"
+      },
+      "B188": {
+        "query": "10.1107/s0021889803028048",
+        "signal": "Y"
+      },
+      "B187": {
+        "query": "\"Structure, thermal expansion and transport properties of BaCe\"",
+        "signal": "N"
+      },
+      "B186": {
+        "query": "10.1524/zkri.2005.220.12.1088",
+        "signal": "N"
+      },
+      "B183": {
+        "query": "10.1021/ic901582j",
+        "signal": "P"
+      },
+      "B180": {
+        "query": "10.1021/ic300937f",
+        "signal": "P"
+      },
+      "B019": {
+        "query": "10.1016/j.cpc.2012.12.009",
+        "signal": "O"
+      },
+      "B179": {
+        "query": "10.1021/ic302593f",
+        "signal": "P"
+      },
+      "B178": {
+        "query": "10.1021/acs.jpcc.5b07256",
+        "signal": "P"
+      },
+      "B177": {
+        "query": "10.1134/s0031918x16020113",
+        "signal": "N"
+      },
+      "B008": {
+        "query": "10.1021/acs.chemmater.9b01135",
+        "signal": "P"
+      },
+      "B171": {
+        "query": "10.1109/tmag.2020.3018154",
+        "signal": "Y"
+      },
+      "B313": {
+        "query": "10.1107/s010876732109869x",
+        "signal": "N"
+      },
+      "B167": {
+        "query": "10.1021/jacs.3c08362",
+        "signal": "P"
+      },
+      "B163": {
+        "query": "10.1016/j.actamat.2026.122645",
+        "signal": "O"
+      },
+      "B164": {
+        "query": "10.1021/acs.cgd.6c00258",
+        "signal": "P"
+      }
+    }
+  }
+}

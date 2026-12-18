@@ -1339,3 +1339,19 @@ def _restore_migrated_workflow_session(monkeypatch):
         monkeypatch.undo()
         workflow_service._SESSION = previous
         workflow_service.reset_export_progress()
+
+
+@pytest.mark.parametrize("status", ["unavailable", "available", None])
+def test_workflow_state_carries_parent_setting_status(status):
+    class Atoms(list):
+        lattice = SimpleNamespace(a=1., b=2., c=3., alpha=90., beta=90., gamma=90.)
+
+    session = service.WebSession()
+    iso = session._iso = _SessionIsoStub()
+    iso.structure = Atoms([object()])
+    iso.symmetry_info = {"space_group_number": 1, "space_group_symbol": "P1", "wyckoff_sites": []}
+    if status is not None:
+        iso.symmetry_info["parent_orbit_standardization"] = {"status": status}
+    iso.space_group_preferences = lambda: ""
+    iso.parent_wyckoff_display = lambda: []
+    assert service._state_summary(session)["structure"]["parent_setting_status"] == status

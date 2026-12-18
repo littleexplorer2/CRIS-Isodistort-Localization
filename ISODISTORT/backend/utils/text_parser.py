@@ -210,23 +210,46 @@ def parse_kpoint_table(text: str) -> list[dict[str, Any]]:
     return kpoints
 
 
-def parse_irrep_table(text: str) -> list[dict[str, Any]]:
+def parse_irrep_table(text: str, *, require_active: bool = False) -> list[dict[str, Any]]:
+    """Read ISO's named columns. A missing activity column conveys no selection."""
     irreps: list[dict[str, Any]] = []
-    for line in text.splitlines():
-        parts = line.strip().split()
-        if len(parts) < 2 or not _IRREP_LABEL_RE.match(parts[0]):
+    fields: list[str] = []
+    for source in text.splitlines():
+        line = source.strip().lstrip("*").strip()
+        if not line:
             continue
-        dim, active = None, True
-        for tok in reversed(parts[1:]):
-            if re.fullmatch(r"\d+", tok):
-                dim = int(tok)
-                break
-            if tok.lower() in {"yes", "no"}:
-                active = tok.lower() == "yes"
+        header = re.fullmatch(r"Irrep(?:\s+\(ML\))?\s+(.+)", line, re.I)
+        if header:
+            fields = re.sub(r"\bk\s+vector\b", "k-vector", header[1].lower()).split()
+            if (len(set(fields)) != len(fields) or "dim" not in fields
+                    or (require_active and "active" not in fields)):
+                raise ValueError(f"invalid ISO irrep header: {line!r}")
+            continue
+        if not fields:
+            continue
+        # A parenthesized k-vector can contain spaces. Lan and Lif are
+        # multiplicities, independent of both Dim and the Active flag.
+        label, *values = re.findall(r"\([^()]*\)|\S+", line)
+        if not _IRREP_LABEL_RE.fullmatch(label) or len(values) != len(fields):
+            raise ValueError(f"invalid ISO irrep row: {line!r}")
+        row = dict(zip(fields, values))
+        if not row["dim"].isascii() or not row["dim"].isdigit():
+            raise ValueError(f"invalid ISO irrep dimension: {line!r}")
+        dim = int(row["dim"])
         # Finite point group induction gives dim_C <= |P| <= 48.
         # Realification can double this; no magnetic spinor assumption.
-        if dim is not None and 1 <= dim <= 96:
-            irreps.append({"label": parts[0], "dimension": dim, "active": active})
+        if not 1 <= dim <= 96:
+            if require_active:
+                raise ValueError(f"unsupported ISO irrep dimension: {dim}")
+            continue
+        active = None
+        if "active" in row:
+            if row["active"].lower() not in {"yes", "no"}:
+                raise ValueError(f"invalid ISO Active value: {line!r}")
+            active = row["active"].lower() == "yes"
+        irreps.append({"label": label, "dimension": dim, "active": active})
+    if require_active and not fields:
+        raise ValueError("missing ISO Dim/Active table")
     return irreps
 
 

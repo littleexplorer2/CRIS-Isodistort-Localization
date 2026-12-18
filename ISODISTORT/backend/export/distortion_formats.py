@@ -22,6 +22,7 @@ from backend.method4.strain_modes import (
     HomogeneousStrainMode,
     HomogeneousStrainModeResult,
     engineering_voigt_to_tensor,
+    finite_metric_coordinates,
 )
 from backend.utils.config_loader import get_config
 from backend.utils.lattice import centering_multiplicity
@@ -114,7 +115,8 @@ def method3_case_folder(subgroups: Iterable[SubgroupInfo], stable_case_id: str |
     if stable_case_id and str(stable_case_id).strip():
         return safe_name(stable_case_id, "M3")
     ids = sorted(json.dumps(subgroup_identity(sg), ensure_ascii=False, sort_keys=True, separators=(",", ":")) for sg in subgroups)
-    return f"M3-{hashlib.sha256('\n'.join(ids).encode('utf-8')).hexdigest()[:10]}"
+    digest = hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()
+    return f"M3-{digest[:10]}"
 
 
 def folder_label_for_subgroup(subgroup: SubgroupInfo, *, export_method: int = 2, sequence: int | None = None) -> str:
@@ -284,6 +286,11 @@ class SubgroupExportSpec:
         self.atom_ids, self.parent_orbit_types = data.atom_ids, data.parent_orbit_types
         self.amplitudes = {r.key: r.amplitude_as_angstrom for r in rows}
 
+    def require_ordered_sites(self, writer: str) -> None:
+        for cell in (self.structure, self.parent_structure, self.cif_structure):
+            if cell is not None and not cell.is_ordered:
+                raise ValueError(f"{writer} requires fully occupied, ordered sites. Use structural CIF for partial occupancy.")
+
     def assert_displacive_export_ready(self) -> None:
         if self._displacive_contract_required and self.displacive_data is None:
             raise ValueError("displacive export contract was removed or missing after preparation; exact emitted-setting frame, child atom order and unmixed ISO source-column provenance are required")
@@ -321,7 +328,11 @@ def resolve_strained_export_structure(spec: SubgroupExportSpec) -> Structure:
     if (res := rel_metric(np.asarray(reference.lattice.matrix, dtype=float), exp_ref)) > tol:
         raise ValueError(f"strain export reference child lattice is incompatible with B @ P (relative metric residual {res:.6g} > {tol:.6g})")
     applied_q = strain.applied_engineering_q()
-    exp_final = basis @ (np.eye(3) + engineering_voigt_to_tensor(applied_q)) @ parent_lat
+    multiplier = np.eye(3) + engineering_voigt_to_tensor(applied_q)
+    finite_metric_coordinates(parent_lat @ parent_lat.T, multiplier,
+                              np.column_stack([mode.q_unit for mode in strain.result.modes]),
+                              relative_tolerance=tol, rotations=strain.result.rotations_fractional)
+    exp_final = basis @ multiplier @ parent_lat
     if not np.all(np.isfinite(exp_final)) or abs(float(np.linalg.det(exp_final))) <= np.finfo(float).eps:
         raise ValueError("strain export reconstructed a singular final lattice")
 
@@ -351,7 +362,6 @@ def render_cif(structure: Structure, spec: SubgroupExportSpec | None = None) -> 
 def render_isoviz(spec: SubgroupExportSpec) -> str:
     from .isodistort_isoviz import render_isodistort_isoviz  # noqa: PLC0415
 
-    spec.assert_displacive_export_ready()
     return render_isodistort_isoviz(spec)
 
 
@@ -629,6 +639,7 @@ def render_topas(spec: SubgroupExportSpec) -> str:
     from .isodistort_cif import _parent_to_child_transform, _validated_subgroup_sites  # noqa: PLC0415
 
     spec.assert_displacive_export_ready()
+    spec.require_ordered_sites("TOPAS")
     sg = spec.subgroup
     _, sc, subgroup_sites, _ = _validated_subgroup_sites(spec, spec.structure)
     lat = resolve_strained_export_structure(spec).lattice if spec.strain_data is not None else sc.lattice

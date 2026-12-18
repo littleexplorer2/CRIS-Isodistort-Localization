@@ -1,6 +1,6 @@
 {
   "schema": "cris-theory-coverage/v1",
-  "as_of": "2026-12-13",
+  "as_of": "2026-12-18",
   "scope_source": "OfficialHelp",
   "meaning": "Topic coverage and mathematical contracts, not certification of all code branches, binary tables, GUI or all official versions.",
   "capabilities": [
@@ -12,23 +12,43 @@
         "CifCore",
         "CifMs",
         "CifMag",
-        "OfficialHelp"
+        "OfficialHelp",
+        "Spglib2024",
+        "IsoB198",
+        "IsoB165",
+        "IsoB003"
       ],
       "proofs": [
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:formats"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:coverage"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inputguard"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/input_cif",
         "ISODISTORT/backend/export",
-        "ISODISTORT/tests/validation/backend/cif"
+        "ISODISTORT/tests/validation/backend/cif",
+        "ISODISTORT/backend/tables/spacegroup_meta.py",
+        "ISODISTORT/backend/utils/text_parser.py",
+        "ISODISTORT/backend/input_cif/_magnetic_setting.py",
+        "ISODISTORT/backend/utils/lattice.py",
+        "ISODISTORT/backend/utils/affine_embeddings.py"
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "语法、字典和可逆序列化合同；未穷尽解析器和全部格式消费者。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md",
+      "extension_20261218": "普通结构 CIF 逐组分保存占位与全体已知的氧化数。",
+      "literature_review_20261218": "CIF 的同一数据块决定展开和声明，核对占位、轨道重数、普通群操作和显式 Hall。相关无序和调制不能降格。 显式普通操作逐项解析三个仿射分量，统一约化整数平移，核对两种操作表声明的有理集合。",
+      "magcif_followup": "公度晶轴磁矩的像与稳定子、BNS 群型及设置、普通平移原胞和末位舍入的重数诊断见主文输入检验段及 audit/LIBRARY_FOLLOWUP_20261218.md。未验收磁模式求解或磁超空间。"
     },
     {
       "id": "C02",
@@ -37,7 +57,24 @@
         "ITCGeometry",
         "Hatch1985",
         "ITA",
-        "ReciprocalIUCr"
+        "ReciprocalIUCr",
+        "ITAOverview",
+        "ITEOverview",
+        "IUCrCrystal",
+        "HatchPlane1984",
+        "HatchLayer1985",
+        "CifCore",
+        "CifSpec",
+        "Spglib2024",
+        "IsoB198",
+        "IsoB145",
+        "IsoB142",
+        "IsoB173",
+        "IsoB065",
+        "IsoB130",
+        "IsoB131",
+        "IsoB093",
+        "IsoB137"
       ],
       "proofs": [
         {
@@ -59,6 +96,30 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:translation_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:frame"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inputguard"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:lifts"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:walls"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:molien"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:atlas"
         }
       ],
       "repository_modules": [
@@ -70,14 +131,20 @@
       "qualification": "证明基变换、整数指数、平移相位相容；需正确输入原胞。",
       "input_scope_audit": "2026-10-17: exact dual-lattice and symbolic generic little co-group audit; no production-mode or infinite-scope certification.",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "extension_20261218": "子格辨型统一右手架，母群用项目首选 Hall。",
+      "literature_review_20261218": "CIF 的同一数据块决定展开和声明，核对占位、轨道重数、普通群操作和显式 Hall。相关无序和调制不能降格。",
+      "library_retrieval_20261218": "仿射提升的平移因子、共轭、平移核与二阶字符的精确适用域。壁内周期受倒格法向限制，静态解须满足端点及路径条件。共同平移格与表示像，含平移的不变量计数。层群同型嵌入和分类表缺口。"
     },
     {
       "id": "C03",
       "title": "结构对称识别与周期原子匹配",
       "source_ids": [
         "Findsym2005",
-        "Spglib2024"
+        "Spglib2024",
+        "CifCore",
+        "CifSpec",
+        "IsoB198"
       ],
       "proofs": [
         {
@@ -95,6 +162,18 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:decompose_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:assignment"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:frame"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inputguard"
         }
       ],
       "repository_modules": [
@@ -102,7 +181,9 @@
         "ISODISTORT/backend/method2/distortion_mapper.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "证明精确理想输入的有限搜索与最近像界；噪声容差和多解身份未认证。"
+      "qualification": "证明精确理想输入的有限搜索与最近像界；噪声容差和多解身份未认证。固定原点下的最近像与最优双射分别判歧义，不能用残差消除。",
+      "extension_20261218": "以完整占位向量作为化学身份。",
+      "literature_review_20261218": "CIF 的同一数据块决定展开和声明，核对占位、轨道重数、普通群操作和显式 Hall。相关无序和调制不能降格。"
     },
     {
       "id": "C04",
@@ -112,7 +193,10 @@
         "ITA1",
         "Campbell2006",
         "IsotropyManual",
-        "Spglib2024"
+        "Spglib2024",
+        "IsoB044",
+        "IsoB093",
+        "IsoB132"
       ],
       "proofs": [
         {
@@ -122,6 +206,18 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:induce_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:action"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inverse_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:selection"
         }
       ],
       "repository_modules": [
@@ -131,7 +227,8 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "轨道-稳定子证明；全部标准字母/数据库条目未逐一核验。",
-      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md"
+      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
+      "library_retrieval_20261218": "按嵌入区分组合模式。会议原文在线读完。位点诱导按群阶归一，梯度方向须与问题维数一致。"
     },
     {
       "id": "C05",
@@ -140,7 +237,19 @@
         "Stokes2013",
         "IsoIr",
         "BCSKvectors",
-        "ReciprocalIUCr"
+        "ReciprocalIUCr",
+        "IsoB082",
+        "IsoB094",
+        "IsoB155",
+        "IsoB152",
+        "IsoB145",
+        "IsoB142",
+        "IsoB173",
+        "IsoB071",
+        "IsoB274",
+        "IsoB093",
+        "IsoB132",
+        "IsoB137"
       ],
       "proofs": [
         {
@@ -162,6 +271,34 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:induce_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:special-strata"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:frame"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:selection"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:lifts"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:specialize"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:phonon"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:molien"
         }
       ],
       "repository_modules": [
@@ -170,12 +307,14 @@
         "ISODISTORT/tests/verify_parametric_k_grid.py",
         "ISODISTORT/backend/utils/opd_format.py",
         "ISODISTORT/backend/utils/text_parser.py",
-        "ISODISTORT/backend/wrappers/iso_wrapper.py"
+        "ISODISTORT/backend/wrappers/iso_wrapper.py",
+        "ISODISTORT/backend/tables/kpoints_official.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "证明倒易作用和相位阶数；必须使用真正平移格。",
+      "qualification": "证明倒易作用和相位阶数；必须使用真正平移格。小群秩分层与共轭分类需分开。",
       "input_scope_audit": "2026-10-17: exact dual-lattice and symbolic generic little co-group audit; no production-mode or infinite-scope certification.",
-      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md"
+      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
+      "library_retrieval_20261218": "位点诱导、实表示、三阶及梯度不变量分别判定；不能从 Active 反推模式存在。仿射提升的平移因子、共轭、平移核与二阶字符的精确适用域。在原胞对偶格上检验带正负号的星臂特化。三阶共振可能不改变臂数。极性长波条件与外场下的动力学可达性另行计算。位点诱导按群阶归一，梯度方向须与问题维数一致。共同平移格与表示像，含平移的不变量计数。"
     },
     {
       "id": "C06",
@@ -183,7 +322,22 @@
       "source_ids": [
         "Stokes2013",
         "IsoIr",
-        "IsoKov"
+        "IsoKov",
+        "Stokes1991",
+        "IsoB047",
+        "IsoB151",
+        "IsoB082",
+        "IsoB094",
+        "IsoB155",
+        "IsoB152",
+        "IsoB145",
+        "IsoB142",
+        "IsoB173",
+        "IsoB150",
+        "Coupled1991",
+        "IsoB093",
+        "IsoB132",
+        "IsoB137"
       ],
       "proofs": [
         {
@@ -197,15 +351,46 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:induce_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:action"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:realcount"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:selection"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:lifts"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:specialize"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:covariant"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:molien"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/tables/irreps_cdml.py",
-        "ISODISTORT/backend/wrappers/iso_wrapper.py"
+        "ISODISTORT/backend/wrappers/iso_wrapper.py",
+        "ISODISTORT/backend/models/iso_mode_models.py"
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "证明实化和等变嵌入；实/复/四元数型、数据库基身份仍是输入义务。",
-      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "literature_review_20261218": "按实交织空间的自重数除去重复计数。以维数及分支分别复核，未自动核定每张表示表。",
+      "library_retrieval_20261218": "位点诱导、实表示、三阶及梯度不变量分别判定；不能从 Active 反推模式存在。仿射提升的平移因子、共轭、平移核与二阶字符的精确适用域。在原胞对偶格上检验带正负号的星臂特化。三阶共振可能不改变臂数。平移动量守恒与场的同步置换限定双线性梯度项。有限共同表示像上的轨道插值给出所有允许的次级系数方向。位点诱导按群阶归一，梯度方向须与问题维数一致。先查字符自身的实型、正交和迹条件，后核对极矢量投影。共同平移格与表示像，含平移的不变量计数。"
     },
     {
       "id": "C07",
@@ -213,7 +398,27 @@
       "source_ids": [
         "Stokes1991",
         "Campbell2006",
-        "PerezMato2010"
+        "PerezMato2010",
+        "SmodesManual",
+        "IsoB047",
+        "IsoB151",
+        "IsoB006",
+        "IsoB048",
+        "IsoB039",
+        "Howard1998",
+        "HowardErratum2002",
+        "IsoB082",
+        "IsoB094",
+        "IsoB155",
+        "IsoB152",
+        "IsoB060",
+        "IsoB217",
+        "IsoB044",
+        "IsoB071",
+        "IsoB274",
+        "IsoB093",
+        "IsoB132",
+        "IsoB007"
       ],
       "proofs": [
         {
@@ -231,25 +436,85 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:column_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "ex:action"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:smodes-frame"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:columns"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:closure"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:realcount"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:tiltunion"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:selection"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:phonon"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inverse_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:pivotstrain"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/wrappers/smodes_wrapper.py",
         "ISODISTORT/backend/method4/distortion_engine.py",
         "ISODISTORT/backend/method2/distortion_mapper.py",
-        "ISODISTORT/backend/method2/superspace.py"
+        "ISODISTORT/backend/method2/superspace.py",
+        "ISODISTORT/backend/models/iso_mode_models.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "证明完全可约、字符投影、最小二乘；重复实例列不由子空间唯一决定。",
+      "qualification": "证明完全可约、字符投影、最小二乘；重复实例列不由子空间唯一决定。Reynolds 平均前核对仿射闭包与置换复合。SMODES 核对简并数、参数和笛卡尔架。",
       "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
-      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "literature_review_20261218": "按实交织空间的自重数除去重复计数。以维数及分支分别复核，未自动核定每张表示表。逐轴互斥条件下八个线性分支的并。共享顶点需对全块求核，仅作一阶模型。",
+      "library_retrieval_20261218": "位点诱导、实表示、三阶及梯度不变量分别判定；不能从 Active 反推模式存在。有限窗拟合、软化、Raman 选择定则不能从单一模式标签推出。按嵌入区分组合模式。会议原文在线读完。极性长波条件与外场下的动力学可达性另行计算。位点诱导按群阶归一，梯度方向须与问题维数一致。先查字符自身的实型、正交和迹条件，后核对极矢量投影。枢轴运输需保留轴矢量与等型副本索引，精确核与近零奇异值不同。"
     },
     {
       "id": "C08",
       "title": "占位模式与化学约束",
       "source_ids": [
         "Campbell2006",
-        "OfficialHelp"
+        "OfficialHelp",
+        "CifCore",
+        "CifSpec",
+        "Spglib2024",
+        "IsoB198",
+        "IsoB197",
+        "IsoB122",
+        "IsoB189",
+        "IsoB199",
+        "IsoB127",
+        "IsoB089",
+        "IsoB148",
+        "IsoB275",
+        "IsoB077",
+        "IsoB196",
+        "IsoB164",
+        "IsoB167",
+        "IsoB068"
       ],
       "proofs": [
         {
@@ -259,13 +524,32 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:induce_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:nonlinear"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inputguard"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:jointobs"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:decor"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method1/occupational_modes.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "置换表示与固定空间支持允许模式；概率界和组分守恒须额外施加。"
+      "qualification": "置换表示与固定空间支持允许模式；概率界和组分守恒须额外施加。",
+      "extension_20261218": "静态占位配对与写回不构成占位模式反演。",
+      "literature_review_20261218": "CIF 的同一数据块决定展开和声明，核对占位、轨道重数、普通群操作和显式 Hall。相关无序和调制不能降格。联合占位、相分数、设计矩阵和波矢均可不可辨识。保留明确的未决边界。",
+      "library_retrieval_20261218": "有限位移和占位受非线性、化学与观测条件约束。平均占位、联合有序和去除 P1 的筛选分别核算。固定组分改变簇函数独立性，单站边际不确定配对。"
     },
     {
       "id": "C09",
@@ -273,7 +557,12 @@
       "source_ids": [
         "Magnetic2012",
         "IsoMag",
-        "Stokes2013"
+        "Stokes2013",
+        "SpgMagTypes",
+        "IsoB003",
+        "IsoB165",
+        "IsoB004",
+        "IsoB005"
       ],
       "proofs": [
         {
@@ -287,14 +576,29 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:induce_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:action"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inputguard"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:magforget"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method2/superspace.py",
-        "ISODISTORT/backend/wrappers/smodes_wrapper.py"
+        "ISODISTORT/backend/wrappers/smodes_wrapper.py",
+        "ISODISTORT/backend/input_cif"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "证明轴矢量变换；不把全部磁功能视为本地已经验收。"
+      "qualification": "证明轴矢量变换；不把全部磁功能视为本地已经验收。",
+      "magcif_followup": "公度晶轴磁矩三分量、带符号操作与站点像的一致性见主文输入检验段和 audit/LIBRARY_FOLLOWUP_20261218.md。未验收磁模式求解或磁超空间。",
+      "library_retrieval_20261218": "空间投影和取时间偶核的区别。非磁三维接口不承诺恢复磁超空间群。"
     },
     {
       "id": "C10",
@@ -302,7 +606,16 @@
       "source_ids": [
         "Muller2014",
         "Howard1998",
-        "HowardErratum2002"
+        "HowardErratum2002",
+        "Campbell2018",
+        "IsoB006",
+        "IsoB048",
+        "IsoB039",
+        "IsoB009",
+        "IsoB174",
+        "IsoB002",
+        "IsoB008",
+        "IsoB007"
       ],
       "proofs": [
         {
@@ -312,13 +625,27 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:induce_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:nonlinear"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:tiltunion"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:pivotstrain"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/wrappers/smodes_wrapper.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "线性切空间与矩阵指数保证局部刚体长度；共享原子与有限机构另验。"
+      "qualification": "线性切空间与矩阵指数保证局部刚体长度；共享原子与有限机构另验。",
+      "literature_review_20261218": "逐轴互斥条件下八个线性分支的并。共享顶点需对全块求核，仅作一阶模型。",
+      "library_retrieval_20261218": "共享顶点约束含胞变形，线性切向解不保证有限可积。枢轴运输需保留轴矢量与等型副本索引，精确核与近零奇异值不同。"
     },
     {
       "id": "C11",
@@ -327,7 +654,24 @@
         "Hatch2002",
         "Stokes1985",
         "Stokes2016",
-        "Stokes2017"
+        "Stokes2017",
+        "IsoB080",
+        "IsoB083",
+        "IsoB213",
+        "IsoB103",
+        "IsoB210",
+        "IsoB082",
+        "IsoB094",
+        "IsoB155",
+        "IsoB152",
+        "IsoB145",
+        "IsoB142",
+        "IsoB173",
+        "Coupled1991",
+        "IsoB164",
+        "IsoB167",
+        "IsoB093",
+        "IsoB137"
       ],
       "proofs": [
         {
@@ -341,6 +685,38 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:fixed_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:closure"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:relative_domain"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:selection"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:lifts"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:covariant"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:decor"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:molien"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:atlas"
         }
       ],
       "repository_modules": [
@@ -348,15 +724,26 @@
         "ISODISTORT/backend/method3/search.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "精确稳定子充要条件与有理见证已证明；输入表示必须满足群乘法。",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "qualification": "精确稳定子充要条件与有理见证已证明；输入表示必须满足群乘法。从有限商提升须使公共核包含于目标子群。",
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "extension_20261218": "有理表示与齐次线性约束可枚举全部非零稳定子，达到状态上限即中止。",
+      "literature_review_20261218": "共同正规平移核、相对畴枚举、单层选路。已实现范围为 Method 3 已提供的单表示路线表。既不认证物理活性，也不声称覆盖任意 k。",
+      "library_retrieval_20261218": "位点诱导、实表示、三阶及梯度不变量分别判定；不能从 Active 反推模式存在。仿射提升的平移因子、共轭、平移核与二阶字符的精确适用域。有限共同表示像上的轨道插值给出所有允许的次级系数方向。平均占位、联合有序和去除 P1 的筛选分别核算。共同平移格与表示像，含平移的不变量计数。层群同型嵌入和分类表缺口。"
     },
     {
       "id": "C12",
       "title": "Method 1：特殊 k 点搜索和过滤",
       "source_ids": [
         "OfficialHelp",
-        "Stokes2016"
+        "Stokes2016",
+        "IsoB082",
+        "IsoB094",
+        "IsoB155",
+        "IsoB152",
+        "IsoB145",
+        "IsoB150",
+        "IsoB093",
+        "IsoB132"
       ],
       "proofs": [
         {
@@ -370,15 +757,32 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:fixed_new"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:special-strata"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:frame"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:selection"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:specialize"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method1/search.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "完备性相对于指定特殊 k 表与单 irrep 输入域。",
+      "qualification": "完备性相对于指定特殊 k 表与单 irrep 输入域。秩三条件只枚举孤立不动类型，不能代替特殊点表。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "library_retrieval_20261218": "位点诱导、实表示、三阶及梯度不变量分别判定；不能从 Active 反推模式存在。在原胞对偶格上检验带正负号的星臂特化。三阶共振可能不改变臂数。平移动量守恒与场的同步置换限定双线性梯度项。位点诱导按群阶归一，梯度方向须与问题维数一致。"
     },
     {
       "id": "C13",
@@ -387,7 +791,17 @@
         "Coupled1991",
         "Stokes2016",
         "Stokes2017",
-        "OfficialHelp"
+        "OfficialHelp",
+        "SmodesManual",
+        "Hatch2002",
+        "IsoB080",
+        "IsoB083",
+        "IsoB213",
+        "IsoB103",
+        "IsoB210",
+        "IsoB094",
+        "IsoB155",
+        "IsoB145"
       ],
       "proofs": [
         {
@@ -405,25 +819,67 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:column_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:real-folding"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:smodes-frame"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "ex:action"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:closure"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:relative_domain"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:specialize"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:covariant"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method2",
         "ISODISTORT/backend/method3/coupled_routes.py",
-        "ISODISTORT/backend/utils/opd_format.py"
+        "ISODISTORT/backend/utils/opd_format.py",
+        "ISODISTORT/backend/wrappers/smodes_wrapper.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "直和的稳定子交已证明；随机 OPD 采样不是穷尽。",
+      "qualification": "直和的稳定子交已证明；随机 OPD 采样不是穷尽。按原胞倒格和激活臂判定同一有限循环群的谐波，不能推出多频完备。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
       "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
-      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "literature_review_20261218": "共同正规平移核、相对畴枚举、单层选路。已实现范围为 Method 3 已提供的单表示路线表。既不认证物理活性，也不声称覆盖任意 k。",
+      "library_retrieval_20261218": "在原胞对偶格上检验带正负号的星臂特化。三阶共振可能不改变臂数。有限共同表示像上的轨道插值给出所有允许的次级系数方向。"
     },
     {
       "id": "C14",
       "title": "Method 3：逆 Landau、主/次序参量",
       "source_ids": [
         "Hatch2002",
-        "COPL2002"
+        "COPL2002",
+        "Stokes1985",
+        "IsoB080",
+        "IsoB083",
+        "IsoB213",
+        "IsoB103",
+        "IsoB210",
+        "IsoB094",
+        "IsoB155",
+        "IsoB145",
+        "Coupled1991",
+        "IsoB044"
       ],
       "proofs": [
         {
@@ -437,6 +893,22 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:inverse_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:closure"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:relative_domain"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:specialize"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:covariant"
         }
       ],
       "repository_modules": [
@@ -444,7 +916,10 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "嵌入、正规核和精确稳定子是前提；主序参量可能不唯一。",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "extension_20261218": "相同活性路线和见证按母群共轭合并，保留不同路径自己的基与原点。",
+      "literature_review_20261218": "共同正规平移核、相对畴枚举、单层选路。已实现范围为 Method 3 已提供的单表示路线表。既不认证物理活性，也不声称覆盖任意 k。",
+      "library_retrieval_20261218": "在原胞对偶格上检验带正负号的星臂特化。三阶共振可能不改变臂数。有限共同表示像上的轨道插值给出所有允许的次级系数方向。按嵌入区分组合模式。会议原文在线读完。"
     },
     {
       "id": "C15",
@@ -452,7 +927,17 @@
       "source_ids": [
         "Campbell2006",
         "PerezMato2010",
-        "Amplimodes2009"
+        "Amplimodes2009",
+        "CampbellTutorial2022",
+        "Kerman2012",
+        "IsoB182",
+        "IsoB127",
+        "Refinement2007",
+        "Higham1986",
+        "IsoB145",
+        "IsoB142",
+        "IsoB173",
+        "IsoB044"
       ],
       "proofs": [
         {
@@ -466,6 +951,30 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:decompose_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:assignment"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:observation"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:normhistory"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:strainpolar"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:lifts"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inverse_new"
         }
       ],
       "repository_modules": [
@@ -473,8 +982,11 @@
         "ISODISTORT/backend/method4/decomposition.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "固定配对、参考几何和满秩基下 LS 解唯一；小残差不保证晶体学身份。",
-      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md"
+      "qualification": "固定配对、参考几何和满秩基下 LS 解唯一；小残差不保证晶体学身份。阈值先限制可行边。等价指派与最近像并列时会话拒绝正式有符号幅度。",
+      "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
+      "extension_20261218": "母子原点变换与附加观测偏移分别处理。",
+      "literature_review_20261218": "幅度需对齐原始超胞、列方向、符号与原点。旧最大位移制与长度平方和开根的约定逐列换算。用满秩极分解求给定分数基下的正定乘子。相对数值秩和重建误差均不等于实验精度。",
+      "library_retrieval_20261218": "仿射提升的平移因子、共轭、平移核与二阶字符的精确适用域。按嵌入区分组合模式。会议原文在线读完。"
     },
     {
       "id": "C16",
@@ -482,7 +994,20 @@
       "source_ids": [
         "OfficialHelp",
         "OfficialVersions",
-        "Amplimodes2009"
+        "Amplimodes2009",
+        "PerezMato2010",
+        "Campbell2006",
+        "CampbellTutorial2022",
+        "Kerman2012",
+        "IsoB182",
+        "IsoB127",
+        "Refinement2007",
+        "IsoB174",
+        "IsoB322",
+        "IsoB060",
+        "IsoB217",
+        "IsoB093",
+        "IsoB132"
       ],
       "proofs": [
         {
@@ -500,6 +1025,26 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:decompose_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:observation"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:normhistory"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:phonon"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:selection"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:realcount"
         }
       ],
       "repository_modules": [
@@ -509,9 +1054,11 @@
         "ISODISTORT/application/session/core_api.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "证明平均平方贡献与 As/Ap 换算；列、符号、normfactor 是独立合同。",
+      "qualification": "证明平均平方贡献与 As/Ap 换算；列、符号、normfactor 是独立合同。以所选子群心化和未应变胞的整数嵌入定指数，零幅值可恢复更高对称性。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
-      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md",
+      "literature_review_20261218": "幅度需对齐原始超胞、列方向、符号与原点。旧最大位移制与长度平方和开根的约定逐列换算。",
+      "library_retrieval_20261218": "有限窗拟合、软化、Raman 选择定则不能从单一模式标签推出。位点诱导按群阶归一，梯度方向须与问题维数一致。先查字符自身的实型、正交和迹条件，后核对极矢量投影。"
     },
     {
       "id": "C17",
@@ -520,7 +1067,13 @@
         "OfficialHelp",
         "OfficialVersions",
         "Higham1986",
-        "ITD"
+        "ITD",
+        "IsoB145",
+        "IsoB143",
+        "IsoB144",
+        "IsoB002",
+        "IsoB008",
+        "IsoB007"
       ],
       "proofs": [
         {
@@ -534,6 +1087,22 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:decompose_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:metric"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:strainpolar"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:strainrelax"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:pivotstrain"
         }
       ],
       "repository_modules": [
@@ -541,8 +1110,11 @@
         "ISODISTORT/backend/method4/strain_modes.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "SPD 解唯一与右作用已证明；不等于所有斜晶格官网规范已认证。",
-      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
+      "qualification": "SPD 解唯一与右作用已证明；不等于所有斜晶格官网规范已认证。正定伸长剥离刚体转动的物理解释要求同手性。",
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "extension_20261218": "有限度量和线性乘子分别检验，实际旋转独立复核。",
+      "literature_review_20261218": "用满秩极分解求给定分数基下的正定乘子。相对数值秩和重建误差均不等于实验精度。",
+      "library_retrieval_20261218": "夹持与自由边界的应变消元给出不同有效能量。共享顶点约束含胞变形，线性切向解不保证有限可积。枢轴运输需保留轴矢量与等型副本索引，精确核与近零奇异值不同。"
     },
     {
       "id": "C18",
@@ -552,7 +1124,21 @@
         "Stokes2011",
         "Smaalen2013",
         "Stokes2017",
-        "Magnetic2012"
+        "Magnetic2012",
+        "IUCrQuasi",
+        "IUCrCrystal",
+        "IsoB198",
+        "IsoB197",
+        "IsoB122",
+        "IsoB189",
+        "IsoB199",
+        "IsoB127",
+        "IsoB089",
+        "IsoB148",
+        "IsoB275",
+        "Wagner2009",
+        "IsoB004",
+        "IsoB005"
       ],
       "proofs": [
         {
@@ -566,14 +1152,28 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:methods"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:infinite"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:jointobs"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:magforget"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method2/superspace.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "证明截面相容与微观表示合同；完整分类依赖已发表算法和正确数据表。",
-      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md"
+      "qualification": "证明截面相容与微观表示合同；完整分类依赖已发表算法和正确数据表。完整场与格采样须区分，主动拉回给负相位和逆转置指标。",
+      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
+      "literature_review_20261218": "联合占位、相分数、设计矩阵和波矢均可不可辨识。保留明确的未决边界。",
+      "library_retrieval_20261218": "空间投影和取时间偶核的区别。非磁三维接口不承诺恢复磁超空间群。"
     },
     {
       "id": "C19",
@@ -582,7 +1182,20 @@
         "Stokes2013",
         "Stokes2017",
         "Magnetic2012",
-        "Wagner2009"
+        "Wagner2009",
+        "IUCrQuasi",
+        "IUCrCrystal",
+        "IsoB198",
+        "IsoB197",
+        "IsoB122",
+        "IsoB189",
+        "IsoB199",
+        "IsoB127",
+        "IsoB089",
+        "IsoB148",
+        "IsoB275",
+        "IsoB004",
+        "IsoB005"
       ],
       "proofs": [
         {
@@ -600,21 +1213,40 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:column_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:real-folding"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:infinite"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:jointobs"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:magforget"
         }
       ],
       "repository_modules": [
         "ISODISTORT/backend/method2/superspace.py"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "有限商特征标与谐波封闭有证明；任意截断没有无条件误差保证。",
-      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md"
+      "qualification": "有限商特征标与谐波封闭有证明；任意截断没有无条件误差保证。实折叠类数由共轭不动点计算，单频判据用激活字符。",
+      "targeted_evidence_plan": "notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
+      "literature_review_20261218": "联合占位、相分数、设计矩阵和波矢均可不可辨识。保留明确的未决边界。",
+      "library_retrieval_20261218": "空间投影和取时间偶核的区别。非磁三维接口不承诺恢复磁超空间群。"
     },
     {
       "id": "C20",
       "title": "结构生成与幅度回代",
       "source_ids": [
         "OfficialHelp",
-        "Campbell2006"
+        "Campbell2006",
+        "ModelTheory2024"
       ],
       "proofs": [
         {
@@ -628,6 +1260,10 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:decompose_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:nonlinear"
         }
       ],
       "repository_modules": [
@@ -643,7 +1279,31 @@
       "title": "等价畴、反相畴与陪集",
       "source_ids": [
         "OfficialHelp",
-        "Campbell2006"
+        "Campbell2006",
+        "IUCrTwin",
+        "Stokes1985",
+        "PerezMato2010",
+        "IsoB125",
+        "Hatch2002",
+        "IsoB080",
+        "IsoB083",
+        "IsoB213",
+        "IsoB103",
+        "IsoB210",
+        "IsoB046",
+        "IsoB322",
+        "IsoB133",
+        "IsoB141",
+        "IsoB078",
+        "IsoB128",
+        "IsoB145",
+        "IsoB142",
+        "IsoB173",
+        "IsoB065",
+        "IsoB130",
+        "IsoB131",
+        "IsoB043",
+        "IsoB124"
       ],
       "proofs": [
         {
@@ -653,6 +1313,30 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:fixed_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:closure"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:domainfibre"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:relative_domain"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:walls"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:lifts"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:average"
         }
       ],
       "repository_modules": [
@@ -660,7 +1344,9 @@
       ],
       "implementation_status": "conditional_or_not_audited",
       "qualification": "畴数及指数分解有证明；后端模块存在不代表本地提供官网 Domains UI。",
-      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md"
+      "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
+      "literature_review_20261218": "区分态、共轭稳定子及同一稳定子对应的态数。Γ 均匀场验证在独立 Fortran 仓库。共同正规平移核、相对畴枚举、单层选路。已实现范围为 Method 3 已提供的单表示路线表。既不认证物理活性，也不声称覆盖任意 k。",
+      "library_retrieval_20261218": "分清畴态、共轭子群和壁对称性，界面边界条件须另给。仿射提升的平移因子、共轭、平移核与二阶字符的精确适用域。壁内周期受倒格法向限制，静态解须满足端点及路径条件。整畴分数、无标签几何以及界面模型的对称性各异。"
     },
     {
       "id": "C22",
@@ -668,7 +1354,49 @@
       "source_ids": [
         "Coupled1991",
         "Invariants2003",
-        "Hatch2002"
+        "Hatch2002",
+        "IsoB006",
+        "IsoB048",
+        "IsoB039",
+        "Howard1998",
+        "HowardErratum2002",
+        "IsoB198",
+        "IsoB197",
+        "IsoB122",
+        "IsoB189",
+        "IsoB199",
+        "IsoB127",
+        "IsoB089",
+        "IsoB148",
+        "IsoB275",
+        "IsoB175",
+        "IsoB082",
+        "IsoB094",
+        "IsoB155",
+        "IsoB152",
+        "IsoB133",
+        "IsoB141",
+        "IsoB078",
+        "IsoB128",
+        "IsoB145",
+        "IsoB143",
+        "IsoB144",
+        "IsoB077",
+        "IsoB196",
+        "IsoB150",
+        "IsoB060",
+        "IsoB217",
+        "IsoB065",
+        "IsoB130",
+        "IsoB131",
+        "IsoB071",
+        "IsoB274",
+        "IsoB164",
+        "IsoB167",
+        "IsoB093",
+        "IsoB132",
+        "IsoB137",
+        "IsoB068"
       ],
       "proofs": [
         {
@@ -678,6 +1406,50 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:stabilizer"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:observation"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:tiltunion"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:jointobs"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:selection"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:walls"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:strainrelax"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:nonlinear"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:phonon"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:covariant"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:decor"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:molien"
         }
       ],
       "repository_modules": [
@@ -685,7 +1457,9 @@
         "ISODISTORT/backend/method3"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "固定次数不变量空间有生成证明；自由能稳定性需物理参数。"
+      "qualification": "固定次数不变量空间有生成证明；自由能稳定性需物理参数。",
+      "literature_review_20261218": "逐轴互斥条件下八个线性分支的并。共享顶点需对全块求核，仅作一阶模型。联合占位、相分数、设计矩阵和波矢均可不可辨识。保留明确的未决边界。",
+      "library_retrieval_20261218": "位点诱导、实表示、三阶及梯度不变量分别判定；不能从 Active 反推模式存在。分清畴态、共轭子群和壁对称性，界面边界条件须另给。夹持与自由边界的应变消元给出不同有效能量。有限位移和占位受非线性、化学与观测条件约束。平移动量守恒与场的同步置换限定双线性梯度项。有限窗拟合、软化、Raman 选择定则不能从单一模式标签推出。有限共同表示像上的轨道插值给出所有允许的次级系数方向。壁内周期受倒格法向限制，静态解须满足端点及路径条件。极性长波条件与外场下的动力学可达性另行计算。平均占位、联合有序和去除 P1 的筛选分别核算。位点诱导按群阶归一，梯度方向须与问题维数一致。共同平移格与表示像，含平移的不变量计数。固定组分改变簇函数独立性，单站边际不确定配对。"
     },
     {
       "id": "C23",
@@ -693,7 +1467,19 @@
       "source_ids": [
         "Stokes2016",
         "ITA1",
-        "OfficialHelp"
+        "OfficialHelp",
+        "Reconstruct2002",
+        "Hatch2002",
+        "IsoB080",
+        "IsoB083",
+        "IsoB213",
+        "IsoB103",
+        "IsoB210",
+        "IsoB009",
+        "IsoB046",
+        "IsoB175",
+        "IsoB044",
+        "IsoB093"
       ],
       "proofs": [
         {
@@ -703,11 +1489,29 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:validation"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:closure"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:relative_domain"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:inverse_new"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:atlas"
         }
       ],
       "repository_modules": [],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "正规核有限商与 Hasse 图原理有证明；网站完整子群树未作为本地已实现能力。"
+      "qualification": "正规核有限商与 Hasse 图原理有证明；网站完整子群树未作为本地已实现能力。",
+      "literature_review_20261218": "共同正规平移核、相对畴枚举、单层选路。已实现范围为 Method 3 已提供的单表示路线表。既不认证物理活性，也不声称覆盖任意 k。",
+      "library_retrieval_20261218": "按嵌入区分组合模式。会议原文在线读完。层群同型嵌入和分类表缺口。"
     },
     {
       "id": "C24",
@@ -716,17 +1520,78 @@
         "OfficialHelp",
         "Wagner2009",
         "Frozen1995",
-        "SmodesManual"
+        "SmodesManual",
+        "IsoB198",
+        "IsoB197",
+        "IsoB122",
+        "IsoB189",
+        "IsoB199",
+        "IsoB127",
+        "IsoB089",
+        "IsoB148",
+        "IsoB275",
+        "IsoB188",
+        "IsoB322",
+        "IsoB145",
+        "IsoB143",
+        "IsoB144",
+        "IsoB193",
+        "IsoB178",
+        "IsoB171",
+        "IsoB180",
+        "IsoB181",
+        "IsoB183",
+        "IsoB136",
+        "IsoB139",
+        "IsoB060",
+        "IsoB217",
+        "IsoB043",
+        "IsoB124",
+        "IsoB071",
+        "IsoB274",
+        "IsoB288",
+        "IsoB313",
+        "IsoB179"
       ],
       "proofs": [
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:diffraction"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:observation"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:jointobs"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:strainrelax"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:infinite"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:probes"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:phonon"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:average"
         }
       ],
       "repository_modules": [],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "证明标量运动学平移消光及卫星位置；未认证 GUI、峰形和磁散射。"
+      "qualification": "证明标量运动学平移消光及卫星位置；未认证 GUI、峰形和磁散射。",
+      "literature_review_20261218": "联合占位、相分数、设计矩阵和波矢均可不可辨识。保留明确的未决边界。",
+      "library_retrieval_20261218": "夹持与自由边界的应变消元给出不同有效能量。有限统计量与层错模型不能反演唯一微观结构。不同探针对组分及局域有序的可辨识性不同。有限窗拟合、软化、Raman 选择定则不能从单一模式标签推出。整畴分数、无标签几何以及界面模型的对称性各异。极性长波条件与外场下的动力学可达性另行计算。会议增刊仅用作报道定位，另有原始研究。拟合窗口及跨胞关联约束结构解释。"
     },
     {
       "id": "C25",
@@ -736,7 +1601,13 @@
         "Kerman2012",
         "CifCore",
         "CifMag",
-        "CifMs"
+        "CifMs",
+        "Campbell2006",
+        "CampbellTutorial2022",
+        "IsoB182",
+        "IsoB127",
+        "Amplimodes2009",
+        "IsoB322"
       ],
       "proofs": [
         {
@@ -750,6 +1621,18 @@
         {
           "file": "latex/unsupported_algorithm_proofs.tex",
           "label": "sec:column_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:columns"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:observation"
+        },
+        {
+          "file": "latex/isodistort_theoretical_foundations.tex",
+          "label": "sec:normhistory"
         }
       ],
       "repository_modules": [
@@ -757,10 +1640,12 @@
         "ISODISTORT/tests/validation/backend/comparison"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "序列化左逆合同和模式重参数化；实际多工具互操作须另行验收。",
+      "qualification": "序列化左逆合同和模式重参数化；实际多工具互操作须另行验收。诊断身份不可作为已解析的模式身份，取消与未解析跳过分别记账。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
       "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
-      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md",
+      "extension_20261218": "混占及部分占位不能用当前 TOPAS 或 IsoVIZ 路径输出。",
+      "literature_review_20261218": "幅度需对齐原始超胞、列方向、符号与原点。旧最大位移制与长度平方和开根的约定逐列换算。"
     },
     {
       "id": "C26",
@@ -769,7 +1654,30 @@
         "Spglib2024",
         "Higham1986",
         "OfficialHelp",
-        "OfficialVersions"
+        "OfficialVersions",
+        "IsoB198",
+        "IsoB197",
+        "IsoB122",
+        "IsoB189",
+        "IsoB199",
+        "IsoB127",
+        "IsoB089",
+        "IsoB148",
+        "IsoB275",
+        "IsoB178",
+        "IsoB171",
+        "IsoB180",
+        "IsoB181",
+        "IsoB183",
+        "IsoB136",
+        "IsoB139",
+        "IsoB060",
+        "IsoB217",
+        "IsoB164",
+        "IsoB167",
+        "IsoB007",
+        "IsoB068",
+        "IsoB179"
       ],
       "proofs": [
         {
@@ -787,6 +1695,38 @@
         {
           "file": "latex/isodistort_theoretical_foundations.tex",
           "label": "sec:decompose_new"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "prop:assignment"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:observation"
+        },
+        {
+          "file": "latex/unsupported_algorithm_proofs.tex",
+          "label": "sec:strainpolar"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:jointobs"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:probes"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:phonon"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:decor"
+        },
+        {
+          "file": "latex/crystal_distortion_completeness.tex",
+          "label": "sec:pivotstrain"
         }
       ],
       "repository_modules": [
@@ -794,10 +1734,13 @@
         "ISODISTORT/tests/validation/backend/comparison"
       ],
       "implementation_status": "conditional_or_not_audited",
-      "qualification": "固定模型扰动与协方差已证明；ESD 帮助/版本史冲突，离散模型变化不适用线性误差界。",
+      "qualification": "固定模型扰动与协方差已证明；ESD 帮助/版本史冲突，离散模型变化不适用线性误差界。距离并列的数值保护量属于工程判据，不认证任意病态晶格。",
       "architecture_contract": "notes/ARCHITECTURE_CONTRACTS_20261019.md",
       "optimization_and_fix_note": "notes/METHODS_EVIDENCE_20261213.md",
-      "format_contract": "notes/EXPORT_FORMATS_20261213.md"
+      "format_contract": "notes/EXPORT_FORMATS_20261213.md",
+      "extension_20261218": "白化有限度量的残差，记录线性坐标拟合误差。",
+      "literature_review_20261218": "用满秩极分解求给定分数基下的正定乘子。相对数值秩和重建误差均不等于实验精度。联合占位、相分数、设计矩阵和波矢均可不可辨识。保留明确的未决边界。",
+      "library_retrieval_20261218": "不同探针对组分及局域有序的可辨识性不同。有限窗拟合、软化、Raman 选择定则不能从单一模式标签推出。平均占位、联合有序和去除 P1 的筛选分别核算。枢轴运输需保留轴矢量与等型副本索引，精确核与近零奇异值不同。固定组分改变簇函数独立性，单站边际不确定配对。拟合窗口及跨胞关联约束结构解释。"
     }
   ],
   "implementation_audit": "audit/implementation_audit.json",
@@ -817,5 +1760,11 @@
     "export_formats": "notes/EXPORT_FORMATS_20261213.md",
     "lean": "audit/CrystalMethods.lean",
     "scope": "Conditional proofs, 18 Lean lemmas, finite conformance checks only. Prior topic status remains bounded to its cited implementation review."
+  },
+  "crystal_classes_review": {
+    "document": "latex/crystal_distortion_completeness.tex",
+    "classification": "sec:atlas",
+    "audit": "sec:coverage",
+    "scope": "Parameterized classification. Only explicitly bounded models carry completeness results."
   }
 }

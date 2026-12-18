@@ -147,6 +147,7 @@ def _state_summary(session: WebSession) -> dict:
         lat = iso.structure.lattice
         sg_n = iso.symmetry_info["space_group_number"]
         summary["structure"] = {
+            "parent_setting_status": (iso.symmetry_info.get("parent_orbit_standardization") or {}).get("status"),
             "space_group_number": sg_n,
             "space_group_symbol": iso.symmetry_info["space_group_symbol"],
             "space_group_schoenflies": schoenflies_symbol(sg_n),

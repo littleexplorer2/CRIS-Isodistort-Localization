@@ -1,33 +1,47 @@
 {
-  "checked_at": "2026-12-13T03:35:26.863272+00:00",
+  "checked_at": "2026-12-18T12:08:29.276078+00:00",
   "status": "passed_document_integrity_checks",
-  "source_records": 50,
-  "cited_records": 42,
+  "source_records": 204,
+  "cited_records": 133,
   "capability_topics": 26,
-  "downloaded_primary_files": 35,
-  "reference_pdfs": 26,
-  "scanned_pdfs_not_fully_text_reviewed": [
+  "downloaded_primary_files": 186,
+  "reference_pdfs": 175,
+  "pdfs_with_sparse_text_layer": [
     "Stokes1991",
     "Hatch1985",
     "Stokes1985",
-    "Coupled1991",
-    "Frozen1995"
+    "Frozen1995",
+    "HatchPlane1984",
+    "HatchLayer1985",
+    "IsoB080",
+    "IsoB083",
+    "IsoB084",
+    "IsoB210",
+    "IsoB213",
+    "IsoB046"
   ],
   "compiled_documents": [
     {
       "file": "latex/unsupported_algorithm_proofs.pdf",
-      "pages": 14,
-      "sha256": "512f22be79ba677e4e1d31914257d0fa8f9e8565f9df9109b9fafcd07318241d",
-      "text_characters": 22653,
+      "pages": 20,
+      "sha256": "10daab2b7f075f9e266f4cd472ca5177f9609d84c27df5ef9fb6a6cb6806f0c3",
+      "text_characters": 40327,
       "citations_resolved": true
     },
     {
       "file": "latex/isodistort_theoretical_foundations.pdf",
-      "pages": 18,
-      "sha256": "33e9d2536228323666e83e25fa26e7fac6861c4f1e81902b2f15ff97d19ec331",
-      "text_characters": 32377,
+      "pages": 26,
+      "sha256": "ec0277182d3d836c279535bddad9247a2b638eb1bfffb159ebecadf2e6f2c0af",
+      "text_characters": 57041,
+      "citations_resolved": true
+    },
+    {
+      "file": "latex/crystal_distortion_completeness.pdf",
+      "pages": 24,
+      "sha256": "4d3d29a9f4447e37e90c56db33e5b2667ec7eaf3e90a9ba1679c0c50bf4cb5b1",
+      "text_characters": 54849,
       "citations_resolved": true
     }
   ],
-  "meaning": "Checks document integrity, hashes, citations and selected examples; NOT full scientific-engine validation or formal verification. Visual review is recorded separately in DELIVERY_REVIEW.md."
+  "meaning": "Checks document integrity, hashes, citations and selected examples; NOT full scientific-engine validation or formal verification. Visual reviews are recorded separately in LITERATURE_REVIEW_20261218.md, LIBRARY_FOLLOWUP_20261218.md and LIBRARY_RETRIEVAL_20261218.md."
 }

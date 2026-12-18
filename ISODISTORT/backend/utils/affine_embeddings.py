@@ -9,7 +9,7 @@ from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
-from functools import cache, lru_cache
+from functools import cache, cached_property, lru_cache
 from itertools import permutations, product
 from typing import Any
 
@@ -104,13 +104,17 @@ class AffineQuotient:
     def identity(self) -> AffineOperation:
         return self.operations[self.identity_index]
 
-    def locate(self, operation: AffineOperation) -> int:
+    @cached_property
+    def _coset_index(self):
         linv = inverse(self.lattice)
-        key = _operation_coset_key(operation, linv)
-        for i, cand in enumerate(self.operations):
-            if _operation_coset_key(cand, linv) == key:
-                return i
-        raise ValueError("operation is not contained in the affine quotient")
+        return linv, {_operation_coset_key(op, linv): i for i, op in enumerate(self.operations)}
+
+    def locate(self, operation: AffineOperation) -> int:
+        linv, index = self._coset_index
+        try:
+            return index[_operation_coset_key(operation, linv)]
+        except KeyError as exc:
+            raise ValueError("operation is not contained in the affine quotient") from exc
 
 
 @dataclass(frozen=True)
@@ -275,6 +279,19 @@ def parent_affine_group(structure: Structure, symprec: float | None = None, angl
     ds = SpacegroupAnalyzer(structure, symprec=sp, angle_tolerance=ang).get_symmetry_dataset()
     if ds is None:
         raise ValueError("spglib could not determine the parent space group")
+    # A number alone does not fix the parent origin (e.g. Pnnn).
+    # ISO routes are in the preferred Hall setting. Retain the uploaded axes
+    # for the raw operations and recover *both* transforms in that setting.
+    preferred = hall_for_number(int(ds.number))[0]
+    if int(ds.hall_number) != preferred:
+        labels = {}
+        types = [labels.setdefault(frozenset(s.species.items()), len(labels) + 1) for s in structure]
+        ds = spglib.get_symmetry_dataset(
+            (structure.lattice.matrix, structure.frac_coords, types), symprec=sp,
+            angle_tolerance=ang, hall_number=preferred,
+        )
+        if ds is None or int(ds.hall_number) != preferred:
+            raise ValueError("spglib could not resolve the preferred parent Hall setting")
     sym = str(ds.international)
     raw_ops = [AffineOperation(rational_matrix(r.tolist()), tuple(_database_fraction(v) for v in t)) for r, t in zip(ds.rotations, ds.translations, strict=True)]  # type: ignore[arg-type]
     lat = _translation_lattice_from_operations(raw_ops)
@@ -622,9 +639,22 @@ def normalizer_point_subgroups(
     return tuple(out)
 
 
+def _oriented_child_axes(embedding: AffineEmbedding, parent_cartesian_lattice):
+    """Use a right-handed primitive frame for type and setting, keeping the subgroup fixed."""
+    basis = embedding.lattice
+    cart = np.asarray(basis, dtype=float) @ np.asarray(parent_cartesian_lattice, dtype=float)
+    if not np.isfinite(cart).all() or np.linalg.slogdet(cart)[0] == 0:
+        raise ValueError("child Cartesian basis must be finite and nonsingular")
+    if np.linalg.slogdet(cart)[0] < 0:
+        basis = (tuple(-v for v in basis[0]), basis[1], basis[2])
+        cart[0] *= -1
+    return basis, cart
+
+
 def identify_embedding_space_group(embedding: AffineEmbedding, parent_cartesian_lattice: Sequence[Sequence[float]], *, symprec: float | None = None) -> int | None:
     cfg_sp = _positive_tolerance(get_config().affine_exact_cartesian_tolerance_angstrom if symprec is None else symprec, "exact affine Cartesian tolerance (Å)")
-    pfc = transpose(embedding.lattice)
+    basis, ccart = _oriented_child_axes(embedding, parent_cartesian_lattice)
+    pfc = transpose(basis)
     cfp = inverse(pfc)
     rots, trs = [], []
     for op in embedding.operations:
@@ -633,7 +663,6 @@ def identify_embedding_space_group(embedding: AffineEmbedding, parent_cartesian_
             raise ValueError("embedding rotation is not integral in child primitive axes")
         rots.append([[int(v) for v in r] for r in cr])
         trs.append([float(v % 1) for v in _matrix_vector(cfp, op.translation)])
-    ccart = np.asarray(embedding.lattice, dtype=float) @ np.asarray(parent_cartesian_lattice, dtype=float)
     ident = spglib.get_spacegroup_type_from_symmetry(np.asarray(rots, dtype=int), np.asarray(trs, dtype=float), lattice=ccart, symprec=_effective_exact_cartesian_tolerance(ccart, cfg_sp))
     return None if ident is None else int(ident.number)
 
@@ -670,7 +699,8 @@ def standardized_embedding_identity(
 ) -> dict[str, object] | None:
     cfg_sp = _positive_tolerance(get_config().affine_exact_cartesian_tolerance_angstrom if symprec is None else symprec, "exact affine Cartesian tolerance (Å)")
     ftol = _positive_tolerance(get_config().fractional_coordinate_tolerance if fractional_tolerance is None else fractional_tolerance, "fractional-coordinate rational-recovery tolerance")
-    pfp = transpose(embedding.lattice)
+    oriented, ccart = _oriented_child_axes(embedding, parent_cartesian_lattice)
+    pfp = transpose(oriented)
     pfp_inv = inverse(pfp)
     exact_ops: list[tuple[RationalMatrix, RationalVector]] = []
     for op in embedding.operations:
@@ -690,14 +720,13 @@ def standardized_embedding_identity(
         positions.extend([[float(v) for v in pt] for pt in orbit])
         numbers.extend([sp_id] * len(orbit))
 
-    ccart = np.asarray(embedding.lattice, dtype=float) @ np.asarray(parent_cartesian_lattice, dtype=float)
     ds = spglib.get_symmetry_dataset((ccart, np.asarray(positions), numbers), symprec=_effective_exact_cartesian_tolerance(ccart, cfg_sp))
     if ds is None or int(ds.number) != int(target_space_group_number):
         return None
     try:
         tf = rational_matrix([[_verified_float_fraction(v, ftol) for v in row] for row in ds.transformation_matrix])
         osh: RationalVector = tuple(_verified_float_fraction(v, ftol) for v in ds.origin_shift)  # type: ignore[assignment]
-        basis = multiply(inverse(transpose(tf)), embedding.lattice)
+        basis = multiply(inverse(transpose(tf)), oriented)
         p_orig = _matrix_vector(pfp, _matrix_vector(inverse(tf), tuple(-v for v in osh)))  # type: ignore[arg-type]
     except (ArithmeticError, KeyError, TypeError, ValueError):
         return None

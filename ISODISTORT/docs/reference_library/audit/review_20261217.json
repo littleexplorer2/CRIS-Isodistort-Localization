@@ -1,0 +1,291 @@
+{
+  "date": "2026-12-17",
+  "scope": "Targeted local tests and mathematical examples. No official answer comparison. Application service checks and scripted JavaScript do not certify browser use.",
+  "git_base": "ee8a78a5e8a4987f50bccec8c786eab56cec74fd",
+  "runtime": {
+    "python": "3.12.5",
+    "pytest": "9.1.1",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "pymatgen": "2026.9.24",
+    "spglib": "2.7.0",
+    "sympy": "1.14.0",
+    "node": "v26.14.0"
+  },
+  "resources": [
+    {
+      "path": "../CRIS_download/experiment_data/EuAl4 Parent.cif",
+      "sha256": "2a01942bff7aa74d6156e4907de207ff864b134ccdc85f38f88d53e2d6ebf5e7",
+      "bytes": 1839
+    },
+    {
+      "path": "ISODISTORT/resources/config/settings.yaml",
+      "sha256": "8bd69f38b30adcc0a42c0939297b6aa50e2ee7dd5f6caf40ecff8c3e0050393d",
+      "bytes": 2054
+    },
+    {
+      "path": "ISODISTORT/tests/fixtures/smodes_sample.out",
+      "sha256": "f2889ff616c7618bf7c95d6d96f464b0b7ad37a38bfd80c33bdd33fb77293a42",
+      "bytes": 12587
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/iso",
+      "sha256": "242b2c6ef93b00007d580eef27a4540018d94467e52e9a0cb81c4c835b37ddc8",
+      "bytes": 2252880
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/smodes",
+      "sha256": "22e746e6cac21c806f49f69172ad832fcfa7036db62df85594a7db199c692b3d",
+      "bytes": 1507360
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/smodes.txt",
+      "sha256": "6b9b214c64571302100df7ad183f8ccfcb3973d0fa1b4b80735e115e8ba9957e",
+      "bytes": 6685
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/findsym",
+      "sha256": "79b40ebd73ecb69997e94e6b9a90e9e51aeef21ca6a74a3f4862762af97cf198",
+      "bytes": 2259192
+    },
+    {
+      "path": "ISODISTORT/resources/isobyu/data_little.txt",
+      "sha256": "37ca30ed47beb6530be92c63bee7287f60b29083515777da251879f7bd387bae",
+      "bytes": 10612956
+    }
+  ],
+  "resources_scope": "Recorded input, configuration and main engine fingerprints. Not an exhaustive file-open trace of WSL processes.",
+  "code": [
+    {
+      "path": "ISODISTORT/application/session/core_api.py",
+      "sha256": "15c89ddfe31acc3131fac2e8e53f5ee492922eb3472d0a6712dddf83482d49f2",
+      "bytes": 124230
+    },
+    {
+      "path": "ISODISTORT/application/workflows/service.py",
+      "sha256": "264e5cee70b3440840f5954a2d92547aa67a7d6df7c02e2ae3e1c9a5bd5b9916",
+      "bytes": 28534
+    },
+    {
+      "path": "ISODISTORT/backend/export/distortion_formats.py",
+      "sha256": "b5256f5efa28c4e3c91386495667b9797738d429a63c983321f26876000ec381",
+      "bytes": 42779
+    },
+    {
+      "path": "ISODISTORT/backend/messages/messages.py",
+      "sha256": "ff2910fc26167e3b9219e5188ce67aa15818718b1a5fdd2be679957982632789",
+      "bytes": 15750
+    },
+    {
+      "path": "ISODISTORT/backend/method2/superspace.py",
+      "sha256": "112edc2eb56bcd59e7773e4aa71ca0e0a503e486306e4d58c49dab50b433db52",
+      "bytes": 100835
+    },
+    {
+      "path": "ISODISTORT/backend/method4/decomposition.py",
+      "sha256": "7c1d5f2f1141323ec5a584c407cda5a0671539f645b62b97ecd2028947e4c288",
+      "bytes": 18882
+    },
+    {
+      "path": "ISODISTORT/backend/method4/strain.py",
+      "sha256": "af998874bead79c2b673d504f177b1cc2bb6065e422651fb8fa309a74b4a6a02",
+      "bytes": 6551
+    },
+    {
+      "path": "ISODISTORT/backend/wrappers/smodes_wrapper.py",
+      "sha256": "90aa767a54e1db441a98285e68990473ec163f78575400665e5cf692db9d4849",
+      "bytes": 12872
+    },
+    {
+      "path": "ISODISTORT/frontend/web/index.html",
+      "sha256": "78374586f8816b1971c3879399776b261f1ad826ede89b87701063c987dfd48f",
+      "bytes": 95855
+    },
+    {
+      "path": "ISODISTORT/tests/application/test_session.py",
+      "sha256": "6a8d5392f2ded154b688dcd7f354ea2533b067c2ffc56b3ddcd4b54534d80ffe",
+      "bytes": 194495
+    },
+    {
+      "path": "ISODISTORT/tests/application/test_workflows.py",
+      "sha256": "a63a8b31b5a379968fe2228680c808853c29a2e8c8c53fbfb6319f469ad6816a",
+      "bytes": 56532
+    },
+    {
+      "path": "ISODISTORT/tests/backend/test_method2.py",
+      "sha256": "cd283711e19e383b529d60dbbf9e4ba1dfdc957c2b14fce38d2b8f7424d28efe",
+      "bytes": 145912
+    },
+    {
+      "path": "ISODISTORT/tests/backend/test_method4.py",
+      "sha256": "8696f211774bd6f1752470d6c39ee562124107c3ef2873a9affb6d363556ce2d",
+      "bytes": 55596
+    },
+    {
+      "path": "ISODISTORT/tests/frontend/test_web.py",
+      "sha256": "5ac1e3f966f2a8d8b8de4c66b37649604fc0e94496417353fe4c9f8bc02074bc",
+      "bytes": 123144
+    }
+  ],
+  "probes": {
+    "label": "P1, GM, one O at Wyckoff a (.123,.234,.345). Compare printed lattice to Cholesky of row Gram. Five printed decimals, 5.1e-6 angstrom absolute guard.",
+    "program": "SMODES 1.2.5",
+    "samples": [
+      {
+        "cell_A_deg": [
+          3,
+          4,
+          5,
+          71,
+          82,
+          75
+        ],
+        "printed_GM_basis_A": [
+          [
+            3.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.03528,
+            3.8637,
+            0.0
+          ],
+          [
+            0.69587,
+            1.49881,
+            4.71904
+          ]
+        ],
+        "max_abs_component_error_A": 4.495199672827077e-06
+      },
+      {
+        "cell_A_deg": [
+          3,
+          3,
+          5,
+          90,
+          90,
+          120
+        ],
+        "printed_GM_basis_A": [
+          [
+            3.0,
+            0.0,
+            0.0
+          ],
+          [
+            -1.5,
+            2.59808,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            5.0
+          ]
+        ],
+        "max_abs_component_error_A": 3.7886466839331945e-06
+      },
+      {
+        "cell_A_deg": [
+          3,
+          4,
+          5,
+          90,
+          110,
+          90
+        ],
+        "printed_GM_basis_A": [
+          [
+            3.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.0,
+            0.0
+          ],
+          [
+            -1.7101,
+            0.0,
+            4.69846
+          ]
+        ],
+        "max_abs_component_error_A": 3.103929541836692e-06
+      }
+    ]
+  },
+  "commands": [
+    {
+      "command": ".\\run_cris.ps1 -m pytest ISODISTORT/tests/backend/test_method2.py ISODISTORT/tests/backend/test_method4.py ISODISTORT/tests/application/test_session.py ISODISTORT/tests/application/test_workflows.py ISODISTORT/tests/backend/test_export.py::test_method3_generated_case_id_is_generic_and_order_independent ISODISTORT/tests/backend/test_export.py::test_cif_only_zip_has_no_other_formats ISODISTORT/tests/frontend/test_web.py -k \"not live and not official and not eual4 and not 4310 and not ndnio2 and not archive and not wsl and not multidistortion and not multi_mode and not method1_options_endpoint and not api_vs_web\" -rs -o addopts= -q --disable-warnings --tb=line",
+      "log": {
+        "path": "ISODISTORT/output/validation/review-20261217/completion_focus.log",
+        "sha256": "ba652169e19b000c6d8275bf7a10e7d81f52a085ab788660b8729a1f6af076eb",
+        "bytes": 1114
+      },
+      "result": "909 passed, 39 deselected, 421 warnings in 72.72s (0:01:12)"
+    },
+    {
+      "command": ".\\run_cris.ps1 -m pytest tests_repo/test_layer_boundaries.py tests_repo/test_isodistort_wheel.py ISODISTORT/tests/frontend/test_web.py::test_api_vs_web_method1_candidates ISODISTORT/tests/frontend/test_web.py::test_api_vs_web_method2_and_generation ISODISTORT/tests/application/test_session.py::test_eual4_rootless_wyckoff_secondary_modes_are_completed -o addopts= -rs -q --disable-warnings --tb=line",
+      "log": {
+        "path": "ISODISTORT/output/validation/review-20261217/completion_gate.log",
+        "sha256": "59a772f404c31f89a7a05f5e8ffd6846e4f1a8f7ca17559c240e5540377c4b07",
+        "bytes": 116
+      },
+      "result": "43 passed, 156 warnings in 33.99s"
+    },
+    {
+      "command": ".\\run_cris.ps1 -m pytest ISODISTORT/tests/application/test_workflows.py ISODISTORT/tests/frontend/test_web.py -k 'carries_parent_setting_status or parent_setting_diagnostic_is_visible' -o addopts= -q --disable-warnings --tb=line",
+      "log": {
+        "path": "ISODISTORT/output/validation/review-20261217/display_status.log",
+        "sha256": "e846dc75f298eeb0bf7c73b8b8ffa4b9690586f19bedf66db9e132393b7cc188",
+        "bytes": 116
+      },
+      "result": "4 passed, 433 deselected in 3.39s"
+    }
+  ],
+  "validation_scripts": [
+    "audit/build_catalogue.py",
+    "audit/check_mathematical_examples.py",
+    "audit/check_library.py"
+  ],
+  "base": "ISODISTORT/docs/reference_library",
+  "GD_ROOT": "Profile Desktop/GD for gate and focused suite. Set PYTHONDONTWRITEBYTECODE=1 to preserve external checkout. The two status test stubs now use the observed available spelling and were rerun separately.",
+  "lint": "ruff check ISODISTORT/backend ISODISTORT/application ISODISTORT/frontend --select F401,F821,F811,F841,B023,B006,B012 --output-format concise",
+  "reading_appendix": {
+    "inputs": [
+      {
+        "path": "ISODISTORT/docs/reference_library/notes/METHODS_EVIDENCE_20261213.md",
+        "sha256": "042f3d58b06229d59e0a4d9bd98931e5a4dd9694b09f6c51585df4b1f9d036f7",
+        "bytes": 14371
+      },
+      {
+        "path": "ISODISTORT/docs/reference_library/notes/ARCHITECTURE_CONTRACTS_20261019.md",
+        "sha256": "52bfa32a446fba95b6db2fc9fc57eaed7d2c81ddcda1a3b00df8b7f60811722d",
+        "bytes": 35995
+      },
+      {
+        "path": "ISODISTORT/docs/reference_library/notes/METHOD2_TARGETED_EVIDENCE_20261020.md",
+        "sha256": "4f08f2ca5e5a5104f28b20d7e70174679487e79013b1f90ea730e592b2557daa",
+        "bytes": 10844
+      },
+      {
+        "path": "ISODISTORT/docs/reference_library/notes/EXPORT_FORMATS_20261213.md",
+        "sha256": "3892ab9d97139d7ae7ea59800ccf21150f2b9281cd1718d6e133771794be472f",
+        "bytes": 10498
+      },
+      {
+        "path": "ISODISTORT/docs/reference_library/audit/CrystalMethods.lean",
+        "sha256": "30e34fa8102ba42e95bcf612d219dae91c03fdfc38b1811db282a5c1bf4a5fe2",
+        "bytes": 7504
+      }
+    ],
+    "pdf": {
+      "path": "ISODISTORT/output/validation/review-20261217/technical_appendix.pdf",
+      "sha256": "2c5ddadcaefc83025a58f2e2bcf042d92ec74d6f39d3dba742fbac984b0e9e27",
+      "bytes": 592509
+    }
+  }
+}

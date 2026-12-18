@@ -35,6 +35,8 @@ def fetch(row):
         if target.exists():
             raw, final_url, status = target.read_bytes(), row['url'], 'cached_local'
         else:
+            if row.get('institutional_copy'):
+                raise ValueError('Library copy. Restore manually through institutional access.')
             request = urllib.request.Request(row['url'], headers={'User-Agent': 'CRIS-reference-library/1.0'})
             with urllib.request.urlopen(request, timeout=35) as response:
                 raw, final_url = response.read(), response.url
