@@ -1,5 +1,6 @@
 """Audit frozen non-Gamma subduction observations, never calculate new IR data."""
 import argparse
+from dataclasses import dataclass
 from fractions import Fraction
 import json
 import math
@@ -40,7 +41,20 @@ def inverse3(a):
         for c in range(3)] for r in range(3)]
 
 
-def check_subgroup(case, fields):
+@dataclass(frozen=True)
+class AffineRelations:
+    actions: tuple       # B^-1 R_i B, in column convention
+    products: tuple      # (i, j, k, n) with g_i g_j = (I|Bn) g_k
+    identity_lift: tuple # (i, n) with g_i = (I|Bn)
+    determinant: int
+
+    def summary(self):
+        return dict(point_representatives=len(self.actions), affine_products=len(self.products),
+                    lattice_determinant=self.determinant)
+
+
+def affine_relations(case, fields):
+    """Certify spatial closure once, keeping the lattice offsets of every lift."""
     sg = case['inputs']['source_irrep']['space_group']
     lattice = fields['ispace_lattice'][sg-1]
     offset = 36*(lattice-1)
@@ -51,6 +65,8 @@ def check_subgroup(case, fields):
     inv = inverse3(basis)
     require(mul3(inv, basis) == identity(3), 'Lattice inverse failed')
     operations = case['subgroup_operations']
+    require(operations, 'Missing subgroup operations')
+    actions = []
     rotations = []
     translations = []
     for operation in operations:
@@ -60,11 +76,23 @@ def check_subgroup(case, fields):
         rot = [[Fraction(x, scale) for x in row] for row in raw]
         rotations.append(rot)
         translations.append(homogeneous(operation[:4]))
-        require(all(x.denominator == 1 for row in mul3(mul3(inv, rot), basis) for x in row),
+        action = mul3(mul3(inv, rot), basis)
+        require(all(x.denominator == 1 for row in action for x in row)
+                and abs(det3([x for row in action for x in row])) == 1,
                 'Operation does not normalize subgroup lattice')
+        actions.append(tuple(tuple(map(int, col)) for col in zip(*action)))
     keys = [tuple(x for row in r for x in row) for r in rotations]
     require(len(keys) == len(set(keys)), 'Duplicate rotation representative')
-    products = 0
+    def coefficients(delta):
+        shift = tuple(sum(row[c]*delta[c] for c in range(3)) for row in inv)
+        require(all(x.denominator == 1 for x in shift),
+                'Subgroup affine product not closed modulo its lattice')
+        return tuple(map(int, shift))
+
+    require(identity(3) in rotations, 'Missing identity point operation')
+    e = rotations.index(identity(3))
+    lift = (e, coefficients(translations[e]))
+    products = []
     for i, a in enumerate(rotations):
         for j, b in enumerate(rotations):
             key = tuple(x for row in mul3(a, b) for x in row)
@@ -72,11 +100,35 @@ def check_subgroup(case, fields):
             k = keys.index(key)
             delta = [translations[i][r] + sum(a[r][c]*translations[j][c] for c in range(3))
                      - translations[k][r] for r in range(3)]
-            require(all(sum(inv[r][c]*delta[c] for c in range(3)).denominator == 1 for r in range(3)),
-                    'Subgroup affine product not closed modulo its lattice')
-            products += 1
-    return dict(point_representatives=len(operations), affine_products=products,
-                lattice_determinant=det3(case['subgroup_lattice']))
+            products.append((i, j, k, coefficients(delta)))
+    return AffineRelations(tuple(actions), tuple(products), lift, det3(case['subgroup_lattice']))
+
+
+def affine_residual(relations, spatial, tables):
+    """Check a representation of the lifted group, not just its point quotient."""
+    period = len(tables[0])
+    cache = {(0, 0, 0): tables[0][0]}
+
+    def translation(n):
+        key = tuple(x % period for x in n)
+        if key not in cache:
+            value = cache[(0, 0, 0)]
+            for table, exponent in zip(tables, key):
+                if exponent:
+                    value = multiply(value, table[exponent])
+            cache[key] = value
+        return cache[key]
+
+    e, lift = relations.identity_lift
+    worst = residual(spatial[e], translation(lift))
+    for matrix, columns in zip(spatial, relations.actions, strict=True):
+        for axis, shift in enumerate(columns):
+            worst = max(worst, residual(multiply(matrix, tables[axis][1]),
+                                        multiply(translation(shift), matrix)))
+    for i, j, k, n in relations.products:
+        rhs = multiply(translation(n), spatial[k]) if any(n) else spatial[k]
+        worst = max(worst, residual(multiply(spatial[i], spatial[j]), rhs))
+    return worst
 
 
 def old_map_contract(fields):
@@ -110,7 +162,8 @@ def identity_point_number(space_group, fields):
     return identities[0]
 
 
-def check_projection(row, case, *, identity_point=None):
+def check_projection(row, case, *, identity_point=None, relations=None):
+    """Projection-only for isolated tests. The evidence verifier also supplies relations."""
     if identity_point is None:
         space_group = case['inputs']['source_irrep']['space_group']
         identity_point = identity_point_number(space_group, space_fields())
@@ -132,6 +185,7 @@ def check_projection(row, case, *, identity_point=None):
     tolerance = 256*math.ulp(1.)*period*len(spatial)*n*n*max(1., norm*norm)
     unit = identity(n)
     total = unit
+    tables = []
     generators = []
     errors = []
     for axis, column in enumerate(translations):
@@ -149,10 +203,18 @@ def check_projection(row, case, *, identity_point=None):
         errors.extend((residual(powers[2], column[1]['matrix']),
                        residual(powers[period], column[2]['matrix']),
                        residual(column[2]['matrix'], unit)))
-        total = multiply(total, mean(powers[:-1]))
+        tables.append(powers[:-1])
+        total = multiply(total, mean(tables[-1]))
     for a in generators:
         for b in generators:
             errors.append(residual(multiply(a, b), multiply(b, a)))
+    # Only reduce integer lattice offsets modulo the tested common period
+    # after validating the translation observations and commutators.
+    require(max(errors) <= tolerance, 'Invalid translation representation')
+    if relations is not None:
+        error = affine_residual(relations, spatial, tables)
+        require(error <= tolerance, 'Affine representation failed at '+str(row['pointer']))
+        errors.append(error)
     for operation in spatial:
         errors.append(residual(multiply(total, operation), multiply(operation, total)))
     projector = multiply(mean(spatial), total)
@@ -213,11 +275,12 @@ def verify(data, metadata, require_equal=True):
         for entry in output:
             require(expected.get(entry['full_pointer']) == entry['old_index'] and entry['multiplicity'] > 0,
                     'Invalid old/full subduction mapping')
+        relations = affine_relations(case, fields)
         checked = []
         for row in rows:
             require(row['old_index'] == expected[row['pointer']] and
                     all(row[k] == v for k, v in by_pointer[row['pointer']].items()), 'Comparison identity changed')
-            checked.append(check_projection(row, case, identity_point=identity_point))
+            checked.append(check_projection(row, case, identity_point=identity_point, relations=relations))
         nonzero = {r['pointer']: r['fixed_dimension'] for r in checked if r['fixed_dimension']}
         returned = {r['full_pointer']: r['multiplicity'] for r in output}
         if require_equal:
@@ -228,7 +291,7 @@ def verify(data, metadata, require_equal=True):
             determinant = det3([change[r][c] for c in range(3) for r in range(3)])
             equivalent = all(x.denominator == 1 for r in change for x in r) and abs(determinant) == 1
             require(equivalent, 'Diagnostic basis does not generate the same lattice')
-        results.append(dict(inputs=case['inputs'], subgroup=check_subgroup(case, fields), comparisons=checked,
+        results.append(dict(inputs=case['inputs'], subgroup=relations.summary(), comparisons=checked,
                             nonzero_subductions=len(nonzero), returned_subductions=len(returned),
                             returned_equals_fixed_space=nonzero == returned,
                             same_lattice_as_generated=equivalent,

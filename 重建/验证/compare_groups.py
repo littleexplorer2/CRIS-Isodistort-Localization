@@ -329,6 +329,14 @@ def validate_group(group, allowed, irrep, wave):
     lattice = group.lattice
     require(all(integer_vector(v) for v in lattice.generators), f"{group.label}: non-parent translation")
     expected_index = lcm(*(x.denominator for x in wave))
+    if irrep.startswith("GM"):
+        require(expected_index == 1, "Gamma requires a trivial translation character")
+        require((len(allowed), irrep) in {(1, "GM1"), (2, "GM1+"), (2, "GM1-"),
+                (48, "GM1+"), (48, "GM4+"), (48, "GM4-")}, "unsupported Gamma parent or label")
+    elif irrep in {"GP1", "GP1GQ1"}:
+        require(expected_index >= 3, "generic character must have order at least three")
+        require((irrep == "GP1" and set(allowed) == {I, INV}) or
+                (irrep == "GP1GQ1" and set(allowed) == {I}), "invalid generic parent or label")
     require(lattice.index == expected_index, f"{group.label}: incorrect phase-kernel index")
     require(all(dot(wave, v).denominator == 1 for v in lattice.generators),
             f"{group.label}: translation vector fails k·t∈Z")
@@ -345,8 +353,25 @@ def validate_group(group, allowed, irrep, wave):
         inverse_r = transpose(r)
         inverse_t = transform(inverse_r, tuple(-x for x in t))
         require((inverse_r, lattice.coset(inverse_t)) in flat, f"{group.label}: no inverse")
-    dimension = fixed_dimension(ops, irrep)
+    if irrep in {"LOCAL_ORDER2", "LOCAL_ORDER2+", "LOCAL_ORDER2-"}:
+        require(expected_index == 2, "order-two character required")
+        require((irrep == "LOCAL_ORDER2" and set(allowed) == {I}) or
+                (irrep != "LOCAL_ORDER2" and set(allowed) == {I, INV}), "invalid order-two parity")
+        require(len(ops) == len(allowed), "incomplete order-two stabilizer")
+        for r, t in ops:
+            sign = -1 if r == INV and irrep.endswith("-") else 1
+            require(sign * (-1)**int(2 * dot(wave, t)) == 1, "wrong affine character")
+        dimension = 1
+    else:
+        dimension = fixed_dimension(ops, irrep)
     require(dimension > 0, f"{group.label}: zero fixed dimension")
+    if irrep.startswith("GM"):
+        # At Gamma all translations act trivially. An omitted element fixing
+        # Fix(H) pointwise prevents every vector there from having stabilizer H.
+        present = {r for r, _ in ops}
+        for r in set(allowed) - present:
+            require(fixed_dimension((*ops, (r, ZERO)), irrep) < dimension,
+                    f"{group.label}: missing pointwise stabilizer element at Gamma")
     if group.fixed_dimension is not None:
         require(group.fixed_dimension == dimension, f"{group.label}: reported fixed space dimension is incorrect")
     if group.group_index is not None:
@@ -375,15 +400,30 @@ def conjugacy(a, b, parent):
 
 
 def read_commands(path):
-    values = {}
-    for line in path.read_text(encoding="ascii").splitlines():
-        if line.startswith("VALUE "):
+    state = {}
+    values = None
+    for raw in path.read_text(encoding="ascii").splitlines():
+        line = " ".join(raw.upper().split())
+        if line == "QUIT":
+            break
+        if line == "DISPLAY ISOTROPY":
+            require(values is None, "comparison expects exactly one DISPLAY ISOTROPY")
+            values = state.copy()
+        elif line.startswith("VALUE "):
             _, field, value = line.split(maxsplit=2)
-            values[field] = value
+            require(field in {"PARENT", "IRREP", "FIELD", "KVALUE"}, "unsupported VALUE command for IR comparison")
+            if field == "PARENT":
+                state.clear()
+            elif field in {"IRREP", "FIELD"}:
+                state.pop("FIELD" if field == "IRREP" else "IRREP", None)
+                state.pop("KVALUE", None)
+            state[field] = value
+    require(values is not None and {"PARENT", "IRREP"} <= values.keys(), "missing complete DISPLAY query")
     k = (F(0),)*3
     if "KVALUE" in values:
-        fields = values["KVALUE"].split(",")
-        require(fields[0] == "3" and len(fields) == 4, "unexpected k format")
+        require(not values["IRREP"].startswith("GM"), "Gamma input must omit KVALUE")
+        fields = [v.strip() for v in values["KVALUE"].split(",")]
+        require(len(fields) == 4 and re.fullmatch(r"[+]?0*3", fields[0]), "unexpected k format")
         k = tuple(map(F, fields[1:]))
     return int(values["PARENT"]), values["IRREP"], k
 

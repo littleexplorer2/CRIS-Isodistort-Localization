@@ -1,6 +1,12 @@
 # ISOTROPY Linux ELF 的 WSL 逆向结果
 
+[非 Γ 表示、仿射乘法及二阶平移字符](AFFINE_REVIEW_20261218.md)
+
+[等价畴的原生调用核查与独立复算](DOMAIN_REVIEW_20261218.md)
+
 本轮在 Ubuntu WSL2 的 Linux 文件系统中单独建立工作目录，从 BYU 直接下载 Linux 发行包。从新的 Ghidra Program 生成五个 ELF 的逐函数输出，并对正常命令入口进行原生观测。原始包、程序和数据库的 SHA-256 见本轮来源记录。[BYU Linux 发行页](https://iso.byu.edu/isolinux.php) · [下载记录](../process/acquisition.txt) · [文件指纹](../process/source.sha256)
+
+[序参量、设置与子群相等的原生调用核查](FIELD_REVIEW_20261218.md) 补充四个数学入口的指令地址和证据范围。
 
 ## 从函数名或地址查找
 

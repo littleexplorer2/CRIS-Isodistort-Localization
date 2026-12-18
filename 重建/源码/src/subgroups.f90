@@ -12,6 +12,7 @@ module subgroups
 
     type, public :: subgroup_class
         integer :: fixed_dimension = 0
+        integer :: normalizer_order = 0
         type(affine_op), allocatable :: operators(:)
     end type subgroup_class
 
@@ -75,34 +76,43 @@ contains
     subroutine conjugation_table(parent, table)
         type(parent_group), intent(in) :: parent
         integer, allocatable, intent(out) :: table(:,:)
-        integer :: g, h, count
+        integer :: g, h, count, inverse_index
 
         count = size(parent%rotation,3)
         allocate(table(count,count))
         do g = 1, count
+            ! In a nonorthogonal fractional frame R^-1 generally differs from R^T.
+            do inverse_index = 1, count
+                if (all(matmul(parent%rotation(:,:,g), parent%rotation(:,:,inverse_index)) == identity)) exit
+            end do
+            if (inverse_index > count) error stop 'missing inverse in point group'
             do h = 1, count
                 table(g,h) = rotation_index(parent, matmul(matmul(parent%rotation(:,:,g), &
-                    parent%rotation(:,:,h)), transpose(parent%rotation(:,:,g))))
+                    parent%rotation(:,:,h)), parent%rotation(:,:,inverse_index)))
                 if (table(g,h) == 0) error stop 'parent point operations do not close'
             end do
         end do
     end subroutine conjugation_table
 
-    pure integer(ik) function canonical_mask(mask, conjugates) result(canonical)
+    pure subroutine conjugacy_data(mask, conjugates, canonical, normalizer_order)
         integer(ik), intent(in) :: mask
+        integer(ik), intent(out) :: canonical
+        integer, intent(out) :: normalizer_order
         integer, intent(in) :: conjugates(:,:)
         integer(ik) :: image
         integer :: g, h
 
         canonical = mask
+        normalizer_order = 0
         do g = 1, size(conjugates,1)
             image = 0_ik
             do h = 1, size(conjugates,2)
                 if (btest(mask, h-1)) image = ibset(image, conjugates(g,h)-1)
             end do
             canonical = min(canonical, image)
+            if (image == mask) normalizer_order = normalizer_order + 1
         end do
-    end function canonical_mask
+    end subroutine conjugacy_data
 
     subroutine gamma_subgroups(parent, rep, groups)
         type(parent_group), intent(in) :: parent
@@ -134,7 +144,7 @@ contains
                 end if
             end do
 
-            canonical = canonical_mask(mask, conjugates)
+            call conjugacy_data(mask, conjugates, canonical, group%normalizer_order)
             if (.not. any(seen == canonical)) then
                 group%fixed_dimension = spaces(next)%dimension
                 allocate(group%operators(popcnt(mask)))
@@ -152,14 +162,32 @@ contains
         end do
     end subroutine gamma_subgroups
 
-    subroutine rational_subgroups(parent, lattice, groups)
+    subroutine rational_subgroups(parent, lattice, groups, inversion_odd)
         type(parent_group), intent(in) :: parent
         type(translation_lattice), intent(in) :: lattice
         type(subgroup_class), allocatable, intent(out) :: groups(:)
-        integer :: axis, axes
+        logical, optional, intent(in) :: inversion_odd
+        integer :: axis, axes, order
 
+        order = size(parent%rotation,3)
+        if (lattice%index == 2_ik) then
+            ! A self-conjugate nontrivial translation character is real.
+            ! For inversion parity epsilon, a lift (-I|u) fixes a nonzero
+            ! amplitude exactly when chi(u) = epsilon in the chosen origin.
+            if (.not. present(inversion_odd)) error stop 'missing order-two character'
+            if (order /= 1 .and. order /= 2) error stop 'unsupported point group for order-two character'
+            allocate(groups(1))
+            groups(1)%fixed_dimension = 1
+            allocate(groups(1)%operators(order))
+            if (order == 2) then
+                groups(1)%operators(2)%rotation = -identity
+                if (inversion_odd) groups(1)%operators(2)%translation = lattice%unit_phase_shift
+            end if
+            return
+        end if
+        if (present(inversion_odd) .or. lattice%index < 3_ik) error stop 'invalid generic character'
         axes = 0
-        if (size(parent%rotation,3) == 2) axes = int(gcd(2_ik, lattice%index))
+        if (order == 2) axes = int(gcd(2_ik, lattice%index))
         allocate(groups(1+axes))
         ! Each reflection fixes a line. Translations change its phase residue by even steps.
         do axis = 1, axes

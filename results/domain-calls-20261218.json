@@ -1,0 +1,1587 @@
+{
+  "date": "2026-12-18",
+  "target": "vendor/isobyu/iso",
+  "target_sha256": "242b2c6ef93b00007d580eef27a4540018d94467e52e9a0cb81c4c835b37ddc8",
+  "bundle": "process/followup/domain-review-20261218.json",
+  "bundle_sha256": "f08e1317bfed616bbfc1aeb96f3bfac9b4c38cd16b35dfd970593ad763fd0351",
+  "scope": "Direct calls. Ghidra addresses cross-checked by nm and objdump. No inferred semantics.",
+  "observations": [
+    {
+      "symbol": "domain_pairs2_",
+      "entry": "0x472f1a",
+      "evidence_id": "ev_f3fc3ed2979da4aa178b307b391c139339337be913529cf17e369481e8f84c2f",
+      "calls": [
+        {
+          "site": "0x472f67",
+          "target": "0x491a3b",
+          "symbol": "identity_op_"
+        },
+        {
+          "site": "0x472f81",
+          "target": "0x48530e",
+          "symbol": "generate_space_group_"
+        },
+        {
+          "site": "0x472fb9",
+          "target": "0x49a393",
+          "symbol": "map_subgroup2_"
+        },
+        {
+          "site": "0x473050",
+          "target": "0x49aff1",
+          "symbol": "matinv_"
+        },
+        {
+          "site": "0x473058",
+          "target": "0x49b66a",
+          "symbol": "ndet_"
+        },
+        {
+          "site": "0x4730b3",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x473141",
+          "target": "0x49b6b6",
+          "symbol": "new_fractionals_"
+        },
+        {
+          "site": "0x473214",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x473238",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x473253",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x473264",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47327a",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x473314",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x473402",
+          "target": "0x49aff1",
+          "symbol": "matinv_"
+        },
+        {
+          "site": "0x47342f",
+          "target": "0x499753",
+          "symbol": "lattice_intersect_"
+        },
+        {
+          "site": "0x47343d",
+          "target": "0x49aff1",
+          "symbol": "matinv_"
+        },
+        {
+          "site": "0x4734bc",
+          "target": "0x4a8341",
+          "symbol": "vrot_"
+        },
+        {
+          "site": "0x473506",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x473521",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x47353b",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x473551",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x47359e",
+          "target": "0x4a82ee",
+          "symbol": "vmlt_"
+        },
+        {
+          "site": "0x4735c4",
+          "target": "0x4a1fae",
+          "symbol": "reduc2_"
+        },
+        {
+          "site": "0x473783",
+          "target": "0x4a8341",
+          "symbol": "vrot_"
+        },
+        {
+          "site": "0x473796",
+          "target": "0x4a81c1",
+          "symbol": "vadd_"
+        },
+        {
+          "site": "0x4737c3",
+          "target": "0x49023e",
+          "symbol": "ginv_"
+        },
+        {
+          "site": "0x473860",
+          "target": "0x4a8341",
+          "symbol": "vrot_"
+        },
+        {
+          "site": "0x473870",
+          "target": "0x4a81c1",
+          "symbol": "vadd_"
+        },
+        {
+          "site": "0x473890",
+          "target": "0x490318",
+          "symbol": "gmlt_"
+        },
+        {
+          "site": "0x4738aa",
+          "target": "0x4a8401",
+          "symbol": "vsub_"
+        },
+        {
+          "site": "0x4738bd",
+          "target": "0x4a82ee",
+          "symbol": "vmlt_"
+        },
+        {
+          "site": "0x4738d3",
+          "target": "0x4a1fae",
+          "symbol": "reduc2_"
+        },
+        {
+          "site": "0x47397f",
+          "target": "0x4a81c1",
+          "symbol": "vadd_"
+        },
+        {
+          "site": "0x4739a5",
+          "target": "0x490318",
+          "symbol": "gmlt_"
+        },
+        {
+          "site": "0x473bb4",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x473bd0",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x473bec",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x473c28",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x473c47",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x473c66",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x473cef",
+          "target": "0x49b66a",
+          "symbol": "ndet_"
+        },
+        {
+          "site": "0x473d50",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x473e0f",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x473e7c",
+          "target": "0x49b6b6",
+          "symbol": "new_fractionals_"
+        }
+      ]
+    },
+    {
+      "symbol": "domains_intersect2_",
+      "entry": "0x4774fd",
+      "evidence_id": "ev_f6bf57d7eeffd22649b44f83498901a3dff974787d0b2096ba9e04317bdb21fe",
+      "calls": [
+        {
+          "site": "0x477580",
+          "target": "0x4ce110",
+          "symbol": "_gfortran_getenv"
+        },
+        {
+          "site": "0x47758d",
+          "target": "0x4cd350",
+          "symbol": "_gfortran_string_len_trim"
+        },
+        {
+          "site": "0x4775a3",
+          "target": "0x4826fa",
+          "symbol": "find_io_unit_"
+        },
+        {
+          "site": "0x4775d2",
+          "target": "0x4cd350",
+          "symbol": "_gfortran_string_len_trim"
+        },
+        {
+          "site": "0x4775fa",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x477619",
+          "target": "0x4cd240",
+          "symbol": "_gfortran_concat_string"
+        },
+        {
+          "site": "0x477675",
+          "target": "0x4babc0",
+          "symbol": "_gfortran_st_open"
+        },
+        {
+          "site": "0x47767d",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x4776a3",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x477700",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x47773c",
+          "target": "0x484248",
+          "symbol": "generate_domains2_"
+        },
+        {
+          "site": "0x477883",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x47788b",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x4778bf",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x4778c7",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x4778fb",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x477910",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x477918",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x477944",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x477967",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x4779c3",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x4779e2",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x477a7d",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x477a85",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x477b49",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x477b65",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x477b93",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x477bb4",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x477c4f",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x477d19",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x477d6a",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x477e4d",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x477e55",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x477e89",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x477f12",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x477fbf",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x477fc7",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x477fe5",
+          "target": "0x4b65e0",
+          "symbol": "_gfortrani_runtime_error"
+        },
+        {
+          "site": "0x478004",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x47801a",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x47802b",
+          "target": "0x4b65e0",
+          "symbol": "_gfortrani_runtime_error"
+        },
+        {
+          "site": "0x478059",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x4780af",
+          "target": "0x4bc660",
+          "symbol": "_gfortran_transfer_real"
+        },
+        {
+          "site": "0x4780d3",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x478107",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x47810f",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x478143",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x478158",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x47819f",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x4781af",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x4781ce",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47820a",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x47821f",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x478227",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47826f",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x478287",
+          "target": "0x4bc880",
+          "symbol": "_gfortran_transfer_character"
+        },
+        {
+          "site": "0x47828f",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x4782c3",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x4782d8",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x4782ed",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x4782f5",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47830f",
+          "target": "0x4cd170",
+          "symbol": "_gfortrani_compare_string"
+        },
+        {
+          "site": "0x478353",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x47838d",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x4783a5",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x478417",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x47842c",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x478434",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x478490",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x478498",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x4784cc",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x478557",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x47855f",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x478592",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x4785aa",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x478645",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x47870f",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x478760",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x478840",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x478848",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x478866",
+          "target": "0x4b65e0",
+          "symbol": "_gfortrani_runtime_error"
+        },
+        {
+          "site": "0x478885",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x47889b",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x4788ac",
+          "target": "0x4b65e0",
+          "symbol": "_gfortrani_runtime_error"
+        },
+        {
+          "site": "0x4788da",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x478930",
+          "target": "0x4bc660",
+          "symbol": "_gfortran_transfer_real"
+        },
+        {
+          "site": "0x478951",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47898d",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x4789a2",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x4789b7",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x478a6c",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x478af5",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x478afd",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x478b45",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x478b5d",
+          "target": "0x4bc880",
+          "symbol": "_gfortran_transfer_character"
+        },
+        {
+          "site": "0x478b65",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x478b7f",
+          "target": "0x4cd170",
+          "symbol": "_gfortrani_compare_string"
+        },
+        {
+          "site": "0x478bc3",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x478c03",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x478da1",
+          "target": "0x486eb2",
+          "symbol": "get_irreps_"
+        },
+        {
+          "site": "0x478dda",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x478e22",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x479028",
+          "target": "0x486eb2",
+          "symbol": "get_irreps_"
+        },
+        {
+          "site": "0x47905b",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x4790a5",
+          "target": "0x4a9ccf",
+          "symbol": "xrowop2_"
+        },
+        {
+          "site": "0x4790f2",
+          "target": "0x49b615",
+          "symbol": "ncmp_"
+        },
+        {
+          "site": "0x479131",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x4791b1",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x47932d",
+          "target": "0x4b65e0",
+          "symbol": "_gfortrani_runtime_error"
+        },
+        {
+          "site": "0x47934d",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x479390",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479398",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x4793cc",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x4793d4",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x479408",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479410",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47946d",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479475",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x4794ee",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479506",
+          "target": "0x4bc880",
+          "symbol": "_gfortran_transfer_character"
+        },
+        {
+          "site": "0x47950e",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x479527",
+          "target": "0x4cd170",
+          "symbol": "_gfortrani_compare_string"
+        },
+        {
+          "site": "0x47958f",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x4795a4",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x4795b9",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x47966e",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x4796f7",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x4796ff",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47974e",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479763",
+          "target": "0x4bc880",
+          "symbol": "_gfortran_transfer_character"
+        },
+        {
+          "site": "0x47976b",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47979f",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x4797cd",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47982d",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x479851",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47988c",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x47991d",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x4799ca",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x4799d2",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x479a0d",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479a22",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x479a6f",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x479a7f",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x479a9e",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x479b11",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479b29",
+          "target": "0x4bc880",
+          "symbol": "_gfortran_transfer_character"
+        },
+        {
+          "site": "0x479b31",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x479b4a",
+          "target": "0x4cd170",
+          "symbol": "_gfortrani_compare_string"
+        },
+        {
+          "site": "0x479bb2",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479bc7",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x479bcf",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x479c1e",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479c33",
+          "target": "0x4bc880",
+          "symbol": "_gfortran_transfer_character"
+        },
+        {
+          "site": "0x479c3b",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x479c6f",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479c84",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x479c99",
+          "target": "0x4bc4c0",
+          "symbol": "_gfortran_transfer_integer"
+        },
+        {
+          "site": "0x479ca1",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x479cd5",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x479d56",
+          "target": "0x4bcfe0",
+          "symbol": "_gfortran_transfer_array"
+        },
+        {
+          "site": "0x479d77",
+          "target": "0x49b66a",
+          "symbol": "ndet_"
+        },
+        {
+          "site": "0x479dee",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x479e2e",
+          "target": "0x484248",
+          "symbol": "generate_domains2_"
+        },
+        {
+          "site": "0x479e89",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x479e9f",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x47a079",
+          "target": "0x486eb2",
+          "symbol": "get_irreps_"
+        },
+        {
+          "site": "0x47a0b7",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47a110",
+          "target": "0x4a9ccf",
+          "symbol": "xrowop2_"
+        },
+        {
+          "site": "0x47a167",
+          "target": "0x49b615",
+          "symbol": "ncmp_"
+        },
+        {
+          "site": "0x47a1c1",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47a331",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47a39d",
+          "target": "0x4b7e80",
+          "symbol": "_gfortran_st_rewind"
+        },
+        {
+          "site": "0x47a3eb",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x47a3f3",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47a427",
+          "target": "0x4c11a0",
+          "symbol": "_gfortran_st_read"
+        },
+        {
+          "site": "0x47a42f",
+          "target": "0x4c16e0",
+          "symbol": "_gfortran_st_read_done"
+        },
+        {
+          "site": "0x47a457",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47a4ea",
+          "target": "0x4010c0",
+          "symbol": null
+        },
+        {
+          "site": "0x47a50e",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47a530",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47a546",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47a550",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47a566",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47a578",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47a678",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x47a697",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x47a6b6",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x47a6d5",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        }
+      ]
+    },
+    {
+      "symbol": "domains_intersect_",
+      "entry": "0x47a7d1",
+      "evidence_id": "ev_90bb8bf372f13ea70b1c446771f227a34c72124e326b283f81f127f40b77a553",
+      "calls": [
+        {
+          "site": "0x47a8c9",
+          "target": "0x45716d",
+          "symbol": "constant_"
+        },
+        {
+          "site": "0x47a938",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x47a959",
+          "target": "0x484ec2",
+          "symbol": "generate_domains_"
+        },
+        {
+          "site": "0x47a9cc",
+          "target": "0x486eb2",
+          "symbol": "get_irreps_"
+        },
+        {
+          "site": "0x47aaf4",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47ab3d",
+          "target": "0x486eb2",
+          "symbol": "get_irreps_"
+        },
+        {
+          "site": "0x47ac73",
+          "target": "0x4a9ccf",
+          "symbol": "xrowop2_"
+        },
+        {
+          "site": "0x47acb2",
+          "target": "0x49b615",
+          "symbol": "ncmp_"
+        },
+        {
+          "site": "0x47acf1",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47ad0e",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x47ad1f",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47ad35",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47ae3d",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47ae6e",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x47af07",
+          "target": "0x486eb2",
+          "symbol": "get_irreps_"
+        },
+        {
+          "site": "0x47af78",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47b0f1",
+          "target": "0x4a9ccf",
+          "symbol": "xrowop2_"
+        },
+        {
+          "site": "0x47b135",
+          "target": "0x49b615",
+          "symbol": "ncmp_"
+        },
+        {
+          "site": "0x47b173",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47b19a",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47b1c3",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x47b207",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x47b2bd",
+          "target": "0x45716d",
+          "symbol": "constant_"
+        },
+        {
+          "site": "0x47b346",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x47b36e",
+          "target": "0x484ec2",
+          "symbol": "generate_domains_"
+        }
+      ]
+    },
+    {
+      "symbol": "generate_domains2_",
+      "entry": "0x484248",
+      "evidence_id": "ev_d7b4f1d48aaad3ece56e30a01c630efb4f807799ab1b492a35b1b2ab875f8cd4",
+      "calls": [
+        {
+          "site": "0x48427f",
+          "target": "0x48530e",
+          "symbol": "generate_space_group_"
+        },
+        {
+          "site": "0x4842b1",
+          "target": "0x49a393",
+          "symbol": "map_subgroup2_"
+        },
+        {
+          "site": "0x4842cb",
+          "target": "0x49b66a",
+          "symbol": "ndet_"
+        },
+        {
+          "site": "0x4842f4",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x48435d",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x4843db",
+          "target": "0x48d34e",
+          "symbol": "get_new_fractionals_"
+        },
+        {
+          "site": "0x48442c",
+          "target": "0x491a3b",
+          "symbol": "identity_op_"
+        },
+        {
+          "site": "0x4844dd",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x484501",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x484520",
+          "target": "0x4b6720",
+          "symbol": "_gfortrani_runtime_error_at"
+        },
+        {
+          "site": "0x484536",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x484547",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x48455d",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x4845ee",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x48471d",
+          "target": "0x4a8341",
+          "symbol": "vrot_"
+        },
+        {
+          "site": "0x484730",
+          "target": "0x4a81c1",
+          "symbol": "vadd_"
+        }
+      ]
+    },
+    {
+      "symbol": "generate_domains_",
+      "entry": "0x484ec2",
+      "evidence_id": "ev_ae651f9ac853a020a68bcc58f6c7b86e05b43d909d019a810b10325c8d2f2d3c",
+      "calls": [
+        {
+          "site": "0x484f0b",
+          "target": "0x48530e",
+          "symbol": "generate_space_group_"
+        },
+        {
+          "site": "0x484f2a",
+          "target": "0x49aaf9",
+          "symbol": "map_subgroup_"
+        },
+        {
+          "site": "0x484f86",
+          "target": "0x49b66a",
+          "symbol": "ndet_"
+        },
+        {
+          "site": "0x484fb1",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x484feb",
+          "target": "0x49b6b6",
+          "symbol": "new_fractionals_"
+        },
+        {
+          "site": "0x485040",
+          "target": "0x491a3b",
+          "symbol": "identity_op_"
+        },
+        {
+          "site": "0x4850ee",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x4850ff",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x485115",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x4851a2",
+          "target": "0x4542b4",
+          "symbol": "bomb2_"
+        },
+        {
+          "site": "0x4852ce",
+          "target": "0x4a8341",
+          "symbol": "vrot_"
+        },
+        {
+          "site": "0x4852e1",
+          "target": "0x4a81c1",
+          "symbol": "vadd_"
+        },
+        {
+          "site": "0x4852f7",
+          "target": "0x5206a0",
+          "symbol": "free"
+        }
+      ]
+    },
+    {
+      "symbol": "get_distinct_domains_",
+      "entry": "0x4859d4",
+      "evidence_id": "ev_8dbb608898f174227c08f06f5e69b0610f19bdd26d691d8840c0e41bf5e41258",
+      "calls": [
+        {
+          "site": "0x485a2d",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x485a52",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x485a75",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x485a9d",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x485ad8",
+          "target": "0x484248",
+          "symbol": "generate_domains2_"
+        },
+        {
+          "site": "0x485b55",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x485b76",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x485b97",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x485bad",
+          "target": "0x4b6450",
+          "symbol": "_gfortrani_os_error_at"
+        },
+        {
+          "site": "0x485c2f",
+          "target": "0x4a8341",
+          "symbol": "vrot_"
+        },
+        {
+          "site": "0x485c91",
+          "target": "0x4a8341",
+          "symbol": "vrot_"
+        },
+        {
+          "site": "0x485c9f",
+          "target": "0x4a81c1",
+          "symbol": "vadd_"
+        },
+        {
+          "site": "0x485d5d",
+          "target": "0x481cdb",
+          "symbol": "enantiomorphic_domain_"
+        },
+        {
+          "site": "0x485ded",
+          "target": "0x4a278f",
+          "symbol": "same_subgroup_"
+        },
+        {
+          "site": "0x485e5f",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x485e69",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x485e73",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x485e80",
+          "target": "0x5206a0",
+          "symbol": "free"
+        },
+        {
+          "site": "0x485e9c",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x485eb4",
+          "target": "0x520360",
+          "symbol": "malloc"
+        },
+        {
+          "site": "0x485ed5",
+          "target": "0x520360",
+          "symbol": "malloc"
+        }
+      ]
+    }
+  ]
+}

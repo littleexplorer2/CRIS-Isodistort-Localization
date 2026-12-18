@@ -1,5 +1,6 @@
 module irrep_catalog
     use iso_exact, only: ik, identity, determinant
+    use hall_catalog_data, only: hall_offset, hall_operations, hall_serial
     implicit none
     private
     integer, parameter :: trivial = 1, odd_inversion = 2, polar = 3, axial = 4
@@ -20,46 +21,33 @@ contains
         integer, intent(in) :: number
         type(parent_group), intent(out) :: parent
         integer, intent(out) :: status
-        integer :: i, j, k, sx, sy, sz, entry
+        integer :: i, j, n
+        integer(ik) :: rotations(3,3,48), r(3,3)
 
-        status = 0
-        select case (number)
-        case (1)
-            allocate(parent%rotation(3,3,1))
-            parent%rotation(:,:,1) = identity
-        case (2)
-            allocate(parent%rotation(3,3,2))
-            parent%rotation(:,:,1) = identity
-            parent%rotation(:,:,2) = -identity
-        case (221)
-            ! O_h in the primitive cubic parent axes comprises the signed permutations.
-            allocate(parent%rotation(3,3,48))
-            parent%rotation = 0_ik
-            entry = 0
-            do i = 1, 3
-                do j = 1, 3
-                    if (i == j) cycle
-                    k = 6 - i - j
-                    do sx = 1, -1, -2
-                        do sy = 1, -1, -2
-                            do sz = 1, -1, -2
-                                entry = entry + 1
-                                parent%rotation(i,1,entry) = int(sx, ik)
-                                parent%rotation(j,2,entry) = int(sy, ik)
-                                parent%rotation(k,3,entry) = int(sz, ik)
-                            end do
-                        end do
-                    end do
-                end do
+        status = 1
+        if (number < 1 .or. number > size(hall_serial)) return
+        ! At Gamma the kernel contains all parent translations. Deduplicate
+        ! the point parts but keep the full Hall cosets for FIELD output.
+        n = 0
+        do i = hall_offset(number), hall_offset(number+1)-1
+            r = reshape(int(hall_operations(1:9,i),ik), [3,3])
+            do j = 1, n
+                if (all(r == rotations(:,:,j))) exit
             end do
-        case default
-            status = 1
-        end select
+            if (j <= n) cycle
+            if (n == size(rotations,3)) return
+            n = n + 1
+            rotations(:,:,n) = r
+        end do
+        if (n == 0) return
+        parent%rotation = rotations(:,:,:n)
+        status = 0
     end subroutine load_parent
 
-    subroutine load_gamma(number, label, parent, rep, status)
+    subroutine load_gamma(number, label, parent, rep, status, field)
         integer, intent(in) :: number
         character(*), intent(in) :: label
+        logical, intent(in) :: field
         type(parent_group), intent(in) :: parent
         type(gamma_rep), intent(out) :: rep
         integer, intent(out) :: status
@@ -67,17 +55,30 @@ contains
         integer(ik) :: rotation(3,3)
 
         choice = 0
-        select case (number)
-        case (1)
-            if (label == 'GM1') choice = trivial
-        case (2)
-            if (label == 'GM1+') choice = trivial
-            if (label == 'GM1-') choice = odd_inversion
-        case (221)
-            if (label == 'GM1+') choice = trivial
-            if (label == 'GM4-') choice = polar
-            if (label == 'GM4+') choice = axial
-        end select
+        if (field) then
+            select case (label)
+            case ('SCALAR')
+                choice = trivial
+            case ('PSEUDOSCALAR')
+                choice = odd_inversion
+            case ('POLAR')
+                choice = polar
+            case ('AXIAL')
+                choice = axial
+            end select
+        else
+            select case (number)
+            case (1)
+                if (label == 'GM1') choice = trivial
+            case (2)
+                if (label == 'GM1+') choice = trivial
+                if (label == 'GM1-') choice = odd_inversion
+            case (221)
+                if (label == 'GM1+') choice = trivial
+                if (label == 'GM4-') choice = polar
+                if (label == 'GM4+') choice = axial
+            end select
+        end if
         status = 0
         if (choice == 0) then
             status = 1

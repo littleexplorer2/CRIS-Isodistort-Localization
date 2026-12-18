@@ -43,6 +43,9 @@ for i in ids:
   ops.setdefault(rot,shift)
  geom(A,list(ops.items()),(0,i),rec)
 two=((-1,0,0),(0,1,0),(0,0,-1));normal_ops=[(g.I,g.ZERO),(two,g.ZERO)]
+# Unimodular shear U brings this R to Hall 3. R has a 4 although |U_ij| <= 2.
+geom(g.I, [(g.I,g.ZERO), (((-1,4,0),(0,1,0),(0,0,-1)), g.ZERO)], (0,3), cat[3])
+geom(((1,2049,0),(0,1,0),(0,0,1)), [(g.I,g.ZERO), (((-1,4098,0),(0,1,0),(0,0,-1)), g.ZERO)], (0,3), cat[3])
 geom(((1,2,0),(0,1,0),(0,0,1)),normal_ops,(0,3))
 geom(((1,3,0),(0,1,0),(0,0,1)),normal_ops,(2,0))
 geom(((-1,0,0),(0,1,0),(0,0,1)),normal_ops,(1,0))
@@ -52,7 +55,7 @@ geom(((2,0,0),(0,1,0),(0,0,1)),[(g.I,g.ZERO),(((0,1,0),(1,0,0),(0,0,1)),g.ZERO)]
 geom(((1,0,0),(0,3,0),(0,0,1)),[(g.I,g.ZERO),(two,(0,1,0))],(2,0))
 with tempfile.TemporaryDirectory(prefix='hall-review-') as td:
  tmp=Path(td); fc=os.environ.get('FC') or 'gfortran'
- files=['iso_exact','irrep_catalog','phase_lattice','subgroups','hall_catalog_data','setting_math','standard_identification']
+ files=['hall_catalog_data','iso_exact','irrep_catalog','phase_lattice','subgroups','setting_math','standard_identification']
  cc=subprocess.run([fc,'-O2','-fcheck=all','-ftrapv','-std=f2008','-J',td,'-I',td,*[src/(x+'.f90') for x in files],'-x','f95','-','-o',tmp/'harness'],input=driver,text=True,cwd=td,capture_output=True)
  if cc.returncode: print(cc.stderr); raise SystemExit(cc.returncode)
  proc=subprocess.run([tmp/'harness'],input='\n'.join(inputs)+'\n',capture_output=True,text=True,timeout=80,cwd=td)

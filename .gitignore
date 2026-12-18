@@ -31,3 +31,9 @@ process/**/*
 !重建/验证/标准群型/hall-catalogue.json
 重建/**/__pycache__/
 process/**/__pycache__/
+
+# Frozen local replay copies are derived from the existing registered inputs.
+重建/验证/晶体组合/frozen/
+重建/验证/晶体组合/check2-input/
+!重建/验证/晶体组合/check2-fields.json
+!重建/验证/晶体组合/check2-compare.json

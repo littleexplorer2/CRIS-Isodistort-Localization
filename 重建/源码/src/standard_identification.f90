@@ -187,6 +187,7 @@ contains
         integer, intent(out) :: status
         type(hall_group), allocatable :: models(:)
         type(hall_group) :: candidate
+        integer(wk) :: rotation_capacity
         integer(wk) :: primitive(3,3), inverse_numerator(3,3), index, composed(3,3)
         integer(wk) :: local_r(3,3,size(operations)), local_t(3,size(operations))
         integer :: signature(-3:3,2), i, j, n, radius, count
@@ -199,8 +200,15 @@ contains
         index = determinant_w(primitive)
         if (index < 1_wk .or. index > max_denominator) return
         inverse_numerator = adjugate(primitive)
+        ! Bound both products without evaluating any potentially overflowing product.
+        ! For a nonsingular integer basis each maximum below is at least one.
+        rotation_capacity = huge(index) / maxval(abs(inverse_numerator)) / 9_wk / maxval(abs(primitive))
         do i = 1, count
-            if (maxval(abs(int(operations(i)%rotation,wk))) > 2_wk) return
+            ! The search radius bounds U, not U R U^-1 in the input axes.
+            if (maxval(abs(int(operations(i)%rotation,wk))) > rotation_capacity) then
+                status = setting_unresolved
+                return
+            end if
             if (maxval(abs(int(operations(i)%translation,wk))) > max_input_entry) return
             composed = matmul(matmul(inverse_numerator,int(operations(i)%rotation,wk)),primitive)
             if (any(modulo(composed,index) /= 0_wk)) return

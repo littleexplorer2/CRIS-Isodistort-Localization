@@ -1,6 +1,7 @@
 program iso_subgroup
     use iso_fortran_env, only: error_unit, input_unit, output_unit, iostat_end, iostat_eor
     use iso_exact, only: ik
+    use hall_catalog_data, only: hall_serial, hall_offset, hall_operations, shifts_denominator
     use irrep_catalog, only: parent_group, gamma_rep, load_parent, load_gamma
     use phase_lattice, only: rational_wave, translation_lattice, translation_kernel
     use subgroups, only: subgroup_class, gamma_subgroups, rational_subgroups
@@ -12,8 +13,9 @@ program iso_subgroup
     type(rational_wave) :: wave
     integer(ik) :: parent_read
     integer :: ios, characters, parent_number, queries
-    logical :: given_k, valid
+    logical :: given_k, valid, field
 
+    field = .false.
     parent_number = 0
     queries = 0
     irrep = ''
@@ -29,8 +31,8 @@ program iso_subgroup
             cycle
         case ('QUIT')
             exit
-        case ('DISPLAY ISOTROPY')
-            call display_subgroups()
+        case ('DISPLAY ISOTROPY', 'DISPLAY DOMAINS')
+            call display_subgroups(line == 'DISPLAY DOMAINS')
             queries = queries + 1
         case ('PAGE NOBREAK', 'SCREEN 132', 'LABEL ELEMENT INTERNATIONAL', 'LABEL VECTOR CONVENTIONAL', &
               'SHOW SUBGROUP', 'SHOW DIRECTION', 'SHOW DIRECTION VECTOR', 'SHOW BASIS', 'SHOW ORIGIN', &
@@ -43,8 +45,10 @@ program iso_subgroup
                 if (.not. valid) call fail('VALUE PARENT expects one space-group number')
                 parent_number = int(parent_read)
                 irrep = ''
+                field = .false.
                 given_k = .false.
-            else if (index(line, 'VALUE IRREP ') == 1) then
+            else if (index(line, 'VALUE IRREP ') == 1 .or. index(line, 'VALUE FIELD ') == 1) then
+                field = index(line, 'VALUE FIELD ') == 1
                 if (index(line(13:), ' ') /= 0) call fail('only one irrep is accepted')
                 if (len(line(13:)) > len(irrep)) call fail('irrep label is too long')
                 irrep = line(13:)
@@ -58,7 +62,7 @@ program iso_subgroup
             end if
         end select
     end do
-    if (queries == 0) call fail('no DISPLAY ISOTROPY command')
+    if (queries == 0) call fail('no supported DISPLAY command')
 
 contains
     subroutine fail(message)
@@ -157,7 +161,52 @@ contains
         ok = .true.
     end subroutine wave_tokens
 
-    subroutine display_subgroups()
+    subroutine print_field(parent, groups, domains)
+        logical, intent(in) :: domains
+        type(parent_group), intent(in) :: parent
+        type(subgroup_class), intent(in) :: groups(:)
+        integer :: i, j, k, n, first, last, rotation_count, normalizer
+
+        first = hall_offset(parent_number)
+        last = hall_offset(parent_number+1)-1
+        rotation_count = size(parent%rotation,3)
+        if (domains) then
+            write(output_unit, '(a)') 'ISO-DOMAINS 1'
+        else
+            write(output_unit, '(a)') 'ISO-FIELD 1'
+        end if
+        write(output_unit, '(a,2(1x,i0))') 'PARENT_HALL', parent_number, hall_serial(parent_number)
+        write(output_unit, '(a,1x,a)') 'FIELD', trim(irrep)
+        write(output_unit, '(a,1x,i0)') 'TRANSLATION_DENOMINATOR', shifts_denominator
+        do i = 1, size(groups)
+            n = size(groups(i)%operators)
+            write(output_unit, '(a,3(1x,i0))') 'GROUP', groups(i)%fixed_dimension, n*(last-first+1)/rotation_count, &
+                rotation_count/n
+            if (domains) then
+                ! All Gamma translations lie in H. The index [G:H] counts
+                ! states; [G:N(H)] counts distinct conjugate stabilizers.
+                normalizer = groups(i)%normalizer_order
+                if (normalizer < n) error stop 'normalizer smaller than subgroup'
+                if (mod(normalizer,n) /= 0 .or. mod(rotation_count,normalizer) /= 0) &
+                    error stop 'invalid domain index factorization'
+                write(output_unit, '(a,3(1x,i0))') 'DOMAIN_COUNTS', rotation_count/n, &
+                    rotation_count/normalizer, normalizer/n
+            end if
+            ! Full preimage in the space group, modulo the conventional integer translations.
+            do j = first, last
+                do k = 1, n
+                    if (.not. all(reshape(hall_operations(1:9,j), [3,3]) == groups(i)%operators(k)%rotation)) cycle
+                    write(output_unit, '(a,12(1x,i0))') 'OP', hall_operations(:,j)
+                    exit
+                end do
+            end do
+            write(output_unit, '(a)') 'END_GROUP'
+        end do
+        write(output_unit, '(a)') 'END_QUERY'
+    end subroutine print_field
+
+    subroutine display_subgroups(domains)
+        logical, intent(in) :: domains
         type(parent_group) :: parent
         type(gamma_rep) :: rep
         type(translation_lattice) :: lattice
@@ -167,8 +216,28 @@ contains
         integer(ik) :: group_index
 
         call load_parent(parent_number, parent, status)
-        if (status /= 0) call fail('supported parent groups are 1, 2 and 221')
-        if (irrep == 'GP1' .or. irrep == 'GP1GQ1') then
+        if (status /= 0) call fail('parent must be an international space-group number from 1 to 230')
+        if (domains .and. .not. field) call fail('DISPLAY DOMAINS requires a homogeneous FIELD')
+        if (field) then
+            if (given_k) call fail('a homogeneous FIELD requires Gamma and no KVALUE')
+            call load_gamma(parent_number, irrep, parent, rep, status, field)
+            if (status /= 0) call fail('FIELD must be SCALAR, PSEUDOSCALAR, POLAR or AXIAL')
+            call gamma_subgroups(parent, rep, groups)
+            call print_field(parent, groups, domains)
+            return
+        end if
+        if (.not. any(parent_number == [1,2,221])) call fail('supported IRREP parent groups are 1, 2 and 221')
+        select case (irrep)
+        case ('LOCAL_ORDER2', 'LOCAL_ORDER2+', 'LOCAL_ORDER2-')
+            if (.not. given_k) call fail('an order-two character requires VALUE KVALUE')
+            if (.not. ((parent_number == 1 .and. irrep == 'LOCAL_ORDER2') .or. &
+                       (parent_number == 2 .and. (irrep == 'LOCAL_ORDER2+' .or. irrep == 'LOCAL_ORDER2-')))) then
+                call fail('order-two inversion parity is required only for P-1')
+            end if
+            call translation_kernel(wave, lattice, status)
+            if (status /= 0 .or. lattice%index /= 2_ik) call fail('expected an exact order-two translation character')
+            call rational_subgroups(parent, lattice, groups, inversion_odd=irrep == 'LOCAL_ORDER2-')
+        case ('GP1', 'GP1GQ1')
             if (.not. given_k) call fail('a general k irrep requires VALUE KVALUE 3 with rational components')
             if (.not. ((parent_number == 1 .and. irrep == 'GP1GQ1') .or. &
                        (parent_number == 2 .and. irrep == 'GP1'))) then
@@ -178,12 +247,12 @@ contains
             if (status /= 0) call fail('reduced common denominator must be at most 4096')
             if (lattice%index < 3_ik) call fail('GP1 requires a generic character of order at least three')
             call rational_subgroups(parent, lattice, groups)
-        else
+        case default
             if (given_k) call fail('a Gamma irrep does not accept VALUE KVALUE in this implementation')
-            call load_gamma(parent_number, irrep, parent, rep, status)
+            call load_gamma(parent_number, irrep, parent, rep, status, field)
             if (status /= 0) call fail('irrep is outside the implemented range for this parent')
             call gamma_subgroups(parent, rep, groups)
-        end if
+        end select
 
         allocate(settings(size(groups)))
         do i = 1, size(groups)

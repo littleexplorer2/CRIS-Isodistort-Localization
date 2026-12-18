@@ -13,7 +13,7 @@ esac
 mkdir -p -- "$destination"
 destination="$(realpath -e -- "$destination")"
 "$compiler" -std=f2008 -pedantic -Wall -Wextra -Werror "${flags[@]}" -J "$destination" -I "$destination" \
-    "$root/src/iso_exact.f90" "$root/src/irrep_catalog.f90" "$root/src/phase_lattice.f90" \
-    "$root/src/subgroups.f90" "$root/src/hall_catalog_data.f90" "$root/src/setting_math.f90" \
+    "$root/src/hall_catalog_data.f90" "$root/src/iso_exact.f90" "$root/src/irrep_catalog.f90" "$root/src/phase_lattice.f90" \
+    "$root/src/subgroups.f90" "$root/src/setting_math.f90" \
     "$root/src/standard_identification.f90" "$root/src/main.f90" -o "$destination/iso_subgroup"
 printf '%s\n' "$destination/iso_subgroup"

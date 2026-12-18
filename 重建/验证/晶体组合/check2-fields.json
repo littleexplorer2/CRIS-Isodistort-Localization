@@ -1,0 +1,15 @@
+{
+  "queries": 920,
+  "classes": {
+    "SCALAR": 230,
+    "PSEUDOSCALAR": 230,
+    "POLAR": 1007,
+    "AXIAL": 799
+  },
+  "negative": 4,
+  "inputs": "b6bbdaa8a9c19ee42b61b59aa7122cb458c616d62982b039bb5e659141bf39ee",
+  "outputs": "c9718aa001dad99fe703e3477ea3a0de57575b7c4ed4e1053ef23c108b5720c9",
+  "catalogue": "6231b4163831605ba85875c0b25fb250b4f9272a1f17a25cde80dd804caebf82",
+  "checked": "76a2810c906599b89f4325efbbecc30334a5b65c7399042a88030d1d293d9c1c",
+  "release": "6999d0bf55bd5fc48673a8980fb071d1333de2517031657badc9353ec15d63c6"
+}

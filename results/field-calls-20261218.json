@@ -1,0 +1,242 @@
+{
+  "date": "2026-12-18",
+  "target": "vendor/isobyu/iso",
+  "target_sha256": "242b2c6ef93b00007d580eef27a4540018d94467e52e9a0cb81c4c835b37ddc8",
+  "bundle": "process/followup/field-check-20261217.json",
+  "bundle_sha256": "a4a6105d2432f976b34f1019ea8822c1627d49b22531fd6555d0a6388f0873dd",
+  "scope": "Observed direct non-Fortran-runtime calls in four named symbols. Static evidence, no inferred variable names or full control-flow equivalence.",
+  "observations": [
+    {
+      "symbol": "orderparam_to_subgroup_",
+      "evidence_id": "ev_778340b509203a70b4eeca762722ccba576589e9de5645491f6e488185c7d2eb",
+      "calls": [
+        {
+          "address": "0x49e321",
+          "target": "generate_space_group_"
+        },
+        {
+          "address": "0x49e392",
+          "target": "newlat_order_"
+        },
+        {
+          "address": "0x49e39a",
+          "target": "ndet_"
+        },
+        {
+          "address": "0x49e3ca",
+          "target": "__libc_malloc"
+        },
+        {
+          "address": "0x49e3ee",
+          "target": "get_new_fractionals_"
+        },
+        {
+          "address": "0x49e439",
+          "target": "bomb2_"
+        },
+        {
+          "address": "0x49e49c",
+          "target": "orderparam_check_"
+        },
+        {
+          "address": "0x49e4cc",
+          "target": "vadd_"
+        },
+        {
+          "address": "0x49e505",
+          "target": "get_irreps_"
+        },
+        {
+          "address": "0x49e528",
+          "target": "bomb2_"
+        },
+        {
+          "address": "0x49e643",
+          "target": "newlat_order3_"
+        },
+        {
+          "address": "0x49e661",
+          "target": "matinv_"
+        },
+        {
+          "address": "0x49e677",
+          "target": "matmlt_"
+        },
+        {
+          "address": "0x49e682",
+          "target": "reduc3_"
+        },
+        {
+          "address": "0x49e69d",
+          "target": "ndet_"
+        },
+        {
+          "address": "0x49e6c0",
+          "target": "__free"
+        },
+        {
+          "address": "0x49e6e6",
+          "target": "__libc_malloc"
+        },
+        {
+          "address": "0x49e711",
+          "target": "get_new_fractionals_"
+        },
+        {
+          "address": "0x49e739",
+          "target": "vmlt_"
+        },
+        {
+          "address": "0x49e741",
+          "target": "reduc2_"
+        },
+        {
+          "address": "0x49e765",
+          "target": "matmlt_"
+        },
+        {
+          "address": "0x49e85c",
+          "target": "__free"
+        },
+        {
+          "address": "0x49e8c5",
+          "target": "__free"
+        }
+      ]
+    },
+    {
+      "symbol": "subgroup_to_orderparam_",
+      "evidence_id": "ev_5b651759bf9e4cdb2e77eca8333a2a45744c007384e503efee151359bc9aca3c",
+      "calls": [
+        {
+          "address": "0x4a4fa3",
+          "target": "identity_op_"
+        },
+        {
+          "address": "0x4a50c3",
+          "target": "bomb2_"
+        },
+        {
+          "address": "0x4a5167",
+          "target": "xrowop2_"
+        },
+        {
+          "address": "0x4a51a2",
+          "target": "ncmp_"
+        },
+        {
+          "address": "0x4a51ff",
+          "target": "bomb2_"
+        },
+        {
+          "address": "0x4a525e",
+          "target": "get_irreps_"
+        },
+        {
+          "address": "0x4a52dd",
+          "target": "bomb2_"
+        },
+        {
+          "address": "0x4a5307",
+          "target": "ncmp_"
+        },
+        {
+          "address": "0x4a53ae",
+          "target": "bomb2_"
+        }
+      ]
+    },
+    {
+      "symbol": "same_subgroup_",
+      "evidence_id": "ev_a8900de0c003a2dac39de7aafb94bef94cd6799406ebcd74a7a11c8c650699db",
+      "calls": [
+        {
+          "address": "0x4a27df",
+          "target": "ndet_"
+        },
+        {
+          "address": "0x4a27ea",
+          "target": "ndet_"
+        },
+        {
+          "address": "0x4a2819",
+          "target": "matinv_"
+        },
+        {
+          "address": "0x4a282c",
+          "target": "matmlt_"
+        },
+        {
+          "address": "0x4a284c",
+          "target": "reduc3_"
+        },
+        {
+          "address": "0x4a28a3",
+          "target": "map_subgroup2_"
+        },
+        {
+          "address": "0x4a28ef",
+          "target": "map_subgroup2_"
+        },
+        {
+          "address": "0x4a2933",
+          "target": "vsub_"
+        },
+        {
+          "address": "0x4a2946",
+          "target": "vmlt_"
+        },
+        {
+          "address": "0x4a295a",
+          "target": "reduc2_"
+        }
+      ]
+    },
+    {
+      "symbol": "subgroup_change_setting_",
+      "evidence_id": "ev_16e852c53f7264072ae3500172c157ceb88b2574659238589528ce9194abbe48",
+      "calls": [
+        {
+          "address": "0x4a4136",
+          "target": "trans4_"
+        },
+        {
+          "address": "0x4a41ce",
+          "target": "bomb2_"
+        },
+        {
+          "address": "0x4a4222",
+          "target": "trans4_"
+        },
+        {
+          "address": "0x4a4280",
+          "target": "bomb2_"
+        },
+        {
+          "address": "0x4a42d4",
+          "target": "trans4_"
+        },
+        {
+          "address": "0x4a4326",
+          "target": "reduc3_"
+        },
+        {
+          "address": "0x4a4361",
+          "target": "reduc2_"
+        },
+        {
+          "address": "0x4a4373",
+          "target": "matinv4_"
+        },
+        {
+          "address": "0x4a43d0",
+          "target": "reduc3_"
+        },
+        {
+          "address": "0x4a43fe",
+          "target": "reduc2_"
+        }
+      ]
+    }
+  ]
+}
