@@ -12,10 +12,9 @@ Default output is ``generated/{irrep}_{opd}/`` in this folder.  Original
 OneDrive refinement files under ``D:\\OneDrive\\...`` are never overwritten.
 The tianren notebook is never modified.
 
-Run with the sibling CRIS ``.venv`` (needs WSL iso/smodes), for example:
+Run with the sibling CRIS launcher for WSL iso/smodes:
 
-    ..\\CRIS\\.venv\\Scripts\\python.exe
-    isodistort_to_gd.py --irrep LD1 --opd C1 --k LD --k-params 1/6
+    ..\\CRIS\\run_cris.ps1 .\\isodistort_to_gd.py --irrep LD1 --opd C1 --k LD --k-params 1/6
 """
 from __future__ import annotations
 
@@ -45,7 +44,7 @@ def default_cris_root(gd_root: Path = GD_ROOT) -> Path:
 
 
 DEFAULT_CRIS = default_cris_root()
-DEFAULT_CIF = DEFAULT_CRIS / "experiment_data" / "EuAl4 Parent.cif"
+DEFAULT_CIF = DEFAULT_CRIS.with_name("CRIS_download") / "experiment_data" / "EuAl4 Parent.cif"
 
 
 # ---------------------------------------------------------------------------
